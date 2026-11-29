@@ -3,17 +3,7 @@
 function adminFetch(target, options){
  const url=new URL(target);
  if(url.origin==='https://perplex-mas-inventory-api.duckfoolomw.workers.dev' && sessionStorage.getItem('perplex-testing')==='1') url.searchParams.set('testing','1');
- const diagnostic=document.getElementById('testingDiagnostic');
- const viewing=url.pathname==='/admin/discoveries/token';
- const detail='Diagnostic v11 | View Code | testing='+ (url.searchParams.get('testing')||'off') +' | Authorization header '+(options?.headers?.Authorization?'present':'missing');
- if(viewing&&diagnostic)diagnostic.textContent=detail+' | Sending...';
- return fetch(url.href,options).then(response=>{
-  if(viewing&&diagnostic)diagnostic.textContent=detail+' | HTTP '+response.status;
-  return response;
- },error=>{
-  if(viewing&&diagnostic)diagnostic.textContent=detail+' | Network error';
-  throw error;
- });
+ return fetch(url.href,options);
 }
 const BASE='https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
 const KEY='perplex-mas-admin-token';
@@ -142,25 +132,10 @@ list.before(resetWrap);
 const testWrap=document.createElement('div');
 const testToggle=document.createElement('input');testToggle.type='checkbox';
 const testLabel=document.createElement('label');testLabel.append(testToggle,document.createTextNode(' Testing Mode (admin only)'));
-const testInput=document.createElement('input');testInput.placeholder='6-digit code or QR token';testInput.autocomplete='off';
-const testButton=document.createElement('button');testButton.type='button';testButton.textContent='Test redemption';testButton.disabled=true;
-const testStatus=document.createElement('p');testStatus.setAttribute('role','status');
-testToggle.checked=sessionStorage.getItem('perplex-testing')==='1';testButton.disabled=!testToggle.checked;
-testToggle.onchange=()=>{sessionStorage.setItem('perplex-testing',testToggle.checked?'1':'0');testButton.disabled=!testToggle.checked;testStatus.textContent=testToggle.checked?'Testing enabled for authenticated admin requests in this browser tab. Successful tests change shared inventory.':'Testing disabled.'};
-testButton.onclick=async()=>{
- if(!testToggle.checked||!sessionStorage.getItem(KEY))return;
- const token=testInput.value.trim();
- if(!/^[0-9]{6}$/.test(token)&&!/^[a-f0-9]{64}$/i.test(token)){testStatus.textContent='Enter a six-digit code or full QR token.';return}
- testButton.disabled=true;
- try{
- const data=await adminFetch(BASE+'/redeem-discovery?testing=1',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(/^[0-9]{6}$/.test(token)?{code:token}:{qr_token:token})}).then(json);
- await refresh();testStatus.textContent=data.newly_unlocked?'Item unlocked: '+data.name:data.already_unlocked?'Already redeemed: '+data.name:'Redemption completed.';
- }catch(e){testStatus.textContent=e.message}
- finally{testButton.disabled=!testToggle.checked}
-};
-const diagnostic=document.createElement('p');diagnostic.id='testingDiagnostic';diagnostic.textContent='Diagnostic v11 ready. Select View Code.';diagnostic.setAttribute('role','status');
-testWrap.append(testLabel,testInput,testButton,testStatus,diagnostic);list.before(testWrap);
-$('adminSignOut').addEventListener('click',()=>{sessionStorage.removeItem('perplex-testing');testToggle.checked=false;testButton.disabled=true;testInput.value='';testStatus.textContent='Testing disabled.'});
+testToggle.checked=sessionStorage.getItem('perplex-testing')==='1';
+testToggle.onchange=()=>{sessionStorage.setItem('perplex-testing',testToggle.checked?'1':'0')};
+testWrap.append(testLabel);list.before(testWrap);
+$('adminSignOut').addEventListener('click',()=>{sessionStorage.removeItem('perplex-testing');testToggle.checked=false});
 
 const customWrap=document.createElement('div');
 const customLabel=document.createElement('label');customLabel.htmlFor='customDiscoveryCode';customLabel.textContent='Custom access code (optional)';
