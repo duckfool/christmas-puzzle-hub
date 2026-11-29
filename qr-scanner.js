@@ -47,9 +47,7 @@ async function redeem(scanned){
  }
  status.textContent='Unlocking item...';
  try{
-  const response=await fetch(API+'/redeem-discovery',{
-   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({qr_token:token})
-  });
+  const response=await redeemPerplexDiscovery({qr_token:token});
   const data=await response.json();
   if(!response.ok)throw Error(data.error||'Unlock failed');
   await window.loadSharedInventory();
