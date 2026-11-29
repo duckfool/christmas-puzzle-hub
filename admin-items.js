@@ -1,5 +1,10 @@
 (function(){
 'use strict';
+function adminFetch(target, options){
+ const url=new URL(target);
+ if(url.origin==='https://perplex-mas-inventory-api.duckfoolomw.workers.dev' && sessionStorage.getItem('perplex-testing')==='1') url.searchParams.set('testing','1');
+ return fetch(url.href,options);
+}
 const API='https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/items';
 const INVENTORY_API='https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/inventory';
 const KEY='perplex-mas-admin-token';
@@ -33,7 +38,7 @@ async function setQuantity(item,quantity,...buttons){
  buttons.forEach(b=>b.disabled=true);
  msg.textContent='Updating '+item.name+'...';
  try{
-  const res=await fetch(INVENTORY_API,{method:'PUT',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify({item_id:item.item_id,quantity})});
+  const res=await adminFetch(INVENTORY_API,{method:'PUT',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify({item_id:item.item_id,quantity})});
   const data=await res.json();if(!res.ok)throw Error(data.error||'Unable to update quantity');
   await refresh();msg.textContent=item.name+' quantity updated to '+quantity+'.';
  }catch(e){msg.textContent=e.message;buttons.forEach(b=>b.disabled=false)}
@@ -43,7 +48,7 @@ async function removeItem(item,button){
  if(answer!=='DELETE')return;
  button.disabled=true;msg.textContent='Removing '+item.name+'...';
  try{
-  const res=await fetch(API,{method:'DELETE',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify({item_id:item.item_id})});
+  const res=await adminFetch(API,{method:'DELETE',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify({item_id:item.item_id})});
   const data=await res.json();if(!res.ok)throw Error(data.error||'Unable to remove item');
   if($('itemCreateForm').dataset.mode==='edit'&&$('itemId').value===item.item_id)resetForm();
   await refresh();msg.textContent='Removed '+item.name+'.';
@@ -68,11 +73,11 @@ function resetForm(){
 async function refresh(){
  msg.textContent='Loading items...';
  try{
-  const res=await fetch(API,{headers:auth(),cache:'no-store'});const data=await res.json();
+  const res=await adminFetch(API,{headers:auth(),cache:'no-store'});const data=await res.json();
   if(!res.ok)throw Error(data.error||'Unable to load items');
   let inventoryError='';
   try{
-   const invRes=await fetch(INVENTORY_API,{headers:auth(),cache:'no-store'});
+   const invRes=await adminFetch(INVENTORY_API,{headers:auth(),cache:'no-store'});
    const invData=await invRes.json();
    if(!invRes.ok)throw Error(invData.error||'Inventory request failed');
    inventoryById=new Map((invData.items||[]).map(x=>[x.item_id,Number(x.quantity)]));
@@ -95,7 +100,7 @@ $('itemCreateForm').addEventListener('submit',async e=>{
  const editing=$('itemCreateForm').dataset.mode==='edit';
  const item={item_id:$('itemId').value.trim(),name:$('itemName').value.trim(),description:$('itemDescription').value.trim(),image_url:$('itemImageUrl').value.trim(),max_quantity:Number($('itemQuantity').value),stackable:$('itemStackable').checked,craftable:$('itemCraftable').checked};
  try{
-  const res=await fetch(API,{method:editing?'PUT':'POST',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify(item)});
+  const res=await adminFetch(API,{method:editing?'PUT':'POST',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify(item)});
   const data=await res.json();if(!res.ok)throw Error(data.error||'Could not save item');
   resetForm();
   await refresh();msg.textContent=(editing?'Updated ':'Saved ')+item.name+'.';
