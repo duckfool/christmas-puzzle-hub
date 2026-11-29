@@ -15,7 +15,19 @@
 <label><input id="itemCraftable" type="checkbox"> Crafting material</label>
 <button id="saveItemButton" type="submit">Save item</button><button id="cancelItemButton" type="button">Cancel</button>
 </form>
-<section class="card" id="discoveryManager" style="margin:24px 0">
+<button id="recipeOpen" type="button">🛠 Recipe Builder</button>
+<section id="recipeManager" class="card" hidden style="margin:24px 0">
+<h2>🛠 Crafting Recipe Builder</h2><p>Create the reward with Add new item first. Select a material and tap grid slots to place it. Select Empty / erase to remove a material.</p>
+<button id="recipeRefresh" type="button">Refresh recipes and items</button>
+<form id="recipeForm"><label>Recipe name <input id="recipeName" required maxlength="120"></label>
+<label>Result item <select id="recipeOutput" required></select></label>
+<label>Output quantity <input id="recipeQty" type="number" min="1" value="1" required></label>
+<label>Ingredient <select id="recipeIngredient"></select></label>
+<div id="recipeGrid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:300px"></div>
+<button id="recipeClear" type="button">Clear grid</button><button id="recipeNew" type="button">New recipe</button>
+<label><input id="recipeEnabled" type="checkbox" checked> Enabled</label>
+<button id="recipeSave" type="submit">Save recipe</button><button id="recipeTest" type="button">Test craft (consumes materials)</button></form>
+<p id="recipeStatus" role="status"></p><h3>Saved recipes</h3><div id="recipeList"></div><h3>Crafting history</h3><div id="recipeHistory"></div></section><section class="card" id="discoveryManager" style="margin:24px 0">
 <h2>🔎 Discovery Code Manager</h2>
 <p>Create a one-time access code or scannable QR code for an existing item. Save generated codes immediately; they cannot be retrieved later.</p>
 <form id="discoveryCreateForm">
@@ -35,4 +47,4 @@
 <p id="discoveryStatus" role="status"></p>
 <div id="discoveryList"></div>
 </section><p id="itemManagerStatus" role="status">Loading saved items...</p><div id="itemCatalog" class="grid"></div>
-</section><script src="admin-items.js?v=5"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="admin-discoveries.js?v=12"></script><script src="admin-auth.js?v=3"></script></body></html>
+</section><script src="admin-items.js?v=5"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="admin-discoveries.js?v=12"></script><script src="admin-recipes.js?v=1"></script><script src="admin-auth.js?v=3"></script></body></html>
