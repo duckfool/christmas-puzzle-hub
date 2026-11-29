@@ -130,7 +130,8 @@ const testLabel=document.createElement('label');testLabel.append(testToggle,docu
 const testInput=document.createElement('input');testInput.placeholder='6-digit code or QR token';testInput.autocomplete='off';
 const testButton=document.createElement('button');testButton.type='button';testButton.textContent='Test redemption';testButton.disabled=true;
 const testStatus=document.createElement('p');testStatus.setAttribute('role','status');
-testToggle.onchange=()=>{testButton.disabled=!testToggle.checked;testStatus.textContent=testToggle.checked?'Testing enabled for this panel only. Successful tests change shared inventory.':'Testing disabled.'};
+testToggle.checked=sessionStorage.getItem('perplex-testing')==='1';testButton.disabled=!testToggle.checked;
+testToggle.onchange=()=>{sessionStorage.setItem('perplex-testing',testToggle.checked?'1':'0');testButton.disabled=!testToggle.checked;testStatus.textContent=testToggle.checked?'Testing enabled for this browser tab, including the admin hub. Successful tests change shared inventory.':'Testing disabled.'};
 testButton.onclick=async()=>{
  if(!testToggle.checked||!sessionStorage.getItem(KEY))return;
  const token=testInput.value.trim();
@@ -143,7 +144,7 @@ testButton.onclick=async()=>{
  finally{testButton.disabled=!testToggle.checked}
 };
 testWrap.append(testLabel,testInput,testButton,testStatus);list.before(testWrap);
-$('adminSignOut').addEventListener('click',()=>{testToggle.checked=false;testButton.disabled=true;testInput.value='';testStatus.textContent='Testing disabled.'});
+$('adminSignOut').addEventListener('click',()=>{sessionStorage.removeItem('perplex-testing');testToggle.checked=false;testButton.disabled=true;testInput.value='';testStatus.textContent='Testing disabled.'});
 
 const customWrap=document.createElement('div');
 const customLabel=document.createElement('label');customLabel.htmlFor='customDiscoveryCode';customLabel.textContent='Custom access code (optional)';
