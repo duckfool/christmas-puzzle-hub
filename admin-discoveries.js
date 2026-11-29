@@ -1,5 +1,10 @@
 (function(){
 'use strict';
+function adminFetch(target, options){
+ const url=new URL(target);
+ if(url.origin==='https://perplex-mas-inventory-api.duckfoolomw.workers.dev' && sessionStorage.getItem('perplex-testing')==='1') url.searchParams.set('testing','1');
+ return fetch(url.href,options);
+}
 const BASE='https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
 const KEY='perplex-mas-admin-token';
 const $=id=>document.getElementById(id);
@@ -21,7 +26,7 @@ async function resetDiscovery(action,id,button,message){
  if(resetBusy||!window.confirm(message))return;
  resetBusy=true;button.disabled=true;status.textContent='Updating discoveries...';
  try{
-  const data=await fetch(BASE+'/admin/reset-discoveries',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify({action,id})}).then(json);
+  const data=await adminFetch(BASE+'/admin/reset-discoveries',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify({action,id})}).then(json);
   $('discoveryResult').hidden=true;
   $('discoveryToken').textContent='';$('discoveryQr').replaceChildren();$('discoveryQrLinkInput').value='';
   await refresh();
@@ -33,8 +38,8 @@ async function refresh(){
  status.textContent='Loading discoveries...';
  try{
   const [items, discoveries]=await Promise.all([
-   fetch(BASE+'/admin/items',{headers:headers(),cache:'no-store'}).then(json),
-   fetch(BASE+'/admin/discoveries',{headers:headers(),cache:'no-store'}).then(json)
+   adminFetch(BASE+'/admin/items',{headers:headers(),cache:'no-store'}).then(json),
+   adminFetch(BASE+'/admin/discoveries',{headers:headers(),cache:'no-store'}).then(json)
   ]);
   const selected=select.value;
   select.replaceChildren();
@@ -53,7 +58,7 @@ async function refresh(){
     view.disabled=true;
     status.textContent='Retrieving discovery #'+discovery.id+'...';
     try{
-     const data=await fetch(BASE+'/admin/discoveries/token?id='+encodeURIComponent(discovery.id),{headers:headers(),cache:'no-store'}).then(json);
+     const data=await adminFetch(BASE+'/admin/discoveries/token?id='+encodeURIComponent(discovery.id),{headers:headers(),cache:'no-store'}).then(json);
      const token=data.token;
      $('discoveryToken').textContent=token;
      $('discoveryCodeLabel').textContent=discovery.type==='qr'?'Saved QR token':'Saved access code';
@@ -84,7 +89,7 @@ async function refresh(){
      if(!window.confirm('Revoke this unused '+(discovery.type==='qr'?'QR code':'access code')+' for '+(discovery.item_name||discovery.item_id)+'? This cannot be undone.'))return;
      revoke.disabled=true;status.textContent='Revoking discovery #'+discovery.id+'...';
      try{
-      await fetch(BASE+'/admin/discoveries',{
+      await adminFetch(BASE+'/admin/discoveries',{
        method:'DELETE',
        headers:{...headers(),'Content-Type':'application/json'},
        body:JSON.stringify({id:discovery.id})
@@ -131,14 +136,14 @@ const testInput=document.createElement('input');testInput.placeholder='6-digit c
 const testButton=document.createElement('button');testButton.type='button';testButton.textContent='Test redemption';testButton.disabled=true;
 const testStatus=document.createElement('p');testStatus.setAttribute('role','status');
 testToggle.checked=sessionStorage.getItem('perplex-testing')==='1';testButton.disabled=!testToggle.checked;
-testToggle.onchange=()=>{sessionStorage.setItem('perplex-testing',testToggle.checked?'1':'0');testButton.disabled=!testToggle.checked;testStatus.textContent=testToggle.checked?'Testing enabled for this browser tab, including the admin hub. Successful tests change shared inventory.':'Testing disabled.'};
+testToggle.onchange=()=>{sessionStorage.setItem('perplex-testing',testToggle.checked?'1':'0');testButton.disabled=!testToggle.checked;testStatus.textContent=testToggle.checked?'Testing enabled for authenticated admin requests in this browser tab. Successful tests change shared inventory.':'Testing disabled.'};
 testButton.onclick=async()=>{
  if(!testToggle.checked||!sessionStorage.getItem(KEY))return;
  const token=testInput.value.trim();
  if(!/^[0-9]{6}$/.test(token)&&!/^[a-f0-9]{64}$/i.test(token)){testStatus.textContent='Enter a six-digit code or full QR token.';return}
  testButton.disabled=true;
  try{
- const data=await fetch(BASE+'/redeem-discovery?testing=1',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(/^[0-9]{6}$/.test(token)?{code:token}:{qr_token:token})}).then(json);
+ const data=await adminFetch(BASE+'/redeem-discovery?testing=1',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(/^[0-9]{6}$/.test(token)?{code:token}:{qr_token:token})}).then(json);
  await refresh();testStatus.textContent=data.newly_unlocked?'Item unlocked: '+data.name:data.already_unlocked?'Already redeemed: '+data.name:'Redemption completed.';
  }catch(e){testStatus.textContent=e.message}
  finally{testButton.disabled=!testToggle.checked}
@@ -159,7 +164,7 @@ $('discoveryCreateForm').addEventListener('submit',async e=>{
  $('discoveryResult').hidden=true;
  try{
   const type=$('discoveryType').value;
-  const data=await fetch(BASE+'/admin/discoveries',{
+  const data=await adminFetch(BASE+'/admin/discoveries',{
    method:'POST',headers:{...headers(),'Content-Type':'application/json'},
    body:JSON.stringify({item_id:select.value,type,...(type==='code'&&customInput.value!==''?{custom_code:customInput.value}:{})})
   }).then(json);
