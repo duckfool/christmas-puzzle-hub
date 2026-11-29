@@ -16,6 +16,19 @@ function discoveryLink(token){
  return link;
 }
 async function json(response){const data=await response.json();if(!response.ok)throw Error(data.error||'Request failed');return data}
+let resetBusy=false;
+async function resetDiscovery(action,id,button,message){
+ if(resetBusy||!window.confirm(message))return;
+ resetBusy=true;button.disabled=true;status.textContent='Updating discoveries...';
+ try{
+  const data=await fetch(BASE+'/admin/reset-discoveries',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify({action,id})}).then(json);
+  $('discoveryResult').hidden=true;
+  $('discoveryToken').textContent='';$('discoveryQr').replaceChildren();$('discoveryQrLinkInput').value='';
+  await refresh();
+  status.textContent='Operation completed. '+data.affected+' discoveries affected. Refresh the player inventory to verify.';
+ }catch(e){status.textContent=e.message}
+ finally{resetBusy=false;button.disabled=false}
+}
 async function refresh(){
  status.textContent='Loading discoveries...';
  try{
@@ -82,6 +95,11 @@ async function refresh(){
     });
     row.append(revoke);
    }
+   if(discovery.redeemed_at){
+    const reset=document.createElement('button');reset.type='button';reset.textContent='Undiscover';
+    reset.onclick=()=>resetDiscovery('reset_one',discovery.id,reset,'Reset this discovery and remove one associated item from shared inventory?');
+    row.append(reset);
+   }
    list.append(row);
   }
   if(!list.children.length)list.textContent='No discoveries registered yet.';
@@ -95,6 +113,17 @@ function downloadQr(){
  if(!src)return;
  const link=document.createElement('a');link.href=src;link.download='perplex-mas-discovery-qr.png';link.click();
 }
+const resetWrap=document.createElement('div');
+for(const [action,label,message] of [
+ ['reset_all','Reset All Discoveries','Reset every redeemed access code and QR? Existing codes will remain reusable.'],
+ ['delete_all_codes','Delete All Access Codes','Permanently delete ALL numeric access codes, including redeemed ones? QR codes and item definitions will remain.']
+]){
+ const button=document.createElement('button');button.type='button';button.textContent=label;
+ if(action==='delete_all_codes')button.style.background='#e5a7a0';
+ button.onclick=()=>resetDiscovery(action,undefined,button,message);
+ resetWrap.append(button);
+}
+list.before(resetWrap);
 const customWrap=document.createElement('div');
 const customLabel=document.createElement('label');customLabel.htmlFor='customDiscoveryCode';customLabel.textContent='Custom access code (optional)';
 const customInput=document.createElement('input');customInput.id='customDiscoveryCode';customInput.type='text';customInput.inputMode='numeric';customInput.maxLength=6;customInput.pattern='[0-9]{6}';customInput.placeholder='Leave blank for random code';customInput.autocomplete='off';
