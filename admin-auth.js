@@ -1,4 +1,9 @@
 (function(){'use strict';
+function adminFetch(target, options){
+ const url=new URL(target);
+ if(url.origin==='https://perplex-mas-inventory-api.duckfoolomw.workers.dev' && sessionStorage.getItem('perplex-testing')==='1') url.searchParams.set('testing','1');
+ return fetch(url.href,options);
+}
 const API='https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check';
 const KEY='perplex-mas-admin-token';
 const form=document.getElementById('adminAuthForm');
@@ -7,7 +12,7 @@ const message=document.getElementById('adminAuthMessage');
 const gate=document.getElementById('adminAuthGate');
 const manager=document.getElementById('adminManagerContent');
 async function verify(secret){
- const response=await fetch(API,{method:'GET',headers:{Authorization:'Bearer '+secret},cache:'no-store'});
+ const response=await adminFetch(API,{method:'GET',headers:{Authorization:'Bearer '+secret},cache:'no-store'});
  if(!response.ok)throw Error('Admin secret not accepted ('+response.status+').');
  const data=await response.json();if(data.authenticated!==true)throw Error('Authentication failed');
 }
