@@ -83,3 +83,23 @@ function redeemPerplexDiscovery(payload){
  const testing=sessionStorage.getItem('christmas-event-user')==='duckfool' && sessionStorage.getItem('perplex-testing')==='1' && !!token;
  return fetch(INVENTORY_API+'/redeem-discovery'+(testing?'?testing=1':''),{method:'POST',headers:{'Content-Type':'application/json',...(testing?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(payload)});
 }
+
+// Inventory form is owned by this module, independently of hub login.
+document.getElementById('inventoryClaimForm').onsubmit=async e=>{
+ e.preventDefault();
+ const input=document.getElementById('inventoryCode'), status=document.getElementById('inventoryMessage');
+ const code=input.value.trim();
+ if(!/^[0-9]{6}$/.test(code)){status.textContent='Enter exactly six digits.';return;}
+ status.textContent='Checking code...';
+ try{
+  const response=await redeemPerplexDiscovery({code});
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||'Unable to unlock item.');
+  input.value='';await loadSharedInventory();
+  status.textContent=data.newly_unlocked?'Item unlocked for everyone!':'Item already unlocked.';
+ }catch(error){status.textContent=error.message||'Unable to contact inventory service.';}
+};
+document.getElementById('logoutButton').addEventListener('click',()=>{
+ sessionStorage.removeItem('perplex-testing');
+ sessionStorage.removeItem('perplex-mas-admin-token');
+});
