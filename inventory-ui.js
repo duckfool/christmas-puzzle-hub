@@ -58,7 +58,7 @@ if(qrLinkToken){
    confirm.onclick=async()=>{
     confirm.disabled=true;message.textContent='Unlocking...';
     try{
-     const response=await fetch(INVENTORY_API+'/redeem-discovery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({qr_token:qrLinkToken})});
+     const response=await redeemPerplexDiscovery({qr_token:qrLinkToken});
      const data=await response.json();
      if(!response.ok)throw Error(data.error||'Unlock failed');
      clearLink();panel.remove();document.getElementById('inventoryLaunch').click();
@@ -76,3 +76,10 @@ if(qrLinkToken){
  }
 }
 
+
+// Only the authenticated admin can request testing mode; Worker verifies the bearer token.
+function redeemPerplexDiscovery(payload){
+ const token=sessionStorage.getItem('perplex-mas-admin-token');
+ const testing=sessionStorage.getItem('christmas-event-user')==='duckfool' && sessionStorage.getItem('perplex-testing')==='1' && !!token;
+ return fetch(INVENTORY_API+'/redeem-discovery'+(testing?'?testing=1':''),{method:'POST',headers:{'Content-Type':'application/json',...(testing?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(payload)});
+}
