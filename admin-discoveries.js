@@ -124,6 +124,27 @@ for(const [action,label,message] of [
  resetWrap.append(button);
 }
 list.before(resetWrap);
+const testWrap=document.createElement('div');
+const testToggle=document.createElement('input');testToggle.type='checkbox';
+const testLabel=document.createElement('label');testLabel.append(testToggle,document.createTextNode(' Testing Mode (admin only)'));
+const testInput=document.createElement('input');testInput.placeholder='6-digit code or QR token';testInput.autocomplete='off';
+const testButton=document.createElement('button');testButton.type='button';testButton.textContent='Test redemption';testButton.disabled=true;
+const testStatus=document.createElement('p');testStatus.setAttribute('role','status');
+testToggle.onchange=()=>{testButton.disabled=!testToggle.checked;testStatus.textContent=testToggle.checked?'Testing enabled for this panel only. Successful tests change shared inventory.':'Testing disabled.'};
+testButton.onclick=async()=>{
+ if(!testToggle.checked||!sessionStorage.getItem(KEY))return;
+ const token=testInput.value.trim();
+ if(!/^[0-9]{6}$/.test(token)&&!/^[a-f0-9]{64}$/i.test(token)){testStatus.textContent='Enter a six-digit code or full QR token.';return}
+ testButton.disabled=true;
+ try{
+ const data=await fetch(BASE+'/redeem-discovery?testing=1',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(/^[0-9]{6}$/.test(token)?{code:token}:{qr_token:token})}).then(json);
+ await refresh();testStatus.textContent=data.newly_unlocked?'Item unlocked: '+data.name:data.already_unlocked?'Already redeemed: '+data.name:'Redemption completed.';
+ }catch(e){testStatus.textContent=e.message}
+ finally{testButton.disabled=!testToggle.checked}
+};
+testWrap.append(testLabel,testInput,testButton,testStatus);list.before(testWrap);
+$('adminSignOut').addEventListener('click',()=>{testToggle.checked=false;testButton.disabled=true;testInput.value='';testStatus.textContent='Testing disabled.'});
+
 const customWrap=document.createElement('div');
 const customLabel=document.createElement('label');customLabel.htmlFor='customDiscoveryCode';customLabel.textContent='Custom access code (optional)';
 const customInput=document.createElement('input');customInput.id='customDiscoveryCode';customInput.type='text';customInput.inputMode='numeric';customInput.maxLength=6;customInput.pattern='[0-9]{6}';customInput.placeholder='Leave blank for random code';customInput.autocomplete='off';
