@@ -15,7 +15,7 @@
 <label><input id="itemCraftable" type="checkbox"> Crafting material</label>
 <button id="saveItemButton" type="submit">Save item</button><button id="cancelItemButton" type="button">Cancel</button>
 </form>
-<button id="recipeOpen" type="button">🛠 Recipe Builder</button>
+<button id="craftPreviewButton" type="button">Crafting Table Preview</button><section id="craftPreview" hidden class="card" style="margin:20px 0"><h2>Player crafting preview (admin only)</h2><div id="craftPreviewMount"></div></section><button id="recipeOpen" type="button">🛠 Recipe Builder</button>
 <section id="recipeManager" class="card" hidden style="margin:24px 0">
 <h2>🛠 Crafting Recipe Builder</h2><p>Create the reward with Add new item first. Select a material and tap grid slots to place it. Select Empty / erase to remove a material.</p>
 <button id="recipeRefresh" type="button">Refresh recipes and items</button>
@@ -47,4 +47,4 @@
 <p id="discoveryStatus" role="status"></p>
 <div id="discoveryList"></div>
 </section><p id="itemManagerStatus" role="status">Loading saved items...</p><div id="itemCatalog" class="grid"></div>
-</section><script src="admin-items.js?v=5"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="admin-discoveries.js?v=12"></script><script src="admin-recipes.js?v=1"></script><script src="admin-auth.js?v=3"></script></body></html>
+</section><script src="admin-items.js?v=5"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="admin-discoveries.js?v=12"></script><script src="admin-recipes.js?v=1"></script><script src="crafting-table.js?v=1"></script><script src="crafting-preview.js?v=1"></script><script src="admin-auth.js?v=3"></script></body></html>
