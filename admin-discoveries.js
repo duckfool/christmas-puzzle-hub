@@ -3,7 +3,17 @@
 function adminFetch(target, options){
  const url=new URL(target);
  if(url.origin==='https://perplex-mas-inventory-api.duckfoolomw.workers.dev' && sessionStorage.getItem('perplex-testing')==='1') url.searchParams.set('testing','1');
- return fetch(url.href,options);
+ const diagnostic=document.getElementById('testingDiagnostic');
+ const viewing=url.pathname==='/admin/discoveries/token';
+ const detail='Diagnostic v11 | View Code | testing='+ (url.searchParams.get('testing')||'off') +' | Authorization header '+(options?.headers?.Authorization?'present':'missing');
+ if(viewing&&diagnostic)diagnostic.textContent=detail+' | Sending...';
+ return fetch(url.href,options).then(response=>{
+  if(viewing&&diagnostic)diagnostic.textContent=detail+' | HTTP '+response.status;
+  return response;
+ },error=>{
+  if(viewing&&diagnostic)diagnostic.textContent=detail+' | Network error';
+  throw error;
+ });
 }
 const BASE='https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
 const KEY='perplex-mas-admin-token';
@@ -148,7 +158,8 @@ testButton.onclick=async()=>{
  }catch(e){testStatus.textContent=e.message}
  finally{testButton.disabled=!testToggle.checked}
 };
-testWrap.append(testLabel,testInput,testButton,testStatus);list.before(testWrap);
+const diagnostic=document.createElement('p');diagnostic.id='testingDiagnostic';diagnostic.textContent='Diagnostic v11 ready. Select View Code.';diagnostic.setAttribute('role','status');
+testWrap.append(testLabel,testInput,testButton,testStatus,diagnostic);list.before(testWrap);
 $('adminSignOut').addEventListener('click',()=>{sessionStorage.removeItem('perplex-testing');testToggle.checked=false;testButton.disabled=true;testInput.value='';testStatus.textContent='Testing disabled.'});
 
 const customWrap=document.createElement('div');
