@@ -1,11 +1,50 @@
 
 'use strict';
 const $=x=>document.getElementById(x),S=['♠','♥','♣','♦'],red=s=>s==='♥'||s==='♦',rank=n=>n===1?'A':n===11?'J':n===12?'Q':n===13?'K':String(n),last=a=>a[a.length-1],copy=o=>JSON.parse(JSON.stringify(o));let g,selected=null,history=[];
+
+const restorationIds={'♠4':'4_of_spades','♥7':'7_of_hearts','♣2':'2_of_clubs','♦9':'9_of_diamonds'};
+const restoredCards=new Set();
+const restorationBase='https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
+const restorationPreview=new URLSearchParams(location.search).has('preview');
+let restorationBusy=false, restorationReady=false;
+async function syncRestorations(){
+ if(restorationPreview){restorationReady=true;return;}
+ try{
+ const response=await fetch(restorationBase+'/solitwist/status',{cache:'no-store'});
+ if(!response.ok)throw Error();
+ const data=await response.json();
+ if(!Array.isArray(data.restored))throw Error();
+ restoredCards.clear();data.restored.forEach(id=>restoredCards.add(id));
+ restorationReady=true;render();
+ }catch(e){note('Could not load card restorations. Reopen the game to retry.');}
+}
+function restorationControl(c){
+ let old=$('replaceCard');if(old)old.remove();
+ const id=restorationIds[c.id];if(!id||restoredCards.has(id))return;
+ const b=document.createElement('button');b.id='replaceCard';b.className='action';b.textContent=restorationPreview?'Replace Card (Preview)':'Replace Card';b.disabled=restorationBusy||!restorationReady;
+ $('toFoundation').after(b);
+ b.onclick=async()=>{
+ if(restorationBusy)return;
+ if(!confirm('Replace this misprinted card?'+(restorationPreview?' Preview only.':' This uses one corrected card from the shared inventory.')))return;
+ restorationBusy=true;b.disabled=true;
+ try{
+ if(!restorationPreview){
+ const username=sessionStorage.getItem('christmas-event-user');
+ if(!username)throw Error('Return to the hub and log in first.');
+ const response=await fetch(restorationBase+'/solitwist/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,item_id:id})});
+ const data=await response.json();if(!response.ok||!data.success)throw Error(data.error||'Replacement failed.');
+ }
+ restoredCards.add(id);render();note('Card restored!');
+ }catch(e){note(e.message||'Replacement failed. Try again.');}
+ finally{restorationBusy=false;const current=$('replaceCard');if(current)current.disabled=!restorationReady;}
+ };
+}
+
 function deal(){let cards=S.flatMap(s=>Array.from({length:13},(_,i)=>({s,r:i+1,id:s+(i+1),up:false})));const take=(s,r)=>cards.splice(cards.findIndex(c=>c.s===s&&c.r===r),1)[0];const front=[['♥',7],['♠',7],['♣',7],['♦',7],['♠',8],['♥',8],['♣',8]];let t=front.map(([s,r])=>[{...take(s,r),up:true}]);let rest=[];for(let r=8;r<=13;r++)for(const s of S)if(cards.some(c=>c.s===s&&c.r===r))rest.push(take(s,r));let k=0;for(let i=1;i<7;i++){let a=[];for(let j=0;j<i;j++)a.push(rest[k++]);t[i]=[...a,...t[i]]}let seed=12072026;for(let i=cards.length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;let j=Math.floor(seed/4294967296*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}return{t,stock:cards,w:[],f:S.map(()=>[]),moves:0}}
 function pile(o,k,i){return k==='t'?o.t[i]:k==='w'?o.w:o.f[i]}
-function card(c,back=false){let b=document.createElement('button');b.type='button';b.className='card'+(red(c.s)?' red':'')+(back?' back':'');if(back)return b;let a=document.createElement('span'),z=document.createElement('span'),p=document.createElement('span');a.className='corner';z.className='corner bottom';p.className='pip';a.innerHTML=rank(c.r)+'<br>'+c.s;z.innerHTML=(c.s==='♦'&&c.r===9?'6':rank(c.r))+'<br>'+(c.s==='♣'&&c.r===2?'♠':c.s);if(c.s==='♠'&&c.r===4)a.innerHTML='4<br><span style="color:#c52b3b">♠</span>';p.textContent=c.s;if(c.s==='♥'&&c.r===7)p.style.color='#20242a';b.append(a,z,p);b.setAttribute('aria-label',rank(c.r)+' of '+c.s);return b}
+function card(c,back=false){let b=document.createElement('button');b.type='button';b.className='card'+(red(c.s)?' red':'')+(back?' back':'');if(back)return b;const corrected=restoredCards.has(restorationIds[c.id]);let a=document.createElement('span'),z=document.createElement('span'),p=document.createElement('span');a.className='corner';z.className='corner bottom';p.className='pip';a.innerHTML=rank(c.r)+'<br>'+c.s;z.innerHTML=(!corrected&&c.s==='♦'&&c.r===9?'6':rank(c.r))+'<br>'+(!corrected&&c.s==='♣'&&c.r===2?'♠':c.s);if(!corrected&&c.s==='♠'&&c.r===4)a.innerHTML='4<br><span style="color:#c52b3b">♠</span>';p.textContent=c.s;if(!corrected&&c.s==='♥'&&c.r===7)p.style.color='#20242a';b.append(a,z,p);b.setAttribute('aria-label',rank(c.r)+' of '+c.s);return b}
 function note(t){$('message').textContent=t}
-function inspect(){if(!selected){$('inspection').classList.add('hidden');return}let c=pile(g,selected.k,selected.i)[selected.j];if(!c){selected=null;$('inspection').classList.add('hidden');return}$('inspection').classList.remove('hidden');let b=card(c);b.classList.add('large');b.disabled=true;$('zoom').replaceChildren(b);$('cardName').textContent=rank(c.r)+' '+c.s}
+function inspect(){if(!selected){$('inspection').classList.add('hidden');return}let c=pile(g,selected.k,selected.i)[selected.j];if(!c){selected=null;$('inspection').classList.add('hidden');return}$('inspection').classList.remove('hidden');let b=card(c);b.classList.add('large');b.disabled=true;$('zoom').replaceChildren(b);$('cardName').textContent=rank(c.r)+' '+c.s;restorationControl(c)}
 function render(){let w=$('tableau').clientWidth,cw=Math.floor((w-18)/7);document.documentElement.style.setProperty('--cw',cw+'px');document.documentElement.style.setProperty('--ch',Math.round(cw*1.43)+'px');$('moves').textContent='Moves: '+g.moves;$('foundCount').textContent='Foundations: '+g.f.reduce((n,p)=>n+p.length,0)+'/52';$('stockCount').textContent='Stock: '+g.stock.length;$('undo').disabled=!history.length;
 $('stock').replaceChildren();if(g.stock.length){let b=card(last(g.stock),true);b.onclick=draw;$('stock').append(b)}else{let b=document.createElement('button');b.className='empty';b.textContent=g.w.length?'↻':'—';b.onclick=recycle;$('stock').append(b)}
 $('waste').replaceChildren();if(g.w.length){let b=card(last(g.w));b.onclick=()=>pick('w',0,g.w.length-1);if(selected?.k==='w')b.classList.add('selected');$('waste').append(b)}
@@ -22,3 +61,5 @@ $('returnGame').onclick=()=>{if(new URLSearchParams(location.search).has('previe
 try{{g=deal();let saved=new URLSearchParams(location.search).has('preview')?null:JSON.parse(localStorage.getItem('misprinted-deck-v1')||'null');if(saved?.g){let all=[...saved.g.stock,...saved.g.w,...saved.g.t.flat(),...saved.g.f.flat()];if(all.length===52&&new Set(all.map(c=>c.id)).size===52){g=saved.g;history=Array.isArray(saved.history)?saved.history:[]}}render();if(new URLSearchParams(location.search).has('preview')){}else if(new URLSearchParams(location.search).has('game')){try{sessionStorage.setItem('misprinted-deck-view','game')}catch(e){}}}}catch(e){g=deal();render()}
 
 if(new URLSearchParams(location.search).get('preview')==='win'){(async()=>{try{const token=sessionStorage.getItem('perplex-mas-admin-token');if(!token)throw Error();const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok||!(await r.json()).authenticated)throw Error();$('game').classList.add('hidden');$('done').classList.remove('hidden');window.scrollTo(0,0);const back=document.createElement('a');back.href='admin.html';back.textContent='Admin preview · Return to Admin Manager';back.style.cssText='display:block;text-align:center;padding:12px;color:inherit';document.body.prepend(back);}catch(e){location.replace('admin.html')}})();}
+
+syncRestorations();
