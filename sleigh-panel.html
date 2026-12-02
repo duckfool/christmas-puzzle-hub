@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101918">
+<title>Sleigh Control Panel | Perplex-Mas</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font-family: system-ui, sans-serif;
+    background: #101918;
+    color: #f1f0dc;
+    --ink-muted: #bdc9bc;
+    --mint: #adffd5;
+    --line: #57766b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  [hidden] { display: none !important; }
+  main { width: min(100% - 24px, 600px); margin: auto; padding: 18px 0 36px; }
+  a { color: var(--mint); }
+  button, .button {
+    font: inherit;
+    font-weight: 650;
+    min-height: 44px;
+    padding: 8px 13px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #243a33;
+    color: inherit;
+    cursor: pointer;
+  }
+  button:focus-visible, a:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--mint);
+    outline-offset: 3px;
+  }
+  button:disabled { opacity: .65; cursor: default; }
+  .button { display: inline-grid; place-items: center; text-decoration: none; }
+  nav, .controls, .status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  small, .muted { color: var(--ink-muted); }
+  h1 { font-size: clamp(1.6rem, 6vw, 2.65rem); margin: 18px 0 6px; }
+  p { margin: 0 0 14px; }
+  .status {
+    padding: 9px 12px;
+    margin: 14px 0;
+    border-radius: 9px;
+    background: #1a2925;
+  }
+  #clock { font: 700 1.25rem ui-monospace, monospace; color: var(--mint); }
+  .scene { perspective: 1150px; }
+  .case {
+    display: grid;
+    transform-style: preserve-3d;
+    transition: transform 400ms ease-in-out;
+  }
+  .case[data-side="back"] { transform: rotateY(180deg); }
+  .face {
+    grid-area: 1 / 1;
+    min-width: 0;
+    padding: clamp(9px, 3vw, 20px);
+    border: 2px solid #cb865f;
+    border-radius: 19px;
+    background: linear-gradient(135deg, #694335, #392c29 64%);
+    box-shadow: inset 0 0 0 4px #2b2220, 0 12px 24px #0005;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+  .face[data-face="back"] { transform: rotateY(180deg); }
+  .face h2 { margin: 0 0 10px; padding: 0 3px; font-size: 1rem; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .module {
+    min-height: 103px;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    text-align: left;
+    overflow-wrap: anywhere;
+    background: #192522;
+  }
+  .module[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+  .module-slot, .reading { font-family: ui-monospace, monospace; }
+  .module strong { align-self: center; }
+  .controls { margin: 16px 0; }
+  details { background: #1a2925; border: 1px solid var(--line); border-radius: 10px; }
+  summary { cursor: pointer; padding: 12px; font-weight: 700; }
+  .inspection { padding: 0 12px 12px; display: grid; gap: 8px; }
+  .inspection section { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .inspection h3 { font-size: .9rem; color: var(--ink-muted); margin: 0 0 6px; }
+  .reading { font-size: 1rem; font-weight: 700; }
+  #serial { letter-spacing: .2em; }
+  .inventory { margin: 0; padding-left: 20px; }
+  .indicator { color: var(--mint); }
+  #feedback { margin: 12px 0 0; }
+  @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="Puzzle navigation">
+    <a href="home.html">← Puzzle Hub</a>
+    <small>Perplex-Mas</small>
+  </nav>
+  <h1>Sleigh Control Panel</h1>
+  <p class="muted" id="intro">Test the two faces and read the equipment markings. Tap a placeholder module to toggle its solved state.</p>
+  <p id="loadError" role="status" hidden></p>
+
+  <div id="panel" hidden>
+    <div class="controls" id="adminControls" hidden>
+      <a class="button" href="admin.html">Return to Admin</a>
+      <a class="button" id="switchLayout" href="?preview=play&amp;layout=fixed">Load Fixed Layout</a>
+    </div>
+    <div class="status">
+      <span id="clock" aria-label="Time remaining">10:00</span>
+      <button type="button" id="startClock">Start timer</button>
+      <span id="solved" role="status">0 / 8 solved</span>
+    </div>
+    <div class="scene">
+      <div class="case" id="case" data-side="front">
+        <section class="face" data-face="front" aria-labelledby="frontTitle">
+          <h2 id="frontTitle">Front</h2>
+          <div class="grid" id="frontGrid"></div>
+        </section>
+        <section class="face" data-face="back" aria-labelledby="backTitle">
+          <h2 id="backTitle">Back</h2>
+          <div class="grid" id="backGrid"></div>
+        </section>
+      </div>
+    </div>
+    <div class="controls">
+      <button type="button" id="flip">↻ Rotate to back</button>
+      <button type="button" id="newAttempt">New random attempt</button>
+    </div>
+    <details>
+      <summary>Inspect casing</summary>
+      <div class="inspection">
+        <section>
+          <h3>Serial number</h3>
+          <span class="reading" id="serial"></span>
+        </section>
+        <section>
+          <h3>Port plates</h3>
+          <ul class="inventory" id="ports"></ul>
+        </section>
+        <section>
+          <h3>Battery holders</h3>
+          <ul class="inventory" id="batteries"></ul>
+        </section>
+        <section>
+          <h3>Indicators</h3>
+          <ul class="inventory" id="indicators"></ul>
+        </section>
+      </div>
+    </details>
+    <p class="muted" id="feedback" role="status"></p>
+  </div>
+</main>
+<script>
+'use strict';
+
+const modules = [
+  'Tangled Lights', 'Gift Tags', 'Sleigh Signals', 'Snow Dial',
+  'Bell Sequence', 'Frost Grid', 'Parcel Scale', 'Compass Lock'
+];
+const portTypes = ['Ethernet', 'HDMI', 'USB-A', 'USB-C', 'Audio', 'Serial'];
+const indicatorNames = ['AUX', 'NAV', 'PWR', 'SIG', 'CAB', 'ICE'];
+const fixedSeed = 12906242;
+const duration = 10 * 60 * 1000;
+const params = new URLSearchParams(location.search);
+const preview = params.has('preview');
+const fixed = preview && params.get('layout') === 'fixed';
+const storageKey = 'perplex-mas-sleigh-panel-v1:' + (fixed ? 'fixed' : preview ? 'preview' : 'draft');
+const byId = id => document.getElementById(id);
+let attempt;
+let layout;
+
+function randomSeed() {
+  return crypto.getRandomValues(new Uint32Array(1))[0];
+}
+
+function seededRandom(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) >>> 0;
+    let value = Math.imul(seed ^ (seed >>> 15), seed | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function buildLayout(seed) {
+  const random = seededRandom(seed);
+  const integer = max => Math.floor(random() * max);
+  function shuffle(items) {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+      const other = integer(i + 1);
+      [result[i], result[other]] = [result[other], result[i]];
+    }
+    return result;
+  }
+
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const serial = Array.from('LLDDLD', kind =>
+    kind === 'L' ? letters[integer(letters.length)] : integer(10)
+  ).join('');
+  const plates = Array.from({ length: integer(4) }, () =>
+    shuffle(portTypes).slice(0, integer(4))
+  );
+  const holders = Array.from({ length: integer(4) }, () =>
+    integer(2) === 0 ? '2 × AA' : '1 × D'
+  );
+  const indicators = shuffle(indicatorNames).slice(0, integer(4)).map(name => ({
+    name, lit: integer(2) === 1
+  }));
+  return { serial, plates, holders, indicators, slots: shuffle(modules) };
+}
+
+function freshAttempt(seed) {
+  return { seed, side: 'front', solved: [], deadline: null };
+}
+
+function readAttempt() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (saved && Number.isInteger(saved.seed) && saved.seed >= 0 &&
+        saved.seed <= 0xFFFFFFFF && (!fixed || saved.seed === fixedSeed) &&
+        ['front', 'back'].includes(saved.side) && Array.isArray(saved.solved) &&
+        saved.solved.every(name => modules.includes(name)) &&
+        new Set(saved.solved).size === saved.solved.length &&
+        (saved.deadline === null || Number.isFinite(saved.deadline))) {
+      return saved;
+    }
+  } catch {
+    // A missing or invalid saved attempt can be replaced safely.
+  }
+  return freshAttempt(fixed ? fixedSeed : randomSeed());
+}
+
+function saveAttempt() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(attempt));
+  } catch {
+    byId('feedback').textContent = 'Browser storage is unavailable. Keep this tab open to preserve the attempt.';
+  }
+}
+
+function setSide(side) {
+  attempt.side = side;
+  byId('case').dataset.side = side;
+  for (const face of document.querySelectorAll('[data-face]')) {
+    const inactive = face.dataset.face !== side;
+    face.inert = inactive;
+    face.setAttribute('aria-hidden', String(inactive));
+  }
+  byId('flip').textContent = side === 'front' ? '↻ Rotate to back' : '↻ Rotate to front';
+}
+
+function renderModule(button) {
+  const complete = attempt.solved.includes(button.dataset.module);
+  button.setAttribute('aria-pressed', String(complete));
+  button.querySelector('.module-state').textContent = complete ? '✓ Solved' : 'Placeholder';
+}
+
+function renderCount() {
+  byId('solved').textContent = attempt.solved.length + ' / ' + modules.length + ' solved';
+}
+
+function renderSlots(gridId, slots, face) {
+  const grid = byId(gridId);
+  grid.replaceChildren();
+  slots.forEach((name, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'module';
+    button.dataset.module = name;
+    const slot = document.createElement('small');
+    slot.className = 'module-slot';
+    slot.textContent = face + (index + 1);
+    const title = document.createElement('strong');
+    title.textContent = name;
+    const status = document.createElement('small');
+    status.className = 'module-state';
+    button.append(slot, title, status);
+    renderModule(button);
+    button.addEventListener('click', () => {
+      const index = attempt.solved.indexOf(name);
+      if (index < 0) attempt.solved.push(name);
+      else attempt.solved.splice(index, 1);
+      renderModule(button);
+      renderCount();
+      saveAttempt();
+    });
+    grid.append(button);
+  });
+}
+
+function renderList(id, entries, empty) {
+  const list = byId(id);
+  list.replaceChildren();
+  for (const entry of entries.length ? entries : [{ label: empty }]) {
+    const item = document.createElement('li');
+    item.textContent = entry.label;
+    if (entry.lit) item.className = 'indicator';
+    list.append(item);
+  }
+}
+
+function updateClock() {
+  const seconds = Math.ceil(Math.max(0, attempt.deadline === null ?
+    duration : attempt.deadline - Date.now()) / 1000);
+  byId('clock').textContent = attempt.deadline !== null && seconds === 0 ? 'Time up' :
+    String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+  byId('startClock').hidden = attempt.deadline !== null;
+}
+
+function renderAttempt() {
+  layout = buildLayout(attempt.seed);
+  renderSlots('frontGrid', layout.slots.slice(0, 4), 'F');
+  renderSlots('backGrid', layout.slots.slice(4), 'B');
+  setSide(attempt.side);
+  renderCount();
+  byId('serial').textContent = layout.serial;
+  renderList('ports', layout.plates.map((ports, i) => ({
+    label: 'Plate ' + (i + 1) + ' — ' + (ports.join(', ') || 'Empty')
+  })), 'No port plates');
+  renderList('batteries', layout.holders.map((holder, i) => ({
+    label: 'Holder ' + (i + 1) + ' — ' + holder
+  })), 'No battery holders');
+  renderList('indicators', layout.indicators.map(({ name, lit }) => ({
+    label: name + ' — ' + (lit ? 'Lit' : 'Unlit'), lit
+  })), 'No indicators');
+  updateClock();
+}
+
+async function verifyAdmin() {
+  const token = sessionStorage.getItem('perplex-mas-admin-token');
+  if (!token) return false;
+  const response = await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check', {
+    headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
+  });
+  return response.ok && Boolean((await response.json()).authenticated);
+}
+
+async function init() {
+  if (preview) {
+    let allowed = false;
+    try { allowed = await verifyAdmin(); } catch {}
+    if (!allowed) {
+      const error = byId('loadError');
+      const link = document.createElement('a');
+      link.href = 'admin.html';
+      link.textContent = 'Open Admin Manager';
+      error.append('Sign in as Admin to use this preview. ', link);
+      error.hidden = false;
+      return;
+    }
+    byId('adminControls').hidden = false;
+    if (fixed) {
+      byId('switchLayout').href = '?preview=play';
+      byId('switchLayout').textContent = 'Load Random Layout';
+      byId('newAttempt').textContent = 'Reset fixed attempt';
+    }
+  }
+
+  attempt = readAttempt();
+  renderAttempt();
+  saveAttempt();
+  byId('panel').hidden = false;
+  byId('flip').addEventListener('click', () => {
+    setSide(attempt.side === 'front' ? 'back' : 'front');
+    saveAttempt();
+  });
+  byId('newAttempt').addEventListener('click', () => {
+    if (!confirm(fixed ? 'Reset progress on the fixed layout?' : 'Clear progress and generate a new layout?')) return;
+    let seed = fixed ? fixedSeed : randomSeed();
+    while (!fixed && seed === attempt.seed) seed = randomSeed();
+    attempt = freshAttempt(seed);
+    renderAttempt();
+    byId('feedback').textContent = fixed ? 'Fixed layout reset.' : 'New layout generated.';
+    saveAttempt();
+  });
+  byId('startClock').addEventListener('click', () => {
+    attempt.deadline = Date.now() + duration;
+    updateClock();
+    saveAttempt();
+    byId('flip').focus();
+  });
+  setInterval(updateClock, 250);
+}
+
+void init();
+</script>
+</body>
+</html>
