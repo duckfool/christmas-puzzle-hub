@@ -15,7 +15,7 @@ async function syncRestorations(){
  const data=await response.json();
  if(!Array.isArray(data.restored))throw Error();
  restoredCards.clear();data.restored.forEach(id=>restoredCards.add(id));
- restorationReady=true;render();
+ restorationReady=true;render();checkFinalVictory();
  }catch(e){note('Could not load card restorations. Reopen the game to retry.');}
 }
 function restorationControl(c){
@@ -34,7 +34,7 @@ function restorationControl(c){
  const response=await fetch(restorationBase+'/solitwist/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,item_id:id})});
  const data=await response.json();if(!response.ok||!data.success)throw Error(data.error||'Replacement failed.');
  }
- restoredCards.add(id);render();note('Card restored!');
+ restoredCards.add(id);render();note('Card restored!');checkFinalVictory();
  }catch(e){note(e.message||'Replacement failed. Try again.');}
  finally{restorationBusy=false;const current=$('replaceCard');if(current)current.disabled=!restorationReady;}
  };
@@ -54,12 +54,39 @@ function save(){if(new URLSearchParams(location.search).has('preview'))return;tr
 function commit(o){history.push(copy(g));if(history.length>150)history.shift();g=o;selected=null;save();render();note('Move recorded.')}
 function draw(){if(!g.stock.length)return;let o=copy(g);o.w.push({...o.stock.pop(),up:true});o.moves++;commit(o)}
 function recycle(){if(g.stock.length||!g.w.length)return;let o=copy(g);o.stock=o.w.reverse().map(c=>({...c,up:false}));o.w=[];o.moves++;commit(o)}
-function move(k,i){if(!selected||(selected.k===k&&selected.i===i))return false;let o=copy(g),a=pile(o,selected.k,selected.i),b=pile(o,k,i),run=a.slice(selected.j);if(!run.length||run.some(c=>!c.up)||(selected.k!=='t'&&run.length!==1))return false;for(let j=0;j<run.length-1;j++)if(run[j].r!==run[j+1].r+1||red(run[j].s)===red(run[j+1].s))return false;let c=run[0],d=last(b),valid=k==='t'?(d?d.r===c.r+1&&red(d.s)!==red(c.s):c.r===13):k==='f'&&run.length===1&&c.s===S[i]&&(d?d.r+1===c.r:c.r===1);if(!valid)return false;a.splice(selected.j);b.push(...run);if(selected.k==='t'&&a.length)last(a).up=true;o.moves++;commit(o);if(o.f.every(p=>p.length===13))note('All 52 cards completed! Enter the combination.');return true}
+function move(k,i){if(!selected||(selected.k===k&&selected.i===i))return false;let o=copy(g),a=pile(o,selected.k,selected.i),b=pile(o,k,i),run=a.slice(selected.j);if(!run.length||run.some(c=>!c.up)||(selected.k!=='t'&&run.length!==1))return false;for(let j=0;j<run.length-1;j++)if(run[j].r!==run[j+1].r+1||red(run[j].s)===red(run[j+1].s))return false;let c=run[0],d=last(b),valid=k==='t'?(d?d.r===c.r+1&&red(d.s)!==red(c.s):c.r===13):k==='f'&&run.length===1&&c.s===S[i]&&(d?d.r+1===c.r:c.r===1);if(!valid)return false;a.splice(selected.j);b.push(...run);if(selected.k==='t'&&a.length)last(a).up=true;o.moves++;commit(o);checkFinalVictory();return true}
 function pick(k,i,j){let c=pile(g,k,i)[j];if(!c||!c.up)return;if(selected?.k===k&&selected.i===i&&selected.j===j){selected=null;render();return}if(selected&&move(k,i))return;selected={k,i,j};render();note('Inspect the enlarged card below. Tap a destination to move it.')}
+let finalVictoryShown = false;
+
+function showFinalVictory() {
+ $('game').classList.add('hidden');
+ $('done').classList.add('hidden');
+ $('finalVictory').classList.remove('hidden');
+ window.scrollTo(0, 0);
+}
+
+function checkFinalVictory() {
+ if (finalVictoryShown || !restorationReady) return;
+ if (!g.f.every(pile => pile.length === 13)) return;
+ if (!Object.values(restorationIds).every(id => restoredCards.has(id))) return;
+
+ finalVictoryShown = true;
+ showFinalVictory();
+ if (!restorationPreview) void window.recordPuzzleCompletion('solitaire');
+}
+
+$('returnFromVictory').onclick = () => {
+ $('finalVictory').classList.add('hidden');
+ $('game').classList.remove('hidden');
+ render();
+ window.scrollTo(0, 0);
+};
+
 function finish(){$('game').classList.add('hidden');$('done').classList.remove('hidden');window.scrollTo(0,0)}function returnGame(){try{sessionStorage.setItem('misprinted-deck-view','game')}catch(e){}$('done').classList.add('hidden');$('game').classList.remove('hidden');if(!g)g=deal();render();window.scrollTo(0,0)}
 $('returnGame').onclick=()=>{if(new URLSearchParams(location.search).has('preview'))return;try{sessionStorage.setItem('misprinted-deck-view','game')}catch(e){}};$('undo').onclick=()=>{if(!history.length)return;g=history.pop();selected=null;save();render();note('Move undone.')};$('restart').onclick=()=>{if(!confirm('Restart Solitaire? This erases current game progress.'))return;g=deal();history=[];selected=null;save();render();note('Game restarted.')};$('toFoundation').onclick=()=>{if(!selected)return;let c=pile(g,selected.k,selected.i)[selected.j];if(!move('f',S.indexOf(c.s)))note('That card cannot go to its foundation yet.')};$('deselect').onclick=()=>{selected=null;render()};$('lockForm').onsubmit=e=>{e.preventDefault();if($('codeInput').value==='4729')finish();else note('Incorrect combination. Look for four misprints.')};$('codeInput').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);$('copy').onclick=async()=>{try{await navigator.clipboard.writeText('4729');$('copy').textContent='Copied!'}catch(e){$('copy').textContent='Code: 4729'}};
 try{{g=deal();let saved=new URLSearchParams(location.search).has('preview')?null:JSON.parse(localStorage.getItem('misprinted-deck-v1')||'null');if(saved?.g){let all=[...saved.g.stock,...saved.g.w,...saved.g.t.flat(),...saved.g.f.flat()];if(all.length===52&&new Set(all.map(c=>c.id)).size===52){g=saved.g;history=Array.isArray(saved.history)?saved.history:[]}}render();if(new URLSearchParams(location.search).has('preview')){}else if(new URLSearchParams(location.search).has('game')){try{sessionStorage.setItem('misprinted-deck-view','game')}catch(e){}}}}catch(e){g=deal();render()}
 
-if(new URLSearchParams(location.search).get('preview')==='win'){(async()=>{try{const token=sessionStorage.getItem('perplex-mas-admin-token');if(!token)throw Error();const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok||!(await r.json()).authenticated)throw Error();$('game').classList.add('hidden');$('done').classList.remove('hidden');window.scrollTo(0,0);const back=document.createElement('a');back.href='admin.html';back.textContent='Admin preview · Return to Admin Manager';back.style.cssText='display:block;text-align:center;padding:12px;color:inherit';document.body.prepend(back);}catch(e){location.replace('admin.html')}})();}
+const victoryPreview = new URLSearchParams(location.search).get('preview');
+if(victoryPreview==='win'||victoryPreview==='final-win'){(async()=>{try{const token=sessionStorage.getItem('perplex-mas-admin-token');if(!token)throw Error();const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok||!(await r.json()).authenticated)throw Error();if(victoryPreview==='final-win')showFinalVictory();else finish();const back=document.createElement('a');back.href='admin.html';back.textContent='Admin preview · Return to Admin Manager';back.style.cssText='display:block;text-align:center;padding:12px;color:inherit';document.body.prepend(back);}catch(e){location.replace('admin.html')}})();}
 
 syncRestorations();
