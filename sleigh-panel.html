@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#171a1e">
-<title>Sleigh Control Panel | Perplex-Mas</title>
+<title>The Christmas Countdown | Perplex-Mas</title>
 <style>
   :root {
     color-scheme: dark;
@@ -270,7 +270,7 @@
     <a href="home.html">← Puzzle Hub</a>
     <small>Perplex-Mas</small>
   </nav>
-  <h1>Sleigh Control Panel</h1>
+  <h1>The Christmas Countdown</h1>
   <p class="muted" id="intro">Rotate the case to inspect its equipment. Tap a placeholder module to toggle its solved state.</p>
   <p id="loadError" role="status" hidden></p>
 
@@ -522,6 +522,35 @@ function renderList(id, entries, empty) {
   }
 }
 
+async function playStartBeep() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+
+  let audio;
+  try {
+    audio = new AudioContext();
+    await audio.resume();
+
+    const tone = audio.createOscillator();
+    const level = audio.createGain();
+    tone.type = 'sine';
+    tone.frequency.value = 880;
+    tone.connect(level);
+    level.connect(audio.destination);
+
+    const start = audio.currentTime;
+    level.gain.setValueAtTime(0, start);
+    level.gain.linearRampToValueAtTime(0.2, start + 0.015);
+    level.gain.setValueAtTime(0.2, start + 0.13);
+    level.gain.linearRampToValueAtTime(0, start + 0.22);
+    tone.onended = () => { void audio.close().catch(() => {}); };
+    tone.start(start);
+    tone.stop(start + 0.22);
+  } catch {
+    if (audio) void audio.close().catch(() => {});
+  }
+}
+
 function updateClock() {
   const seconds = Math.ceil(Math.max(0, attempt.deadline === null ?
     duration : attempt.deadline - Date.now()) / 1000);
@@ -600,6 +629,7 @@ async function init() {
   });
   byId('startClock').addEventListener('click', () => {
     attempt.deadline = Date.now() + duration;
+    void playStartBeep();
     updateClock();
     saveAttempt();
     byId('rotateRight').focus();
