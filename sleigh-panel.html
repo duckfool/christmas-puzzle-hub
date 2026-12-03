@@ -210,56 +210,62 @@
   #viewStatus { margin: 0 0 8px; color: var(--ink-muted); text-align: center; }
   .equipment {
     display: grid;
-    gap: 8px;
+    flex: 1;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 7px;
     min-height: 0;
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  .face[data-face="top"] .equipment, .face[data-face="bottom"] .equipment {
+    grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr));
+  }
   .equipment li {
-    padding: 6px 8px;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 3px;
     border: 1px solid #747779;
     border-radius: 5px;
     background: #232529;
     box-shadow: inset 0 2px 3px #16171a;
-    font: 650 .78rem/1.24 ui-monospace, monospace;
+    font: 650 clamp(.69rem, 2.55cqw, .85rem)/1.15 ui-monospace, monospace;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
-  .equipment-label { display: block; margin-bottom: 4px; color: var(--ink-muted); }
+  .equipment .empty-mount {
+    border-color: #202226;
+    background: #1a1c1f4d;
+  }
+  .equipment-label { color: var(--ink-muted); }
+  .port-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
   .port {
-    display: inline-block;
-    margin: 1px 3px 1px 0;
-    padding: 2px 4px;
+    max-width: 100%;
+    padding: 1px 3px;
     border: 1px solid #8a8e91;
     border-radius: 3px;
     background: #111316;
+    color: #f2eee4;
   }
-  .serial-plate {
-    align-self: center;
-    margin: auto 0;
-    padding: 10px 15px;
-    border: 1px solid #8e846f;
-    border-radius: 4px;
+  .equipment [data-kind="serial"] {
+    border-color: #8e846f;
     background: #e0d9bc;
     color: #25221c;
     box-shadow: 0 2px 0 #171719;
-    text-align: center;
-    font-family: ui-monospace, monospace;
   }
-  .serial-plate span { display: block; }
-  #serial { margin-top: 3px; font-size: 1.25rem; font-weight: 800; letter-spacing: .2em; }
-  #indicators { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #indicators li { text-align: center; }
-  #indicators li[data-lit]::before {
-    display: block;
+  [data-kind="serial"] .equipment-label { color: #524b3c; }
+  #serial { font-size: clamp(.76rem, 3cqw, 1.2rem); font-weight: 800; letter-spacing: .09em; }
+  .equipment [data-lit]::before {
     width: 10px;
     height: 10px;
-    margin: 1px auto 6px;
     border-radius: 50%;
     background: #585c60;
     content: "";
   }
-  #indicators li[data-lit="true"]::before { background: var(--mint); box-shadow: 0 0 9px var(--mint); }
-  #indicators li:only-child { grid-column: 1 / -1; }
+  .equipment [data-lit="true"]::before { background: var(--mint); box-shadow: 0 0 9px var(--mint); }
   #feedback { margin: 12px 0 0; }
   @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
 </style>
@@ -301,23 +307,20 @@
             <div class="grid" id="backGrid"></div>
           </section>
           <section class="face" data-face="right" aria-labelledby="rightTitle">
-            <h2 id="rightTitle">Right · Ports</h2>
-            <ul class="equipment" id="ports"></ul>
+            <h2 id="rightTitle">Right</h2>
+            <ul class="equipment" id="rightEquipment"></ul>
           </section>
           <section class="face" data-face="left" aria-labelledby="leftTitle">
-            <h2 id="leftTitle">Left · Batteries</h2>
-            <ul class="equipment" id="batteries"></ul>
+            <h2 id="leftTitle">Left</h2>
+            <ul class="equipment" id="leftEquipment"></ul>
           </section>
           <section class="face" data-face="top" aria-labelledby="topTitle">
             <h2 id="topTitle">Top</h2>
-            <div class="serial-plate">
-              <span>Serial number</span>
-              <span id="serial"></span>
-            </div>
+            <ul class="equipment" id="topEquipment"></ul>
           </section>
           <section class="face" data-face="bottom" aria-labelledby="bottomTitle">
-            <h2 id="bottomTitle">Bottom · Indicators</h2>
-            <ul class="equipment" id="indicators"></ul>
+            <h2 id="bottomTitle">Bottom</h2>
+            <ul class="equipment" id="bottomEquipment"></ul>
           </section>
         </div>
       </div>
@@ -355,6 +358,8 @@ const storageKey = 'perplex-mas-sleigh-panel-v1:' + (fixed ? 'fixed' : preview ?
 const byId = id => document.getElementById(id);
 const horizontalSides = ['front', 'right', 'back', 'left'];
 const tiltSides = ['top', 'bottom'];
+const equipmentFaces = ['right', 'left', ...tiltSides];
+const mountsPerFace = 3;
 let yawSteps = 0;
 let beepAudio;
 let lastBeepStep = -1;
@@ -401,7 +406,19 @@ function buildLayout(seed) {
   }));
   // Preserve the relative module order of attempts from the eight-module prototype.
   const slots = shuffle([...modules, 'Compass Lock']).filter(name => name !== 'Compass Lock');
-  return { serial, plates, holders, indicators, slots };
+
+  const parts = [
+    { kind: 'serial', label: 'Serial number', value: serial },
+    ...plates.map((ports, i) => ({ kind: 'ports', label: 'Port plate ' + (i + 1), ports })),
+    ...holders.map((value, i) => ({ kind: 'battery', label: 'Battery holder ' + (i + 1), value })),
+    ...indicators.map(({ name, lit }) => ({
+      kind: 'indicator', label: name, value: lit ? 'Lit' : 'Unlit', lit
+    }))
+  ];
+  const mounts = Array(equipmentFaces.length * mountsPerFace).fill(null);
+  const shuffledMounts = shuffle(mounts.map((_, i) => i));
+  parts.forEach((part, i) => { mounts[shuffledMounts[i]] = part; });
+  return { slots, mounts };
 }
 
 function freshAttempt(seed) {
@@ -505,28 +522,43 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
   });
 }
 
-function renderList(id, entries, empty) {
-  const list = byId(id);
-  list.replaceChildren();
-  for (const entry of entries.length ? entries : [{ label: empty }]) {
-    const item = document.createElement('li');
-    if (entry.parts) {
+function renderEquipment(mounts) {
+  equipmentFaces.forEach((face, i) => {
+    const list = byId(face + 'Equipment');
+    list.replaceChildren();
+    const first = i * mountsPerFace;
+    for (const part of mounts.slice(first, first + mountsPerFace)) {
+      const tile = document.createElement('li');
+      list.append(tile);
+      if (!part) {
+        tile.className = 'empty-mount';
+        tile.setAttribute('aria-hidden', 'true');
+        continue;
+      }
+
+      tile.dataset.kind = part.kind;
       const label = document.createElement('span');
       label.className = 'equipment-label';
-      label.textContent = entry.label;
-      item.append(label);
-      for (const part of entry.parts) {
-        const port = document.createElement('span');
-        port.className = 'port';
-        port.textContent = part;
-        item.append(port);
+      label.textContent = part.label;
+      tile.append(label);
+      const value = document.createElement('strong');
+      tile.append(value);
+
+      if (part.kind === 'ports') {
+        value.className = 'port-group';
+        for (const port of part.ports.length ? part.ports : ['Empty']) {
+          const chip = document.createElement('span');
+          chip.className = 'port';
+          chip.textContent = port;
+          value.append(chip);
+        }
+      } else {
+        value.textContent = part.value;
       }
-    } else {
-      item.textContent = entry.label;
+      if (part.kind === 'serial') value.id = 'serial';
+      if (part.kind === 'indicator') tile.dataset.lit = String(part.lit);
     }
-    if (entry.lit !== undefined) item.dataset.lit = String(entry.lit);
-    list.append(item);
-  }
+  });
 }
 
 function playTimerBeep(audio) {
@@ -605,16 +637,7 @@ function renderAttempt() {
   renderSlots('backGrid', layout.slots.slice(3), 'B');
   setSide(attempt.side);
   renderCount();
-  byId('serial').textContent = layout.serial;
-  renderList('ports', layout.plates.map((ports, i) => ({
-    label: 'Plate ' + (i + 1), parts: ports.length ? ports : ['Empty']
-  })), 'No port plates');
-  renderList('batteries', layout.holders.map((holder, i) => ({
-    label: 'Holder ' + (i + 1) + ' — ' + holder
-  })), 'No battery holders');
-  renderList('indicators', layout.indicators.map(({ name, lit }) => ({
-    label: name + ' — ' + (lit ? 'Lit' : 'Unlit'), lit
-  })), 'No indicators');
+  renderEquipment(layout.mounts);
   updateClock();
 }
 
