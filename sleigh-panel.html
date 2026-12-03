@@ -3,23 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101918">
+<meta name="theme-color" content="#171a1e">
 <title>Sleigh Control Panel | Perplex-Mas</title>
 <style>
   :root {
     color-scheme: dark;
     font-family: system-ui, sans-serif;
-    background: #101918;
-    color: #f1f0dc;
-    --ink-muted: #bdc9bc;
+    background: #171a1e;
+    color: #faf4e7;
+    --ink-muted: #c2c6c9;
     --mint: #adffd5;
-    --line: #57766b;
+    --line: #66676a;
+    --warning: #ffc65c;
+    --metal: #303338;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 18%, #33363a 0, #202327 42%, #15171a 84%);
+  }
   [hidden] { display: none !important; }
   main { width: min(100% - 24px, 600px); margin: auto; padding: 18px 0 36px; }
-  a { color: var(--mint); }
+  a { color: var(--warning); }
   button, .button {
     font: inherit;
     font-weight: 650;
@@ -27,7 +33,7 @@
     padding: 8px 13px;
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: #243a33;
+    background: #34383d;
     color: inherit;
     cursor: pointer;
   }
@@ -51,7 +57,16 @@
   #clock {
     align-self: center;
     font: 700 clamp(1.3rem, 5vw, 1.9rem) ui-monospace, monospace;
-    color: var(--mint);
+    display: block;
+    width: 100%;
+    padding: 6px 4px;
+    border: 1px solid #78362c;
+    border-radius: 4px;
+    background: #1d0d0c;
+    box-shadow: inset 0 2px 6px #000c;
+    color: #ff6e5b;
+    text-align: center;
+    text-shadow: 0 0 12px #ff463b91;
     font-variant-numeric: tabular-nums;
   }
   .scene { perspective: 1150px; }
@@ -62,45 +77,110 @@
   }
   .case[data-side="back"] { transform: rotateY(180deg); }
   .face {
+    --screw: #d0d2d1 0 1px, #707578 2px 3px, #151719 4px 5px, transparent 5.5px;
+    position: relative;
     grid-area: 1 / 1;
     min-width: 0;
-    padding: clamp(9px, 3vw, 20px);
-    border: 2px solid #cb865f;
-    border-radius: 19px;
-    background: linear-gradient(135deg, #694335, #392c29 64%);
-    box-shadow: inset 0 0 0 4px #2b2220, 0 12px 24px #0005;
+    padding: 22px clamp(11px, 3vw, 24px) 24px;
+    border: 2px solid #747779;
+    border-radius: 16px;
+    background:
+      radial-gradient(circle at 10px 10px, var(--screw)),
+      radial-gradient(circle at calc(100% - 10px) 10px, var(--screw)),
+      radial-gradient(circle at 10px calc(100% - 10px), var(--screw)),
+      radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), var(--screw)),
+      linear-gradient(155deg, #525459, #2c2e32 42%, #383a3f 75%, #222428);
+    box-shadow: inset 0 0 0 5px #1b1c1f, inset 0 0 0 7px #777a7c50, 0 11px 0 -3px #141517, 0 21px 27px -11px #000e;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
   }
   .face[data-face="back"] { transform: rotateY(180deg); }
-  .face h2 { margin: 0 0 10px; padding: 0 3px; font-size: 1rem; }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .face::before, .face::after {
+    position: absolute;
+    right: 24px;
+    left: 24px;
+    height: 6px;
+    border-radius: 2px;
+    background: repeating-linear-gradient(125deg, #edaf47 0 8px, #26221c 8px 16px);
+    content: "";
+    pointer-events: none;
+  }
+  .face::before { top: 9px; }
+  .face::after { bottom: 10px; }
+  .face h2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 11px;
+    padding: 0 3px;
+    color: var(--warning);
+    font: 700 .83rem ui-monospace, monospace;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .face h2::after {
+    width: min(52px, 30%);
+    height: 10px;
+    background: repeating-linear-gradient(90deg, #151719 0 4px, #686b6f 5px, transparent 5px 8px);
+    content: "";
+  }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 2vw, 14px); }
   .module {
-    min-height: 103px;
+    --lamp: #c88c4d;
+    position: relative;
     display: grid;
     grid-template-rows: auto 1fr auto;
+    gap: 5px;
+    min-width: 0;
+    min-height: 119px;
+    border: 1px solid #7a7a76;
+    border-radius: 5px;
+    background: linear-gradient(155deg, #323437, #222428);
+    box-shadow: inset 0 0 0 3px #17181a, inset 0 5px 10px #0006, 0 2px 0 #111214;
     text-align: left;
     overflow-wrap: anywhere;
-    background: #192522;
+  }
+  button.module::after {
+    position: absolute;
+    top: 11px;
+    right: 11px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--lamp);
+    box-shadow: 0 0 0 2px #141517, 0 0 8px var(--lamp);
+    content: "";
+    pointer-events: none;
   }
   .timer-tile {
-    padding: 8px 13px;
-    gap: 3px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
+    padding: 8px 10px;
+    background: linear-gradient(155deg, #342726, #211d1e);
   }
-  .timer-tile button { justify-self: start; }
-  .module[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+  .timer-tile button {
+    justify-self: start;
+    border-color: #8b6a49;
+    background: #392b24;
+    font-size: .82rem;
+  }
+  .module[aria-pressed="true"] { --lamp: #89ffbd; border-color: #8dcbaa; color: var(--mint); }
   .module-slot, .reading { font-family: ui-monospace, monospace; }
   .module strong { align-self: center; }
   .controls { margin: 16px 0; }
-  details { background: #1a2925; border: 1px solid var(--line); border-radius: 10px; }
+  details { background: #26292d; border: 1px solid var(--line); border-radius: 8px; }
   summary { cursor: pointer; padding: 12px; font-weight: 700; }
   .inspection { padding: 0 12px 12px; display: grid; gap: 8px; }
   .inspection section { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
   .inspection h3 { font-size: .9rem; color: var(--ink-muted); margin: 0 0 6px; }
   .reading { font-size: 1rem; font-weight: 700; }
-  #serial { letter-spacing: .2em; }
+  #serial {
+    display: inline-block;
+    padding: 4px 7px;
+    border-radius: 3px;
+    background: #e0d9bc;
+    color: #25221c;
+    letter-spacing: .2em;
+  }
   .inventory { margin: 0; padding-left: 20px; }
   .indicator { color: var(--mint); }
   #feedback { margin: 12px 0 0; }
