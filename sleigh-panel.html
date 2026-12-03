@@ -72,7 +72,7 @@
   .stage { container-type: inline-size; overflow: clip; overflow-clip-margin: 10px; }
   .scene {
     --case-width: 100cqw;
-    --case-height: clamp(456px, 85cqw, 506px);
+    --case-height: clamp(488px, 85cqw, 506px);
     --case-depth: clamp(174px, 44cqw, 236px);
     padding-block: 4px 12px;
     perspective: 1050px;
@@ -308,6 +308,44 @@
   [data-snip="true"] .ribbon-swatch { mask-image: linear-gradient(to right, #000 0 46%, transparent 46% 54%, #000 54%); }
   [data-snip="true"] { opacity: 1; border-color: var(--mint); }
   .ribbon-result { min-height: 1.15em; margin: 0; font-size: .7rem; line-height: 1.15; }
+  .ribbon-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .module-zoom-button {
+    flex: none;
+    margin-left: auto;
+    min-height: 26px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: .69rem;
+  }
+  .module-zoom {
+    width: min(100% - 24px, 475px);
+    max-height: calc(100% - 24px);
+    padding: 12px;
+    border: 1px solid #747779;
+    border-radius: 10px;
+    background: #222529;
+    color: inherit;
+  }
+  .module-zoom::backdrop { background: #101114db; }
+  .module-zoom form { display: flex; justify-content: end; margin: 0 0 8px; }
+  .module-zoom .ribbon-module { padding: 12px; gap: 9px; }
+  .module-zoom .ribbon-module h3 { font-size: 1.25rem; }
+  .module-zoom .ribbon-rows { gap: 5px; }
+  .module-zoom .ribbon-choice {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 3.8rem;
+    min-height: 44px;
+    padding: 6px 9px;
+    gap: 8px;
+    font-size: .9rem;
+  }
+  .module-zoom .ribbon-swatch { height: 19px; }
+  .module-zoom .ribbon-result { font-size: .85rem; }
+  .module-zoom .module-zoom-button { display: none; }
   @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
 </style>
 </head>
@@ -379,6 +417,10 @@
     <p class="muted" id="feedback" role="status"></p>
   </div>
 </main>
+<dialog id="moduleZoom" class="module-zoom" aria-labelledby="ribbonTitle">
+  <form method="dialog"><button type="submit" id="closeModuleZoom" autofocus>Back to case</button></form>
+  <div id="moduleZoomBody"></div>
+</dialog>
 <script>
 'use strict';
 
@@ -581,6 +623,19 @@ function matchingRibbons(ribbons, mounts) {
   return ribbons.filter(ribbon => ribbon.pattern === pattern);
 }
 
+function zoomModule(tile, trigger) {
+  const dialog = byId('moduleZoom');
+  const mount = document.createElement('div');
+  mount.setAttribute('aria-hidden', 'true');
+  tile.replaceWith(mount);
+  byId('moduleZoomBody').append(tile);
+  dialog.addEventListener('close', () => {
+    mount.replaceWith(tile);
+    trigger.focus();
+  }, { once: true });
+  dialog.showModal();
+}
+
 function createRibbonModule() {
   const matching = matchingRibbons(layout.ribbons, layout.mounts);
   const answer = matching[0].name;
@@ -596,7 +651,17 @@ function createRibbonModule() {
   const result = document.createElement('p');
   result.className = 'ribbon-result';
   result.setAttribute('role', 'status');
-  tile.append(title, rows, result);
+  const zoom = document.createElement('button');
+  zoom.type = 'button';
+  zoom.className = 'module-zoom-button';
+  zoom.textContent = 'Zoom';
+  zoom.setAttribute('aria-label', 'Zoom Christmas Ribbons');
+  zoom.setAttribute('aria-haspopup', 'dialog');
+  zoom.addEventListener('click', () => zoomModule(tile, zoom));
+  const footer = document.createElement('div');
+  footer.className = 'ribbon-footer';
+  footer.append(result, zoom);
+  tile.append(title, rows, footer);
 
   function updateRibbons() {
     const solved = attempt.solved.includes(ribbonModule);
@@ -642,7 +707,7 @@ function createRibbonModule() {
       updateRibbons();
       renderCount();
       saveAttempt();
-      byId('rotateRight').focus();
+      byId(byId('moduleZoom').open ? 'closeModuleZoom' : 'rotateRight').focus();
     });
     rows.append(button);
   });
