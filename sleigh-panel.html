@@ -195,7 +195,7 @@
     background: #392b24;
     font-size: .82rem;
   }
-  .module[aria-pressed="true"] { --lamp: #89ffbd; border-color: #8dcbaa; color: var(--mint); }
+  .module[aria-pressed="true"], .module[data-solved="true"] { --lamp: #89ffbd; border-color: #8dcbaa; color: var(--mint); }
   .module-slot, .reading { font-family: ui-monospace, monospace; }
   .module strong { align-self: center; }
   .controls { margin: 16px 0; }
@@ -267,6 +267,45 @@
   }
   .equipment [data-lit="true"]::before { background: var(--mint); box-shadow: 0 0 9px var(--mint); }
   #feedback { margin: 12px 0 0; }
+  .ribbon-dialog {
+    width: min(calc(100% - 24px), 470px);
+    max-height: calc(100% - 24px);
+    padding: 16px;
+    border: 2px solid #777a7c;
+    border-radius: 10px;
+    background: #25282c;
+    color: inherit;
+  }
+  .ribbon-dialog::backdrop { background: #101114d9; }
+  .ribbon-dialog h2 { margin: 0; font-size: 1.25rem; }
+  .ribbon-dialog .controls { margin: 0 0 10px; }
+  .ribbon-dialog form { margin: 0; }
+  .ribbon-rows { display: grid; gap: 7px; }
+  .ribbon-choice {
+    display: grid;
+    grid-template-columns: 1.2rem minmax(32px, 1fr) minmax(6.75rem, auto);
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    text-align: left;
+    background: #1b1e22;
+  }
+  .ribbon-swatch {
+    height: 13px;
+    border: 1px solid #ffffff66;
+    border-radius: 3px;
+    background-color: var(--ribbon-color);
+  }
+  [data-pattern="stripes"] .ribbon-swatch {
+    background-image: repeating-linear-gradient(125deg, #16181a80 0 3px, transparent 3px 8px);
+  }
+  [data-pattern="dots"] .ribbon-swatch {
+    background-image: radial-gradient(circle, #16181aa6 1.4px, transparent 1.7px);
+    background-size: 8px 7px;
+  }
+  [data-snip="true"] .ribbon-swatch { mask-image: linear-gradient(to right, #000 0 46%, transparent 46% 54%, #000 54%); }
+  [data-snip="true"] { opacity: 1; border-color: var(--mint); }
+  .ribbon-result { min-height: 1.5em; margin: 12px 0 0; }
   @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
 </style>
 </head>
@@ -277,7 +316,7 @@
     <small>Perplex-Mas</small>
   </nav>
   <h1>The Christmas Countdown</h1>
-  <p class="muted" id="intro">Rotate the case to inspect its equipment. Tap a placeholder module to toggle its solved state.</p>
+  <p class="muted" id="intro">Rotate the case to inspect its equipment. Open Christmas Ribbons to play. The other modules are placeholders.</p>
   <p id="loadError" role="status" hidden></p>
 
   <div id="panel" hidden>
@@ -338,11 +377,21 @@
     <p class="muted" id="feedback" role="status"></p>
   </div>
 </main>
+<dialog id="ribbonDialog" class="ribbon-dialog" aria-labelledby="ribbonTitle">
+  <div class="controls">
+    <h2 id="ribbonTitle">Christmas Ribbons</h2>
+    <form method="dialog"><button type="submit">Back to case</button></form>
+  </div>
+  <p class="muted">Read the ribbons from top to bottom to your manual reader. Tap one to snip it.</p>
+  <div id="ribbonRows" class="ribbon-rows"></div>
+  <p id="ribbonResult" class="ribbon-result" role="status"></p>
+</dialog>
 <script>
 'use strict';
 
+const ribbonModule = 'Christmas Ribbons';
 const modules = [
-  'Tangled Lights', 'Gift Tags', 'Sleigh Signals', 'Snow Dial',
+  ribbonModule, 'Gift Tags', 'Sleigh Signals', 'Snow Dial',
   'Bell Sequence', 'Frost Grid', 'Parcel Scale'
 ];
 const portTypes = ['Ethernet', 'HDMI', 'USB-A', 'USB-C', 'Audio', 'Serial'];
@@ -418,7 +467,14 @@ function buildLayout(seed) {
   const mounts = Array(equipmentFaces.length * mountsPerFace).fill(null);
   const shuffledMounts = shuffle(mounts.map((_, i) => i));
   parts.forEach((part, i) => { mounts[shuffledMounts[i]] = part; });
-  return { slots, mounts };
+  const colors = shuffle([
+    { name: 'Red', hex: '#f06b69' }, { name: 'Green', hex: '#75d7a2' },
+    { name: 'Gold', hex: '#f0cd62' }, { name: 'Blue', hex: '#82b4ff' },
+    { name: 'White', hex: '#eeeadd' }
+  ]);
+  const patterns = shuffle(['stripes', 'stripes', 'stripes', 'dots', 'dots']);
+  const ribbons = colors.map((color, i) => ({ ...color, pattern: patterns[i] }));
+  return { slots, mounts, ribbons };
 }
 
 function freshAttempt(seed) {
@@ -484,8 +540,14 @@ function tiltTo(side) {
 
 function renderModule(button) {
   const complete = attempt.solved.includes(button.dataset.module);
-  button.setAttribute('aria-pressed', String(complete));
-  button.querySelector('.module-state').textContent = complete ? '✓ Solved' : 'Placeholder';
+  if (button.dataset.module === ribbonModule) {
+    button.dataset.solved = String(complete);
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.querySelector('.module-state').textContent = complete ? '✓ Solved' : 'Open module';
+  } else {
+    button.setAttribute('aria-pressed', String(complete));
+    button.querySelector('.module-state').textContent = complete ? '✓ Solved' : 'Placeholder';
+  }
 }
 
 function renderCount() {
@@ -511,6 +573,10 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
     button.append(slot, title, status);
     renderModule(button);
     button.addEventListener('click', () => {
+      if (name === ribbonModule) {
+        openRibbons(button);
+        return;
+      }
       const index = attempt.solved.indexOf(name);
       if (index < 0) attempt.solved.push(name);
       else attempt.solved.splice(index, 1);
@@ -520,6 +586,70 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
     });
     grid.append(button);
   });
+}
+
+function ribbonAnswer(ribbons, mounts) {
+  const serial = mounts.find(part => part?.kind === 'serial').value;
+  const litCount = mounts.filter(part => part?.kind === 'indicator' && part.lit).length;
+  const pattern = Number(serial.at(-1)) % 2 === 0 ? 'stripes' : 'dots';
+  const matching = ribbons.filter(ribbon => ribbon.pattern === pattern);
+  return matching[litCount % matching.length].name;
+}
+
+function openRibbons(moduleButton) {
+  const answer = ribbonAnswer(layout.ribbons, layout.mounts);
+  const rows = byId('ribbonRows');
+  const result = byId('ribbonResult');
+  const buttons = [];
+  rows.replaceChildren();
+
+  function updateRibbons() {
+    const solved = attempt.solved.includes(ribbonModule);
+    buttons.forEach(button => {
+      button.disabled = solved;
+      button.dataset.snip = String(solved && button.dataset.ribbon === answer);
+      if (button.dataset.snip === 'true') {
+        button.setAttribute('aria-label', button.textContent.trim() + ' · Snipped');
+      }
+    });
+    if (solved) result.textContent = answer + ' ribbon snipped. Module solved!';
+  }
+
+  result.textContent = '';
+  layout.ribbons.forEach((ribbon, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ribbon-choice';
+    button.dataset.pattern = ribbon.pattern;
+    button.dataset.ribbon = ribbon.name;
+    const number = document.createElement('span');
+    number.textContent = (i + 1) + '. ';
+    const swatch = document.createElement('span');
+    swatch.className = 'ribbon-swatch';
+    swatch.setAttribute('aria-hidden', 'true');
+    swatch.style.setProperty('--ribbon-color', ribbon.hex);
+    const label = document.createElement('span');
+    label.textContent = ribbon.name + ' · ' + ribbon.pattern;
+    button.append(number, swatch, label);
+    button.addEventListener('click', () => {
+      if (ribbon.name !== answer) {
+        result.textContent = 'Wrong ribbon. Check the manual and try again.';
+        return;
+      }
+      if (attempt.solved.includes(ribbonModule)) return;
+      attempt.solved.push(ribbonModule);
+      updateRibbons();
+      renderModule(moduleButton);
+      renderCount();
+      saveAttempt();
+      byId('ribbonDialog').querySelector('form button').focus();
+    });
+    rows.append(button);
+    buttons.push(button);
+  });
+
+  updateRibbons();
+  byId('ribbonDialog').showModal();
 }
 
 function renderEquipment(mounts) {
