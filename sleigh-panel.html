@@ -69,18 +69,35 @@
     text-shadow: 0 0 12px #ff463b91;
     font-variant-numeric: tabular-nums;
   }
-  .scene { perspective: 1150px; }
-  .case {
-    display: grid;
-    transform-style: preserve-3d;
-    transition: transform 400ms ease-in-out;
+  .stage { container-type: inline-size; overflow: clip; overflow-clip-margin: 10px; }
+  .scene {
+    --case-width: 100cqw;
+    --case-height: clamp(352px, 65cqw, 390px);
+    --case-depth: clamp(174px, 44cqw, 236px);
+    padding-block: 4px 12px;
+    perspective: 1050px;
   }
-  .case[data-side="back"] { transform: rotateY(180deg); }
+  .case {
+    --yaw: 0deg;
+    --pitch: 0deg;
+    --camera-depth: calc(var(--case-depth) / 2);
+    position: relative;
+    height: var(--case-height);
+    transform: translateZ(calc(-1 * var(--camera-depth))) rotateX(var(--pitch)) rotateY(var(--yaw));
+    transform-style: preserve-3d;
+    transition: transform 430ms ease-in-out;
+  }
+  .case[data-side="right"], .case[data-side="left"] { --camera-depth: calc(var(--case-width) / 2); }
+  .case[data-side="top"], .case[data-side="bottom"] { --camera-depth: calc(var(--case-height) / 2); }
   .face {
     --screw: #d0d2d1 0 1px, #707578 2px 3px, #151719 4px 5px, transparent 5.5px;
-    position: relative;
-    grid-area: 1 / 1;
-    min-width: 0;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    width: var(--case-width);
+    height: var(--case-height);
     padding: 22px clamp(11px, 3vw, 24px) 24px;
     border: 2px solid #747779;
     border-radius: 16px;
@@ -94,7 +111,15 @@
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
   }
-  .face[data-face="back"] { transform: rotateY(180deg); }
+  .face[data-face="front"] { transform: translate(-50%, -50%) translateZ(calc(var(--case-depth) / 2)); }
+  .face[data-face="back"] { transform: translate(-50%, -50%) rotateY(180deg) translateZ(calc(var(--case-depth) / 2)); }
+  .face[data-face="right"], .face[data-face="left"] { width: var(--case-depth); }
+  .face[data-face="right"] { transform: translate(-50%, -50%) rotateY(90deg) translateZ(calc(var(--case-width) / 2)); }
+  .face[data-face="left"] { transform: translate(-50%, -50%) rotateY(-90deg) translateZ(calc(var(--case-width) / 2)); }
+  .face[data-face="top"], .face[data-face="bottom"] { height: var(--case-depth); }
+  .face[data-face="top"] { transform: translate(-50%, -50%) rotateX(90deg) translateZ(calc(var(--case-height) / 2)); }
+  .face[data-face="bottom"] { transform: translate(-50%, -50%) rotateX(-90deg) translateZ(calc(var(--case-height) / 2)); }
+  .face[inert] { pointer-events: none; }
   .face::before, .face::after {
     position: absolute;
     right: 24px;
@@ -125,7 +150,14 @@
     background: repeating-linear-gradient(90deg, #151719 0 4px, #686b6f 5px, transparent 5px 8px);
     content: "";
   }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 2vw, 14px); }
+  .grid {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: clamp(8px, 2vw, 14px);
+  }
   .module {
     --lamp: #c88c4d;
     position: relative;
@@ -133,7 +165,7 @@
     grid-template-rows: auto 1fr auto;
     gap: 5px;
     min-width: 0;
-    min-height: 119px;
+    min-height: 0;
     border: 1px solid #7a7a76;
     border-radius: 5px;
     background: linear-gradient(155deg, #323437, #222428);
@@ -167,22 +199,67 @@
   .module-slot, .reading { font-family: ui-monospace, monospace; }
   .module strong { align-self: center; }
   .controls { margin: 16px 0; }
-  details { background: #26292d; border: 1px solid var(--line); border-radius: 8px; }
-  summary { cursor: pointer; padding: 12px; font-weight: 700; }
-  .inspection { padding: 0 12px 12px; display: grid; gap: 8px; }
-  .inspection section { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
-  .inspection h3 { font-size: .9rem; color: var(--ink-muted); margin: 0 0 6px; }
-  .reading { font-size: 1rem; font-weight: 700; }
-  #serial {
+  .rotate-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: min(100%, 390px);
+    margin: 0 auto 16px;
+  }
+  .rotate-controls button[aria-pressed="true"] { border-color: var(--warning); color: var(--warning); }
+  #viewStatus { margin: 0 0 8px; color: var(--ink-muted); text-align: center; }
+  .equipment {
+    display: grid;
+    gap: 8px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .equipment li {
+    padding: 6px 8px;
+    border: 1px solid #747779;
+    border-radius: 5px;
+    background: #232529;
+    box-shadow: inset 0 2px 3px #16171a;
+    font: 650 .78rem/1.24 ui-monospace, monospace;
+  }
+  .equipment-label { display: block; margin-bottom: 4px; color: var(--ink-muted); }
+  .port {
     display: inline-block;
-    padding: 4px 7px;
+    margin: 1px 3px 1px 0;
+    padding: 2px 4px;
+    border: 1px solid #8a8e91;
     border-radius: 3px;
+    background: #111316;
+  }
+  .serial-plate {
+    align-self: center;
+    margin: auto 0;
+    padding: 10px 15px;
+    border: 1px solid #8e846f;
+    border-radius: 4px;
     background: #e0d9bc;
     color: #25221c;
-    letter-spacing: .2em;
+    box-shadow: 0 2px 0 #171719;
+    text-align: center;
+    font-family: ui-monospace, monospace;
   }
-  .inventory { margin: 0; padding-left: 20px; }
-  .indicator { color: var(--mint); }
+  .serial-plate span { display: block; }
+  #serial { margin-top: 3px; font-size: 1.25rem; font-weight: 800; letter-spacing: .2em; }
+  #indicators { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #indicators li { text-align: center; }
+  #indicators li[data-lit]::before {
+    display: block;
+    width: 10px;
+    height: 10px;
+    margin: 1px auto 6px;
+    border-radius: 50%;
+    background: #585c60;
+    content: "";
+  }
+  #indicators li[data-lit="true"]::before { background: var(--mint); box-shadow: 0 0 9px var(--mint); }
+  #indicators li:only-child { grid-column: 1 / -1; }
   #feedback { margin: 12px 0 0; }
   @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
 </style>
@@ -194,7 +271,7 @@
     <small>Perplex-Mas</small>
   </nav>
   <h1>Sleigh Control Panel</h1>
-  <p class="muted" id="intro">Test the two faces and read the equipment markings. Tap a placeholder module to toggle its solved state.</p>
+  <p class="muted" id="intro">Rotate the case to inspect its equipment. Tap a placeholder module to toggle its solved state.</p>
   <p id="loadError" role="status" hidden></p>
 
   <div id="panel" hidden>
@@ -203,49 +280,55 @@
       <a class="button" id="switchLayout" href="?preview=play&amp;layout=fixed">Load Fixed Layout</a>
     </div>
     <p id="solved" role="status">0 / 7 solved</p>
-    <div class="scene">
-      <div class="case" id="case" data-side="front">
-        <section class="face" data-face="front" aria-labelledby="frontTitle">
-          <h2 id="frontTitle">Front</h2>
-          <div class="grid" id="frontGrid">
-            <div class="module timer-tile" id="timerTile">
-              <small class="module-slot">F1 · Timer</small>
-              <span id="clock" role="timer" aria-label="Time remaining">10:00</span>
-              <button type="button" id="startClock">Start timer</button>
+    <div class="stage">
+      <div class="scene">
+        <div class="case" id="case" data-side="front">
+          <section class="face" data-face="front" aria-labelledby="frontTitle">
+            <h2 id="frontTitle">Front</h2>
+            <div class="grid" id="frontGrid">
+              <div class="module timer-tile" id="timerTile">
+                <small class="module-slot">F1 · Timer</small>
+                <span id="clock" role="timer" aria-label="Time remaining">10:00</span>
+                <button type="button" id="startClock">Start timer</button>
+              </div>
             </div>
-          </div>
-        </section>
-        <section class="face" data-face="back" aria-labelledby="backTitle">
-          <h2 id="backTitle">Back</h2>
-          <div class="grid" id="backGrid"></div>
-        </section>
+          </section>
+          <section class="face" data-face="back" aria-labelledby="backTitle">
+            <h2 id="backTitle">Back</h2>
+            <div class="grid" id="backGrid"></div>
+          </section>
+          <section class="face" data-face="right" aria-labelledby="rightTitle">
+            <h2 id="rightTitle">Right · Ports</h2>
+            <ul class="equipment" id="ports"></ul>
+          </section>
+          <section class="face" data-face="left" aria-labelledby="leftTitle">
+            <h2 id="leftTitle">Left · Batteries</h2>
+            <ul class="equipment" id="batteries"></ul>
+          </section>
+          <section class="face" data-face="top" aria-labelledby="topTitle">
+            <h2 id="topTitle">Top</h2>
+            <div class="serial-plate">
+              <span>Serial number</span>
+              <span id="serial"></span>
+            </div>
+          </section>
+          <section class="face" data-face="bottom" aria-labelledby="bottomTitle">
+            <h2 id="bottomTitle">Bottom · Indicators</h2>
+            <ul class="equipment" id="indicators"></ul>
+          </section>
+        </div>
       </div>
+    </div>
+    <p id="viewStatus" role="status">Viewing front</p>
+    <div class="rotate-controls" role="group" aria-label="Rotate the case">
+      <button type="button" id="rotateLeft">↶ Rotate left</button>
+      <button type="button" id="rotateRight">Rotate right ↷</button>
+      <button type="button" id="viewTop" aria-pressed="false">↑ Top</button>
+      <button type="button" id="viewBottom" aria-pressed="false">↓ Bottom</button>
     </div>
     <div class="controls">
-      <button type="button" id="flip">↻ Rotate to back</button>
       <button type="button" id="newAttempt">New random attempt</button>
     </div>
-    <details>
-      <summary>Inspect casing</summary>
-      <div class="inspection">
-        <section>
-          <h3>Serial number</h3>
-          <span class="reading" id="serial"></span>
-        </section>
-        <section>
-          <h3>Port plates</h3>
-          <ul class="inventory" id="ports"></ul>
-        </section>
-        <section>
-          <h3>Battery holders</h3>
-          <ul class="inventory" id="batteries"></ul>
-        </section>
-        <section>
-          <h3>Indicators</h3>
-          <ul class="inventory" id="indicators"></ul>
-        </section>
-      </div>
-    </details>
     <p class="muted" id="feedback" role="status"></p>
   </div>
 </main>
@@ -265,6 +348,9 @@ const preview = params.has('preview');
 const fixed = preview && params.get('layout') === 'fixed';
 const storageKey = 'perplex-mas-sleigh-panel-v1:' + (fixed ? 'fixed' : preview ? 'preview' : 'draft');
 const byId = id => document.getElementById(id);
+const horizontalSides = ['front', 'right', 'back', 'left'];
+const tiltSides = ['top', 'bottom'];
+let yawSteps = 0;
 let attempt;
 let layout;
 
@@ -312,7 +398,7 @@ function buildLayout(seed) {
 }
 
 function freshAttempt(seed) {
-  return { seed, side: 'front', solved: [], deadline: null };
+  return { seed, side: 'front', wall: 'front', solved: [], deadline: null };
 }
 
 function readAttempt() {
@@ -320,10 +406,12 @@ function readAttempt() {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved && Number.isInteger(saved.seed) && saved.seed >= 0 &&
         saved.seed <= 0xFFFFFFFF && (!fixed || saved.seed === fixedSeed) &&
-        ['front', 'back'].includes(saved.side) && Array.isArray(saved.solved) &&
+        [...horizontalSides, ...tiltSides].includes(saved.side) && Array.isArray(saved.solved) &&
         new Set(saved.solved).size === saved.solved.length &&
         (saved.deadline === null || Number.isFinite(saved.deadline))) {
-      return { ...saved, solved: saved.solved.filter(name => modules.includes(name)) };
+      const wall = horizontalSides.includes(saved.side) ? saved.side :
+        horizontalSides.includes(saved.wall) ? saved.wall : 'front';
+      return { ...saved, wall, solved: saved.solved.filter(name => modules.includes(name)) };
     }
   } catch {
     // A missing or invalid saved attempt can be replaced safely.
@@ -341,13 +429,33 @@ function saveAttempt() {
 
 function setSide(side) {
   attempt.side = side;
-  byId('case').dataset.side = side;
-  for (const face of document.querySelectorAll('[data-face]')) {
+  const box = byId('case');
+  const pitch = side === 'top' ? -90 : side === 'bottom' ? 90 : 0;
+  // Level out the long edge when showing a lid so its labels stay upright.
+  const steps = pitch ? 4 * Math.round(yawSteps / 4) : yawSteps;
+  box.style.setProperty('--yaw', (-90 * steps) + 'deg');
+  box.style.setProperty('--pitch', pitch + 'deg');
+  box.dataset.side = side;
+  for (const face of box.querySelectorAll('[data-face]')) {
     const inactive = face.dataset.face !== side;
     face.inert = inactive;
     face.setAttribute('aria-hidden', String(inactive));
   }
-  byId('flip').textContent = side === 'front' ? '↻ Rotate to back' : '↻ Rotate to front';
+  byId('viewStatus').textContent = 'Viewing ' + side;
+  byId('viewTop').setAttribute('aria-pressed', String(side === 'top'));
+  byId('viewBottom').setAttribute('aria-pressed', String(side === 'bottom'));
+}
+
+function rotateHorizontal(direction) {
+  yawSteps += direction;
+  attempt.wall = horizontalSides[(yawSteps % 4 + 4) % 4];
+  setSide(attempt.wall);
+  saveAttempt();
+}
+
+function tiltTo(side) {
+  setSide(attempt.side === side ? attempt.wall : side);
+  saveAttempt();
 }
 
 function renderModule(button) {
@@ -395,8 +503,21 @@ function renderList(id, entries, empty) {
   list.replaceChildren();
   for (const entry of entries.length ? entries : [{ label: empty }]) {
     const item = document.createElement('li');
-    item.textContent = entry.label;
-    if (entry.lit) item.className = 'indicator';
+    if (entry.parts) {
+      const label = document.createElement('span');
+      label.className = 'equipment-label';
+      label.textContent = entry.label;
+      item.append(label);
+      for (const part of entry.parts) {
+        const port = document.createElement('span');
+        port.className = 'port';
+        port.textContent = part;
+        item.append(port);
+      }
+    } else {
+      item.textContent = entry.label;
+    }
+    if (entry.lit !== undefined) item.dataset.lit = String(entry.lit);
     list.append(item);
   }
 }
@@ -417,7 +538,7 @@ function renderAttempt() {
   renderCount();
   byId('serial').textContent = layout.serial;
   renderList('ports', layout.plates.map((ports, i) => ({
-    label: 'Plate ' + (i + 1) + ' — ' + (ports.join(', ') || 'Empty')
+    label: 'Plate ' + (i + 1), parts: ports.length ? ports : ['Empty']
   })), 'No port plates');
   renderList('batteries', layout.holders.map((holder, i) => ({
     label: 'Holder ' + (i + 1) + ' — ' + holder
@@ -459,18 +580,20 @@ async function init() {
   }
 
   attempt = readAttempt();
+  yawSteps = horizontalSides.indexOf(attempt.wall);
   renderAttempt();
   saveAttempt();
   byId('panel').hidden = false;
-  byId('flip').addEventListener('click', () => {
-    setSide(attempt.side === 'front' ? 'back' : 'front');
-    saveAttempt();
-  });
+  byId('rotateLeft').addEventListener('click', () => rotateHorizontal(-1));
+  byId('rotateRight').addEventListener('click', () => rotateHorizontal(1));
+  byId('viewTop').addEventListener('click', () => tiltTo('top'));
+  byId('viewBottom').addEventListener('click', () => tiltTo('bottom'));
   byId('newAttempt').addEventListener('click', () => {
     if (!confirm(fixed ? 'Reset progress on the fixed layout?' : 'Clear progress and generate a new layout?')) return;
     let seed = fixed ? fixedSeed : randomSeed();
     while (!fixed && seed === attempt.seed) seed = randomSeed();
     attempt = freshAttempt(seed);
+    yawSteps = 4 * Math.round(yawSteps / 4);
     renderAttempt();
     byId('feedback').textContent = fixed ? 'Fixed layout reset.' : 'New layout generated.';
     saveAttempt();
@@ -479,7 +602,7 @@ async function init() {
     attempt.deadline = Date.now() + duration;
     updateClock();
     saveAttempt();
-    byId('flip').focus();
+    byId('rotateRight').focus();
   });
   setInterval(updateClock, 250);
 }
