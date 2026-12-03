@@ -72,7 +72,7 @@
   .stage { container-type: inline-size; overflow: clip; overflow-clip-margin: 10px; }
   .scene {
     --case-width: 100cqw;
-    --case-height: clamp(352px, 65cqw, 390px);
+    --case-height: clamp(456px, 85cqw, 506px);
     --case-depth: clamp(174px, 44cqw, 236px);
     padding-block: 4px 12px;
     perspective: 1050px;
@@ -173,7 +173,7 @@
     text-align: left;
     overflow-wrap: anywhere;
   }
-  button.module::after {
+  .module[data-module]::after {
     position: absolute;
     top: 11px;
     right: 11px;
@@ -267,29 +267,31 @@
   }
   .equipment [data-lit="true"]::before { background: var(--mint); box-shadow: 0 0 9px var(--mint); }
   #feedback { margin: 12px 0 0; }
-  .ribbon-dialog {
-    width: min(calc(100% - 24px), 470px);
-    max-height: calc(100% - 24px);
-    padding: 16px;
-    border: 2px solid #777a7c;
-    border-radius: 10px;
-    background: #25282c;
-    color: inherit;
+  .ribbon-module {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 3px;
+    padding: 7px;
   }
-  .ribbon-dialog::backdrop { background: #101114d9; }
-  .ribbon-dialog h2 { margin: 0; font-size: 1.25rem; }
-  .ribbon-dialog .controls { margin: 0 0 10px; }
-  .ribbon-dialog form { margin: 0; }
-  .ribbon-rows { display: grid; gap: 7px; }
+  .ribbon-module h3 {
+    margin: 0 15px 0 1px;
+    font-size: clamp(.68rem, 2.7cqw, .92rem);
+    line-height: 1.15;
+  }
+  .ribbon-rows { display: grid; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 2px; }
   .ribbon-choice {
+    position: relative;
     display: grid;
-    grid-template-columns: 1.2rem minmax(32px, 1fr) minmax(6.75rem, auto);
+    grid-template-columns: .75rem minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
-    text-align: left;
+    gap: 4px;
+    min-height: 26px;
+    padding: 2px 4px;
+    border-radius: 3px;
     background: #1b1e22;
+    font: 650 clamp(.59rem, 2.3cqw, .78rem) ui-monospace, monospace;
+    text-align: left;
   }
+  .ribbon-choice:focus-visible { z-index: 1; outline-offset: 0; }
   .ribbon-swatch {
     height: 13px;
     border: 1px solid #ffffff66;
@@ -305,7 +307,7 @@
   }
   [data-snip="true"] .ribbon-swatch { mask-image: linear-gradient(to right, #000 0 46%, transparent 46% 54%, #000 54%); }
   [data-snip="true"] { opacity: 1; border-color: var(--mint); }
-  .ribbon-result { min-height: 1.5em; margin: 12px 0 0; }
+  .ribbon-result { min-height: 1.15em; margin: 0; font-size: .7rem; line-height: 1.15; }
   @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
 </style>
 </head>
@@ -316,7 +318,7 @@
     <small>Perplex-Mas</small>
   </nav>
   <h1>The Christmas Countdown</h1>
-  <p class="muted" id="intro">Rotate the case to inspect its equipment. Open Christmas Ribbons to play. The other modules are placeholders.</p>
+  <p class="muted" id="intro">Rotate the case to inspect its equipment. Tap a ribbon to snip it.</p>
   <p id="loadError" role="status" hidden></p>
 
   <div id="panel" hidden>
@@ -377,15 +379,6 @@
     <p class="muted" id="feedback" role="status"></p>
   </div>
 </main>
-<dialog id="ribbonDialog" class="ribbon-dialog" aria-labelledby="ribbonTitle">
-  <div class="controls">
-    <h2 id="ribbonTitle">Christmas Ribbons</h2>
-    <form method="dialog"><button type="submit">Back to case</button></form>
-  </div>
-  <p class="muted">Read the ribbons from top to bottom to your manual reader. Tap one to snip it.</p>
-  <div id="ribbonRows" class="ribbon-rows"></div>
-  <p id="ribbonResult" class="ribbon-result" role="status"></p>
-</dialog>
 <script>
 'use strict';
 
@@ -540,14 +533,8 @@ function tiltTo(side) {
 
 function renderModule(button) {
   const complete = attempt.solved.includes(button.dataset.module);
-  if (button.dataset.module === ribbonModule) {
-    button.dataset.solved = String(complete);
-    button.setAttribute('aria-haspopup', 'dialog');
-    button.querySelector('.module-state').textContent = complete ? '✓ Solved' : 'Open module';
-  } else {
-    button.setAttribute('aria-pressed', String(complete));
-    button.querySelector('.module-state').textContent = complete ? '✓ Solved' : 'Placeholder';
-  }
+  button.setAttribute('aria-pressed', String(complete));
+  button.querySelector('.module-state').textContent = complete ? '✓ Solved' : 'Placeholder';
 }
 
 function renderCount() {
@@ -559,6 +546,10 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
   const timerTile = gridId === 'frontGrid' ? byId('timerTile') : null;
   grid.replaceChildren(...(timerTile ? [timerTile] : []));
   slots.forEach((name, index) => {
+    if (name === ribbonModule) {
+      grid.append(createRibbonModule());
+      return;
+    }
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'module';
@@ -573,10 +564,6 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
     button.append(slot, title, status);
     renderModule(button);
     button.addEventListener('click', () => {
-      if (name === ribbonModule) {
-        openRibbons(button);
-        return;
-      }
       const index = attempt.solved.indexOf(name);
       if (index < 0) attempt.solved.push(name);
       else attempt.solved.splice(index, 1);
@@ -588,68 +575,80 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
   });
 }
 
-function ribbonAnswer(ribbons, mounts) {
+function matchingRibbons(ribbons, mounts) {
   const serial = mounts.find(part => part?.kind === 'serial').value;
-  const litCount = mounts.filter(part => part?.kind === 'indicator' && part.lit).length;
   const pattern = Number(serial.at(-1)) % 2 === 0 ? 'stripes' : 'dots';
-  const matching = ribbons.filter(ribbon => ribbon.pattern === pattern);
-  return matching[litCount % matching.length].name;
+  return ribbons.filter(ribbon => ribbon.pattern === pattern);
 }
 
-function openRibbons(moduleButton) {
-  const answer = ribbonAnswer(layout.ribbons, layout.mounts);
-  const rows = byId('ribbonRows');
-  const result = byId('ribbonResult');
-  const buttons = [];
-  rows.replaceChildren();
+function createRibbonModule() {
+  const matching = matchingRibbons(layout.ribbons, layout.mounts);
+  const answer = matching[0].name;
+  const tile = document.createElement('section');
+  tile.className = 'module ribbon-module';
+  tile.dataset.module = ribbonModule;
+  tile.setAttribute('aria-labelledby', 'ribbonTitle');
+  const title = document.createElement('h3');
+  title.id = 'ribbonTitle';
+  title.textContent = ribbonModule;
+  const rows = document.createElement('div');
+  rows.className = 'ribbon-rows';
+  const result = document.createElement('p');
+  result.className = 'ribbon-result';
+  result.setAttribute('role', 'status');
+  tile.append(title, rows, result);
 
   function updateRibbons() {
     const solved = attempt.solved.includes(ribbonModule);
-    buttons.forEach(button => {
+    tile.dataset.solved = String(solved);
+    let snipped = attempt.ribbonSnip;
+    if (solved && !snipped) {
+      // Older saves used the lit indicators as an offset.
+      const lit = layout.mounts.filter(part => part?.kind === 'indicator' && part.lit).length;
+      snipped = matching[lit % matching.length].name;
+    }
+    for (const button of rows.children) {
       button.disabled = solved;
-      button.dataset.snip = String(solved && button.dataset.ribbon === answer);
-      if (button.dataset.snip === 'true') {
-        button.setAttribute('aria-label', button.textContent.trim() + ' · Snipped');
-      }
-    });
-    if (solved) result.textContent = answer + ' ribbon snipped. Module solved!';
+      const cut = solved && button.dataset.ribbon === snipped;
+      button.dataset.snip = String(cut);
+      if (cut) button.setAttribute('aria-label', button.getAttribute('aria-label') + ', snipped');
+    }
+    if (solved) result.textContent = '✓ Solved';
   }
 
-  result.textContent = '';
   layout.ribbons.forEach((ribbon, i) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ribbon-choice';
     button.dataset.pattern = ribbon.pattern;
     button.dataset.ribbon = ribbon.name;
+    button.setAttribute('aria-label', 'Ribbon ' + (i + 1) + ', ' + ribbon.name + ', ' + ribbon.pattern);
     const number = document.createElement('span');
-    number.textContent = (i + 1) + '. ';
+    number.textContent = i + 1;
     const swatch = document.createElement('span');
     swatch.className = 'ribbon-swatch';
     swatch.setAttribute('aria-hidden', 'true');
     swatch.style.setProperty('--ribbon-color', ribbon.hex);
     const label = document.createElement('span');
-    label.textContent = ribbon.name + ' · ' + ribbon.pattern;
+    label.textContent = ribbon.pattern === 'dots' ? 'Dots' : 'Stripes';
     button.append(number, swatch, label);
     button.addEventListener('click', () => {
       if (ribbon.name !== answer) {
-        result.textContent = 'Wrong ribbon. Check the manual and try again.';
+        result.textContent = 'Wrong ribbon. Try again.';
         return;
       }
-      if (attempt.solved.includes(ribbonModule)) return;
       attempt.solved.push(ribbonModule);
+      attempt.ribbonSnip = ribbon.name;
       updateRibbons();
-      renderModule(moduleButton);
       renderCount();
       saveAttempt();
-      byId('ribbonDialog').querySelector('form button').focus();
+      byId('rotateRight').focus();
     });
     rows.append(button);
-    buttons.push(button);
   });
 
   updateRibbons();
-  byId('ribbonDialog').showModal();
+  return tile;
 }
 
 function renderEquipment(mounts) {
