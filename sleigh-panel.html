@@ -281,7 +281,7 @@
   .ribbon-choice {
     position: relative;
     display: grid;
-    grid-template-columns: .75rem minmax(0, 1fr) auto;
+    grid-template-columns: .75rem minmax(0, 1fr);
     align-items: center;
     gap: 4px;
     min-height: 26px;
@@ -337,7 +337,7 @@
   .module-zoom .ribbon-module h3 { font-size: 1.25rem; }
   .module-zoom .ribbon-rows { gap: 5px; }
   .module-zoom .ribbon-choice {
-    grid-template-columns: 1.25rem minmax(0, 1fr) 3.8rem;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
     min-height: 44px;
     padding: 6px 9px;
     gap: 8px;
@@ -694,9 +694,7 @@ function createRibbonModule() {
     swatch.className = 'ribbon-swatch';
     swatch.setAttribute('aria-hidden', 'true');
     swatch.style.setProperty('--ribbon-color', ribbon.hex);
-    const label = document.createElement('span');
-    label.textContent = ribbon.pattern === 'dots' ? 'Dots' : 'Stripes';
-    button.append(number, swatch, label);
+    button.append(number, swatch);
     button.addEventListener('click', () => {
       if (ribbon.name !== answer) {
         result.textContent = 'Wrong ribbon. Try again.';
