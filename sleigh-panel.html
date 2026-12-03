@@ -289,7 +289,10 @@
               <div class="module timer-tile" id="timerTile">
                 <small class="module-slot">F1 · Timer</small>
                 <span id="clock" role="timer" aria-label="Time remaining">10:00</span>
-                <button type="button" id="startClock">Start timer</button>
+                <div>
+                  <button type="button" id="startClock">Start timer</button>
+                  <button type="button" id="enableBeeps" hidden>Enable beeps</button>
+                </div>
               </div>
             </div>
           </section>
@@ -343,6 +346,8 @@ const portTypes = ['Ethernet', 'HDMI', 'USB-A', 'USB-C', 'Audio', 'Serial'];
 const indicatorNames = ['AUX', 'NAV', 'PWR', 'SIG', 'CAB', 'ICE'];
 const fixedSeed = 12906242;
 const duration = 10 * 60 * 1000;
+const beepInterval = 5000;
+const ClockAudio = window.AudioContext || window.webkitAudioContext;
 const params = new URLSearchParams(location.search);
 const preview = params.has('preview');
 const fixed = preview && params.get('layout') === 'fixed';
@@ -351,6 +356,8 @@ const byId = id => document.getElementById(id);
 const horizontalSides = ['front', 'right', 'back', 'left'];
 const tiltSides = ['top', 'bottom'];
 let yawSteps = 0;
+let beepAudio;
+let lastBeepStep = -1;
 let attempt;
 let layout;
 
@@ -522,41 +529,74 @@ function renderList(id, entries, empty) {
   }
 }
 
-async function playStartBeep() {
-  const AudioContext = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext) return;
+function playTimerBeep(audio) {
+  const tone = audio.createOscillator();
+  const level = audio.createGain();
+  tone.type = 'square';
+  tone.frequency.value = 935;
+  tone.connect(level);
+  level.connect(audio.destination);
 
+  const start = audio.currentTime;
+  level.gain.setValueAtTime(0, start);
+  level.gain.linearRampToValueAtTime(0.075, start + 0.005);
+  level.gain.setValueAtTime(0.075, start + 0.065);
+  level.gain.linearRampToValueAtTime(0, start + 0.095);
+  tone.onended = () => {
+    tone.disconnect();
+    level.disconnect();
+  };
+  tone.start(start);
+  tone.stop(start + 0.095);
+}
+
+function stopBeeps() {
+  const audio = beepAudio;
+  beepAudio = undefined;
+  lastBeepStep = -1;
+  if (audio && audio.state !== 'closed') void audio.close().catch(() => {});
+}
+
+async function enableBeeps() {
+  if (!ClockAudio || attempt.deadline === null || attempt.deadline <= Date.now()) return;
+
+  const button = byId('enableBeeps');
+  button.disabled = true;
   let audio;
   try {
-    audio = new AudioContext();
+    beepAudio ??= new ClockAudio();
+    audio = beepAudio;
     await audio.resume();
-
-    const tone = audio.createOscillator();
-    const level = audio.createGain();
-    tone.type = 'sine';
-    tone.frequency.value = 880;
-    tone.connect(level);
-    level.connect(audio.destination);
-
-    const start = audio.currentTime;
-    level.gain.setValueAtTime(0, start);
-    level.gain.linearRampToValueAtTime(0.2, start + 0.015);
-    level.gain.setValueAtTime(0.2, start + 0.13);
-    level.gain.linearRampToValueAtTime(0, start + 0.22);
-    tone.onended = () => { void audio.close().catch(() => {}); };
-    tone.start(start);
-    tone.stop(start + 0.22);
+    if (beepAudio !== audio) return;
+    if (document.activeElement === button && audio.state === 'running') byId('rotateRight').focus();
+    updateClock();
   } catch {
-    if (audio) void audio.close().catch(() => {});
+    if (beepAudio === audio) stopBeeps();
+  } finally {
+    button.disabled = false;
   }
 }
 
 function updateClock() {
-  const seconds = Math.ceil(Math.max(0, attempt.deadline === null ?
-    duration : attempt.deadline - Date.now()) / 1000);
-  byId('clock').textContent = attempt.deadline !== null && seconds === 0 ? 'Time up' :
+  const started = attempt.deadline !== null;
+  const remaining = started ? Math.max(0, attempt.deadline - Date.now()) : duration;
+  const running = started && remaining > 0;
+  const seconds = Math.ceil(remaining / 1000);
+  byId('clock').textContent = started && !running ? 'Time up' :
     String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
-  byId('startClock').hidden = attempt.deadline !== null;
+  byId('startClock').hidden = started;
+
+  if (!running && beepAudio) stopBeeps();
+  const audible = beepAudio?.state === 'running';
+  byId('enableBeeps').hidden = !ClockAudio || !running || audible;
+  if (running && audible) {
+    // Use elapsed time from the saved deadline so delayed frames don't shift the cadence.
+    const step = Math.floor(Math.max(0, duration - remaining) / beepInterval);
+    if (step > lastBeepStep) {
+      lastBeepStep = step;
+      playTimerBeep(beepAudio);
+    }
+  }
 }
 
 function renderAttempt() {
@@ -621,6 +661,7 @@ async function init() {
     if (!confirm(fixed ? 'Reset progress on the fixed layout?' : 'Clear progress and generate a new layout?')) return;
     let seed = fixed ? fixedSeed : randomSeed();
     while (!fixed && seed === attempt.seed) seed = randomSeed();
+    stopBeeps();
     attempt = freshAttempt(seed);
     yawSteps = 4 * Math.round(yawSteps / 4);
     renderAttempt();
@@ -629,11 +670,12 @@ async function init() {
   });
   byId('startClock').addEventListener('click', () => {
     attempt.deadline = Date.now() + duration;
-    void playStartBeep();
+    void enableBeeps();
     updateClock();
     saveAttempt();
     byId('rotateRight').focus();
   });
+  byId('enableBeeps').addEventListener('click', () => { void enableBeeps(); });
   setInterval(updateClock, 250);
 }
 
