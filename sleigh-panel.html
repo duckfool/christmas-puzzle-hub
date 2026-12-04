@@ -26,7 +26,7 @@
   [hidden] { display: none !important; }
 
   /* Module tiles move out of the panel when opened in Zoom. */
-  #panel, #panel *, .module-zoom, .module-zoom * {
+  #panel, #panel *, .module-zoom, .module-zoom *, .strike-out, .strike-out * {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
@@ -69,8 +69,7 @@
   small, .muted { color: var(--ink-muted); }
   h1 { font-size: clamp(1.6rem, 6vw, 2.65rem); margin: 18px 0 6px; }
   p { margin: 0 0 14px; }
-  .game-progress { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--ink-muted); }
-  .game-progress p { margin: 0; }
+  #solved { margin: 0; color: var(--ink-muted); }
   .tree-notice { min-height: 1.5em; margin: 2px 0 8px; color: var(--warning); }
   #zoomTreeNotice:empty { display: none; }
   .tree-module { padding: 8px; grid-template-rows: 1fr auto auto; align-content: center; }
@@ -242,6 +241,49 @@
   .timer-tile {
     padding: 8px 10px;
     background: linear-gradient(155deg, #342726, #211d1e);
+  }
+  .timer-header { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .strike-marks { display: flex; gap: 3px; }
+  .strike-marks [data-strike-mark] {
+    display: grid;
+    width: 1.12em;
+    height: 1.12em;
+    place-items: center;
+    border: 1px solid #78605b;
+    border-radius: 3px;
+    background: #241b1a;
+    color: transparent;
+    font: 800 clamp(.75rem, 3.25cqw, 1.1rem)/1 ui-monospace, monospace;
+  }
+  .strike-marks [data-hit] { border-color: #cc4a46; color: #ff6663; text-shadow: 0 0 7px #e9414177; }
+  .strike-out {
+    width: min(100% - 32px, 400px);
+    border: 1px solid #bc5750;
+    border-radius: 12px;
+    padding: 24px;
+    background: #251b1c;
+    color: #faf4e7;
+    text-align: center;
+  }
+  .strike-out::backdrop { background: #140e10e8; }
+  .strike-out h2 { margin: 0 0 8px; }
+  .strike-blast {
+    height: 100px;
+    width: 100px;
+    margin: 0 auto 16px;
+    background: radial-gradient(circle, #fff3ab 12%, #ffb354 38%, #ef4939 67%, #96152b 85%);
+    clip-path: polygon(50% 0%, 59% 28%, 82% 7%, 78% 35%, 100% 29%, 85% 49%,
+      100% 69%, 75% 67%, 81% 96%, 58% 76%, 49% 100%, 39% 76%, 15% 96%,
+      22% 66%, 0% 72%, 15% 51%, 0% 31%, 24% 35%, 19% 8%, 41% 28%);
+  }
+  .strike-out[open] .strike-blast { animation: strike-blast .55s ease-out both; }
+  @keyframes strike-blast {
+    from { transform: scale(.15); opacity: .45; }
+    60% { transform: scale(1.12); opacity: 1; }
+    to { transform: scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .strike-out[open] .strike-blast { animation: none; }
   }
   .timer-tile button {
     justify-self: start;
@@ -632,10 +674,7 @@
       <a class="button" href="admin.html">Return to Admin</a>
       <a class="button" id="switchLayout" href="?preview=play&amp;layout=fixed">Load Fixed Layout</a>
     </div>
-    <div class="game-progress">
-      <p id="solved" role="status">0 / 6 solved</p>
-      <p id="strikes" aria-label="Strikes">0 / 3 strikes</p>
-    </div>
+    <p id="solved" role="status">0 / 6 solved</p>
     <p id="treeNotice" class="tree-notice" role="status"></p>
     <div class="stage">
       <div class="scene">
@@ -644,7 +683,15 @@
             <h2 id="frontTitle">Front</h2>
             <div class="grid" id="frontGrid">
               <div class="module timer-tile" id="timerTile">
-                <small class="module-slot">F1</small>
+                <div class="timer-header">
+                  <small class="module-slot">F1</small>
+                  <div class="strike-marks" id="strikeMarks" role="status">
+                    <span class="visually-hidden" id="strikeLabel">0 of 3 strikes</span>
+                    <span data-strike-mark aria-hidden="true">×</span>
+                    <span data-strike-mark aria-hidden="true">×</span>
+                    <span data-strike-mark aria-hidden="true">×</span>
+                  </div>
+                </div>
                 <span id="clock" role="timer" aria-label="Time remaining">10:00</span>
                 <div>
                   <button type="button" id="startClock">Start timer</button>
@@ -693,6 +740,12 @@
   <form method="dialog"><button type="submit" id="closeModuleZoom" autofocus>Back to case</button></form>
   <p id="zoomTreeNotice" class="tree-notice" role="status"></p>
   <div id="moduleZoomBody"></div>
+</dialog>
+<dialog id="strikeOut" class="strike-out" aria-labelledby="strikeOutTitle" aria-describedby="strikeOutMessage">
+  <div class="strike-blast" aria-hidden="true"></div>
+  <h2 id="strikeOutTitle">The bomb exploded</h2>
+  <p id="strikeOutMessage">Three strikes ended this attempt.</p>
+  <button type="button" id="resetAfterExplosion" autofocus>Reset puzzle</button>
 </dialog>
 <script>
 'use strict';
@@ -928,8 +981,36 @@ function renderModule(button) {
   button.querySelector('.module-state').textContent = complete ? '✓ Solved' : 'Placeholder';
 }
 
+function getOutcome(now) {
+  if (attempt.finishedAt) return 'Defused';
+  if ((attempt.strikes ?? 0) >= strikeLimit) return 'Exploded';
+  return attempt.deadline !== null && now >= attempt.deadline ? 'Time up' : '';
+}
+
+function renderStrikes() {
+  const strikes = attempt.strikes ?? 0;
+  const label = strikes + ' of ' + strikeLimit + ' strikes';
+  const status = byId('strikeLabel');
+  if (status.textContent === label) return;
+  status.textContent = label;
+  byId('strikeMarks').querySelectorAll('[data-strike-mark]').forEach((mark, index) => {
+    mark.toggleAttribute('data-hit', index < strikes);
+  });
+}
+
+function recordStrike(now = Date.now()) {
+  if (getOutcome(now)) return;
+  attempt.strikes = (attempt.strikes ?? 0) + 1;
+  renderStrikes();
+  saveAttempt();
+}
+
 function renderCount() {
   byId('solved').textContent = attempt.solved.length + ' / ' + requiredModules.length + ' solved';
+  const now = Date.now();
+  if (attempt.deadline !== null && attempt.solved.length === requiredModules.length && !getOutcome(now)) {
+    attempt.finishedAt = now;
+  }
 }
 
 function renderSlots(gridId, slots, face, firstSlot = 1) {
@@ -976,6 +1057,7 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
     button.append(slot, title, status);
     renderModule(button);
     button.addEventListener('click', () => {
+      if (getOutcome(Date.now())) return;
       const index = attempt.solved.indexOf(name);
       if (index < 0) attempt.solved.push(name);
       else attempt.solved.splice(index, 1);
@@ -1197,8 +1279,10 @@ function createRibbonModule() {
     swatch.style.setProperty('--ribbon-color', ribbon.hex);
     button.append(number, swatch);
     button.addEventListener('click', () => {
+      if (button.disabled || getOutcome(Date.now())) return;
       if (ribbon.name !== answer) {
         result.textContent = 'Wrong ribbon. Try again.';
+        recordStrike();
         return;
       }
       attempt.solved.push(ribbonModule);
@@ -1266,7 +1350,7 @@ function createPressModule() {
   }
 
   function begin(input) {
-    if (holding || press.disabled) return false;
+    if (holding || press.disabled || getOutcome(Date.now())) return false;
     if (attempt.deadline === null) {
       result.textContent = 'Start the timer first.';
       return false;
@@ -1278,6 +1362,7 @@ function createPressModule() {
     }
     if (Math.ceil(remaining / 1000) % 10 !== digit) {
       result.textContent = 'Wrong start time.';
+      recordStrike();
       return false;
     }
     holding = { input, since: performance.now() };
@@ -1297,13 +1382,11 @@ function createPressModule() {
     if (!holding || holding.input !== input) return;
     const elapsed = (performance.now() - holding.since) / 1000;
     cancel(input);
-    if (Date.now() >= attempt.deadline) {
-      result.textContent = 'Time up.';
-      return;
-    }
+    if (getOutcome(Date.now())) return;
     const correct = hold === 0 ? elapsed < .5 : Math.abs(elapsed - hold) <= .4;
     if (!correct) {
       result.textContent = 'Wrong hold length.';
+      recordStrike();
       return;
     }
     attempt.solved.push(pressModule);
@@ -1402,12 +1485,13 @@ function createShoppingModule() {
   }
 
   pay.addEventListener('click', () => {
-    if (pay.disabled) return;
+    if (pay.disabled || getOutcome(Date.now())) return;
     const cart = offers.filter(item => selected.has(item.name));
     const error = cart.length !== cartSize ? 'Check the number of items.' :
       shopTotal(cart) > budget ? 'Over budget.' : shopRuleError(cart, rules);
     if (error) {
       result.textContent = error;
+      recordStrike();
       return;
     }
     attempt.shopRulesVersion = 2;
@@ -1545,9 +1629,10 @@ function createOrnamentModule() {
     button.append(number);
     button.addEventListener('click', () => {
       const action = actions[step];
-      if (!action) return;
+      if (!action || getOutcome(Date.now())) return;
       if (hook !== action.hook) {
         result.textContent = action.hang ? 'Wrong hook. Try again.' : 'Unhook it first.';
+        recordStrike();
         return;
       }
       step++;
@@ -1616,7 +1701,7 @@ function createSignalsModule(){
  toggle.onclick=()=>{enabled=!enabled;toggle.textContent='Receive: '+(enabled?'ON':'OFF');if(!enabled)lights.forEach(l=>l.dataset.flash='false');};
  function refresh(){const solved=attempt.solved.includes(signalsModule);tile.dataset.solved=String(solved);tx.disabled=solved;if(solved)result.textContent='✓ Sent';}
  function submit() {
-   if (!code || activeInput !== null || !tile.isConnected) return;
+   if (!code || activeInput !== null || !tile.isConnected || getOutcome(Date.now())) return;
    const sent = code;
    code = '';
    if (sent === answer) {
@@ -1627,11 +1712,12 @@ function createSignalsModule(){
      saveAttempt();
    } else {
      result.textContent = 'Wrong reply. Try again.';
+     recordStrike();
    }
  }
 
  function begin(input) {
-   if (tx.disabled || activeInput !== null) return false;
+   if (tx.disabled || activeInput !== null || getOutcome(Date.now())) return false;
    clearTimeout(timer);
    activeInput = input;
    pressedAt = performance.now();
@@ -1716,7 +1802,7 @@ function updateTreeAlert(now, running) {
   let alert = attempt.treeAlert;
   if (now >= alert.at) {
     if (alert.color) {
-      attempt.strikes = (attempt.strikes ?? 0) + 1;
+      recordStrike(now);
       queueTreeAlert(now, alert.color);
     } else {
       const choices = treeColors.filter(color => color !== alert.previous);
@@ -1990,27 +2076,30 @@ function updateClock() {
   const remaining = started ? Math.max(0, attempt.deadline - now) : duration;
   updateTreeAlert(now, started && remaining > 0 && !attempt.finishedAt && (attempt.strikes ?? 0) < strikeLimit);
 
-  const strikes = attempt.strikes ?? 0;
-  const strikeText = strikes + ' / ' + strikeLimit + ' strikes';
-  if (byId('strikes').textContent !== strikeText) byId('strikes').textContent = strikeText;
-  const outcome = attempt.finishedAt ? 'Defused' : strikes >= strikeLimit ? 'Too many strikes' :
-    started && remaining === 0 ? 'Time up' : '';
+  renderStrikes();
+  const outcome = getOutcome(now);
   const running = started && !outcome;
   if (renderedOutcome !== outcome) {
     renderedOutcome = outcome;
     if (outcome) {
       treeView?.(null, 'Standby');
-      showTreeNotice(outcome === 'Defused' ? 'Countdown defused.' : 'Countdown failed. ' + outcome + '.');
+      showTreeNotice(outcome === 'Defused' ? 'Countdown defused.' :
+        outcome === 'Exploded' ? 'Three strikes ended the countdown.' : 'Countdown failed. Time up.');
       for (const tile of document.querySelectorAll('.module[data-module]')) tile.inert = true;
+      if (outcome === 'Exploded') {
+        const zoom = byId('moduleZoom');
+        if (zoom.open) zoom.close();
+        byId('strikeOut').showModal();
+      }
     }
   }
   const seconds = Math.ceil(remaining / 1000);
-  const display = outcome ||
+  const display = (outcome === 'Exploded' ? 'BOOM' : outcome) ||
     String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
   byId('clock').textContent = display;
   const moduleClock = byId('pressModuleClock');
   if (moduleClock) moduleClock.textContent = display;
-  byId('startClock').hidden = started;
+  byId('startClock').hidden = started || Boolean(outcome);
 
   if (!running && beepAudio) stopBeeps();
   const audible = beepAudio?.state === 'running';
@@ -2044,6 +2133,20 @@ async function verifyAdmin() {
     headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
   });
   return response.ok && Boolean((await response.json()).authenticated);
+}
+
+function resetAttempt() {
+  let seed = fixed ? fixedSeed : randomSeed();
+  while (!fixed && seed === attempt.seed) seed = randomSeed();
+  stopBeeps();
+  renderedOutcome = '';
+  lastTreeChime = undefined;
+  showTreeNotice('');
+  attempt = freshAttempt(seed);
+  yawSteps = 4 * Math.round(yawSteps / 4);
+  renderAttempt();
+  byId('feedback').textContent = fixed ? 'Fixed layout reset.' : 'New layout generated.';
+  saveAttempt();
 }
 
 async function init() {
@@ -2081,20 +2184,17 @@ async function init() {
   byId('viewBottom').addEventListener('click', () => tiltTo('bottom'));
   byId('newAttempt').addEventListener('click', () => {
     if (!confirm(fixed ? 'Reset progress on the fixed layout?' : 'Clear progress and generate a new layout?')) return;
-    let seed = fixed ? fixedSeed : randomSeed();
-    while (!fixed && seed === attempt.seed) seed = randomSeed();
-    stopBeeps();
-    renderedOutcome = '';
-    lastTreeChime = undefined;
-    showTreeNotice('');
-    attempt = freshAttempt(seed);
-    yawSteps = 4 * Math.round(yawSteps / 4);
-    renderAttempt();
-    byId('feedback').textContent = fixed ? 'Fixed layout reset.' : 'New layout generated.';
-    saveAttempt();
+    resetAttempt();
+  });
+  byId('strikeOut').addEventListener('cancel', event => event.preventDefault());
+  byId('resetAfterExplosion').addEventListener('click', () => {
+    byId('strikeOut').close();
+    resetAttempt();
+    byId('rotateRight').focus();
   });
   byId('startClock').addEventListener('click', () => {
     const now = Date.now();
+    if (getOutcome(now)) return;
     attempt.deadline = now + duration;
     if (attempt.solved.length === requiredModules.length) attempt.finishedAt = now;
     void enableBeeps();
