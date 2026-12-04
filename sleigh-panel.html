@@ -1521,28 +1521,82 @@ function createSignalsModule(){
  const display=document.createElement('p');display.className='signal-message';display.textContent='—';
  const tx=document.createElement('button');tx.type='button';tx.textContent='Transmit';tx.style.cssText='justify-self:end;touch-action:none;user-select:none;-webkit-touch-callout:none';
  const result=document.createElement('p');result.className='ribbon-result';result.setAttribute('role','status');
+ result.textContent = 'Tap for dot. Hold for dash.';
+ display.setAttribute('aria-live', 'polite');
+ tx.setAttribute('aria-label', 'Transmit Morse. Tap for dot or hold for dash.');
  tile.append(toggle,lamps,display,tx,createModuleFooter(tile,result));
  tile.style.gridTemplateRows='auto 1fr auto auto auto';
- let enabled=true, holds=[], gaps=[], down=null,last=0,timer;
+ const dashHoldMs = 400;
+ const submitDelayMs = 2000;
+ let enabled = true;
+ let code = '';
+ let activeInput = null;
+ let pressedAt;
+ let timer;
  const patterns=layout.signals.map(l=>{let p=[];for(const s of morseAlphabet[l]){p.push(...Array(s==='.'?1:3).fill(true),false);}return p.concat(Array(7).fill(false));});
  const lights=patterns.map(()=>{const l=document.createElement('span');l.className='signal-lamp';lamps.append(l);return l;});
  let tick=0;
  const loop=setInterval(()=>{if(!tile.isConnected){clearInterval(loop);clearTimeout(timer);return;}lights.forEach((l,i)=>l.dataset.flash=String(enabled&&patterns[i][tick%patterns[i].length]));tick++;},250);
  toggle.onclick=()=>{enabled=!enabled;toggle.textContent='Receive: '+(enabled?'ON':'OFF');if(!enabled)lights.forEach(l=>l.dataset.flash='false');};
  function refresh(){const solved=attempt.solved.includes(signalsModule);tile.dataset.solved=String(solved);tx.disabled=solved;if(solved)result.textContent='✓ Sent';}
- function submit(){if(!holds.length||down!==null||!tile.isConnected)return;
- const avg=gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:0;
- const code=holds.length===1?'.':holds.map(h=>h>2*avg?'-':'.').join('');
- display.textContent=code;holds=[];gaps=[];last=0;
- if(code===answer||(code==='.'&&answer==='-')){if(!attempt.solved.includes(signalsModule))attempt.solved.push(signalsModule);attempt.signalsCompleted=true;refresh();renderCount();saveAttempt();}
- else result.textContent='Wrong reply. Try again.';
+ function submit() {
+   if (!code || activeInput !== null || !tile.isConnected) return;
+   const sent = code;
+   code = '';
+   if (sent === answer) {
+     attempt.solved.push(signalsModule);
+     attempt.signalsCompleted = true;
+     refresh();
+     renderCount();
+     saveAttempt();
+   } else {
+     result.textContent = 'Wrong reply. Try again.';
+   }
  }
- function begin(){if(tx.disabled||down!==null)return;clearTimeout(timer);down=performance.now();if(last)gaps.push(down-last);result.textContent='';tx.dataset.holding='true';}
- function finish(){if(down===null)return;last=performance.now();holds.push(last-down);down=null;delete tx.dataset.holding;display.textContent=String(holds.length)+' pulse(s)';timer=setTimeout(submit,2000);}
- tx.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();tx.setPointerCapture(e.pointerId);begin();};
- tx.onpointerup=finish;tx.onpointercancel=()=>{down=null;holds=[];gaps=[];last=0;clearTimeout(timer);display.textContent='—';};
- tx.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)begin();}};
- tx.onkeyup=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();finish();}};
+
+ function begin(input) {
+   if (tx.disabled || activeInput !== null) return false;
+   clearTimeout(timer);
+   activeInput = input;
+   pressedAt = performance.now();
+   result.textContent = '';
+   tx.dataset.holding = 'true';
+   return true;
+ }
+
+ function finish(input, cancelled = false) {
+   if (activeInput !== input) return;
+   activeInput = null;
+   delete tx.dataset.holding;
+   if (!cancelled) {
+     code += performance.now() - pressedAt >= dashHoldMs ? '-' : '.';
+     display.textContent = code.replaceAll('.', '·').replaceAll('-', '−');
+   }
+   if (code) timer = setTimeout(submit, submitDelayMs);
+ }
+
+ tx.addEventListener('pointerdown', event => {
+   if (event.button !== 0 || !begin(event.pointerId)) return;
+   event.preventDefault();
+   tx.setPointerCapture(event.pointerId);
+ });
+ tx.addEventListener('pointerup', event => finish(event.pointerId));
+ tx.addEventListener('pointercancel', event => finish(event.pointerId, true));
+ tx.addEventListener('lostpointercapture', event => finish(event.pointerId, true));
+ tx.addEventListener('contextmenu', event => event.preventDefault());
+ tx.addEventListener('keydown', event => {
+   if (event.key !== ' ' && event.key !== 'Enter') return;
+   event.preventDefault();
+   if (!event.repeat) begin(event.key);
+ });
+ tx.addEventListener('keyup', event => {
+   if (event.key !== ' ' && event.key !== 'Enter') return;
+   event.preventDefault();
+   finish(event.key);
+ });
+ tx.addEventListener('blur', () => {
+   if (typeof activeInput === 'string') finish(activeInput, true);
+ });
  refresh();return tile;
 }
 
