@@ -562,7 +562,7 @@ function seededRandom(seed) {
   };
 }
 
-function buildLayout(seed) {
+function buildLayout(seed, legacyShop = false) {
   const random = seededRandom(seed);
   const integer = max => Math.floor(random() * max);
   function shuffle(items) {
@@ -612,7 +612,8 @@ function buildLayout(seed) {
   const color = buttonColors[integer(buttonColors.length)];
   const words = Object.keys(buttonRules[color]);
   const word = words[integer(words.length)];
-  const shop = buildShop(getCaseClues(mounts), shuffle, integer);
+  const clues = getCaseClues(mounts);
+  const shop = legacyShop ? buildLegacyShop(clues, shuffle, integer) : buildShop(clues, shuffle, integer);
   return { slots, mounts, ribbons, pressButton: { color, word }, shop };
 }
 
@@ -750,7 +751,7 @@ function getShoppingDepartments({ litCount, portPlates, lastSerialDigit, battery
   return ['Treats', 'Warmth'];
 }
 
-function buildShop(clues, shuffle, integer) {
+function buildLegacyShop(clues, shuffle, integer) {
   const departments = getShoppingDepartments(clues);
   const matches = (a, b) => a.department !== b.department &&
     departments.includes(a.department) && departments.includes(b.department);
@@ -771,6 +772,65 @@ function buildShop(clues, shuffle, integer) {
     offers.push(item);
   }
   return { offers: shuffle(offers), budget, departments };
+}
+
+function getShoppingRules(clues, budget) {
+  const { litCount, portPlates, lastSerialDigit } = clues;
+  const departments = getShoppingDepartments(clues);
+  if (litCount >= 2) departments.push(departments.includes('Treats') ? 'Decorations' : 'Treats');
+  return {
+    departments,
+    clearance: portPlates.some(ports => ports.length === 0),
+    premium: budget >= 18 && portPlates.some(ports => ports.includes('USB-C')),
+    bargain: lastSerialDigit === 0 || lastSerialDigit === 5
+  };
+}
+
+function shopTotal(cart) {
+  return cart.reduce((total, item) => total + item.price, 0);
+}
+
+function shopRuleError(cart, rules) {
+  if (!rules.departments.every(department => cart.some(item => item.department === department))) {
+    return 'Check departments.';
+  }
+  if (rules.clearance && cart.some(item => item.price >= 10)) return 'Check the clearance rule.';
+  if (rules.premium && !cart.some(item => item.price >= 8)) return 'Check the premium rule.';
+  if (rules.bargain && !cart.some(item => item.price <= 5)) return 'Check the bargain rule.';
+  return '';
+}
+
+function buildShop(clues, shuffle, integer) {
+  const departments = getShoppingRules(clues, 0).departments;
+  const carts = departments.reduce((partial, department) => {
+    const items = shopCatalog.filter(item => item.department === department);
+    return partial.flatMap(cart => items.map(item => [...cart, item]));
+  }, [[]]);
+
+  const options = [];
+  for (let budget = 12; budget <= 40; budget++) {
+    const rules = getShoppingRules(clues, budget);
+    const affordable = carts.filter(cart => {
+      const change = budget - shopTotal(cart);
+      return change >= 1 && change <= 6 && !shopRuleError(cart, rules);
+    });
+    if (affordable.length) options.push({ budget, rules, affordable });
+  }
+
+  const { budget, rules, affordable } = options[integer(options.length)];
+  const answer = affordable[integer(affordable.length)];
+  const extras = shuffle(shopCatalog.filter(item => !answer.includes(item)));
+  // When possible, stock a higher-priced swap that would satisfy the casing rules.
+  const overBudget = extras.find(item => {
+    const swap = answer.find(other => other.department === item.department);
+    if (!swap) return false;
+    const cart = answer.map(other => other === swap ? item : other);
+    return shopTotal(cart) > budget && !shopRuleError(cart, rules);
+  });
+  const offers = [...answer];
+  if (overBudget) offers.push(overBudget);
+  offers.push(...extras.filter(item => item !== overBudget).slice(0, 5 - offers.length));
+  return { offers: shuffle(offers), budget, rules };
 }
 
 function getRibbonAnswer(ribbons, { lastSerialDigit, litCount, portPlates, batteryCount }) {
@@ -1021,9 +1081,10 @@ function createPressModule() {
 }
 
 function createShoppingModule() {
-  const { offers, budget, departments } = layout.shop;
+  const { offers, budget, rules } = layout.shop;
+  const cartSize = rules?.departments.length ?? 2;
   const saved = Array.isArray(attempt.shopCart) ? attempt.shopCart : [];
-  const selected = new Set(saved.filter(name => offers.some(item => item.name === name)).slice(0, 2));
+  const selected = new Set(saved.filter(name => offers.some(item => item.name === name)).slice(0, cartSize));
   const tile = document.createElement('section');
   tile.className = 'module shopping-module';
   tile.dataset.module = shoppingModule;
@@ -1041,7 +1102,7 @@ function createShoppingModule() {
   const pay = document.createElement('button');
   pay.type = 'button';
   pay.className = 'shop-checkout';
-  pay.textContent = 'Buy pair';
+  pay.textContent = 'Buy selected';
   const result = document.createElement('p');
   result.className = 'ribbon-result';
   result.setAttribute('role', 'status');
@@ -1050,7 +1111,8 @@ function createShoppingModule() {
   function refreshCart() {
     const solved = attempt.solved.includes(shoppingModule);
     const spent = offers.reduce((sum, item) => sum + (selected.has(item.name) ? item.price : 0), 0);
-    balance.textContent = 'Budget $' + budget + ' · Left $' + (budget - spent);
+    const change = budget - spent;
+    balance.textContent = 'Budget $' + budget + (change >= 0 ? ' · Left $' + change : ' · Over $' + -change);
     tile.dataset.solved = String(solved);
     pay.disabled = solved;
     for (const row of list.children) {
@@ -1072,9 +1134,9 @@ function createShoppingModule() {
     row.append(product, cost);
     row.addEventListener('click', () => {
       if (selected.has(name)) selected.delete(name);
-      else if (selected.size < 2) selected.add(name);
+      else if (selected.size < cartSize) selected.add(name);
       else {
-        result.textContent = 'Choose only two.';
+        result.textContent = 'Cart is full.';
         return;
       }
       result.textContent = '';
@@ -1086,19 +1148,15 @@ function createShoppingModule() {
   }
 
   pay.addEventListener('click', () => {
+    if (pay.disabled) return;
     const cart = offers.filter(item => selected.has(item.name));
-    if (cart.length !== 2) {
-      result.textContent = 'Choose two items.';
+    const error = cart.length !== cartSize ? 'Check the number of items.' :
+      shopTotal(cart) > budget ? 'Over budget.' : shopRuleError(cart, rules);
+    if (error) {
+      result.textContent = error;
       return;
     }
-    if (cart[0].price + cart[1].price !== budget) {
-      result.textContent = 'Spend the exact budget.';
-      return;
-    }
-    if (!departments.every(department => cart.some(item => item.department === department))) {
-      result.textContent = 'Wrong pair. Try again.';
-      return;
-    }
+    attempt.shopRulesVersion = 2;
     attempt.solved.push(shoppingModule);
     refreshCart();
     renderCount();
@@ -1223,7 +1281,9 @@ function updateClock() {
 }
 
 function renderAttempt() {
-  layout = buildLayout(attempt.seed);
+  // Old completed carts keep the receipt and offers they were solved with.
+  const legacyShop = attempt.solved.includes(shoppingModule) && attempt.shopRulesVersion !== 2;
+  layout = buildLayout(attempt.seed, legacyShop);
   renderSlots('frontGrid', layout.slots.slice(0, 3), 'F', 2);
   renderSlots('backGrid', layout.slots.slice(3), 'B');
   setSide(attempt.side);
