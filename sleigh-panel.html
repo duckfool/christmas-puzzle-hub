@@ -346,6 +346,40 @@
   .module-zoom .ribbon-swatch { height: 19px; }
   .module-zoom .ribbon-result { font-size: .85rem; }
   .module-zoom .module-zoom-button { display: none; }
+  .press-module { gap: 4px; padding: 7px; }
+  .press-module h3 {
+    margin: 0 15px 0 1px;
+    font-size: clamp(.68rem, 2.7cqw, .92rem);
+    line-height: 1.15;
+  }
+  .press-controls { display: grid; justify-items: center; align-content: center; gap: 9px; }
+  #pressModuleClock {
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: #1d0d0c;
+    color: #ff8a78;
+    font: 750 .9rem ui-monospace, monospace;
+  }
+  .holiday-button {
+    width: min(100%, 94px);
+    aspect-ratio: 1;
+    border: 3px solid #141518;
+    border-radius: 50%;
+    color: #151719;
+    font-size: clamp(.73rem, 3cqw, 1rem);
+    font-weight: 900;
+    box-shadow: inset 0 3px 0 #ffffff65, inset 0 -5px 0 #0004, 0 4px 0 #101114;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .holiday-button[data-color="red"] { background: #f36763; }
+  .holiday-button[data-color="gold"] { background: #ffd367; }
+  .holiday-button[data-color="green"] { background: #75d7a2; }
+  .holiday-button[data-holding="true"] { transform: translateY(3px); box-shadow: inset 0 3px 5px #0007; }
+  .module-zoom .press-module { padding: 14px; gap: 12px; }
+  .module-zoom .press-module h3 { font-size: 1.25rem; }
+  .module-zoom .holiday-button { width: 132px; font-size: 1.15rem; }
   @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
 </style>
 </head>
@@ -356,7 +390,7 @@
     <small>Perplex-Mas</small>
   </nav>
   <h1>The Christmas Countdown</h1>
-  <p class="muted" id="intro">Rotate the case to inspect its equipment. Tap a ribbon to snip it.</p>
+  <p class="muted" id="intro">Rotate the case to inspect its equipment. Use the expert manual for each playable module.</p>
   <p id="loadError" role="status" hidden></p>
 
   <div id="panel" hidden>
@@ -417,7 +451,7 @@
     <p class="muted" id="feedback" role="status"></p>
   </div>
 </main>
-<dialog id="moduleZoom" class="module-zoom" aria-labelledby="ribbonTitle">
+<dialog id="moduleZoom" class="module-zoom">
   <form method="dialog"><button type="submit" id="closeModuleZoom" autofocus>Back to case</button></form>
   <div id="moduleZoomBody"></div>
 </dialog>
@@ -425,10 +459,16 @@
 'use strict';
 
 const ribbonModule = 'Christmas Ribbons';
+const pressModule = 'Christmas Button';
 const modules = [
-  ribbonModule, 'Gift Tags', 'Sleigh Signals', 'Snow Dial',
+  ribbonModule, pressModule, 'Sleigh Signals', 'Snow Dial',
   'Bell Sequence', 'Frost Grid', 'Parcel Scale'
 ];
+const buttonRules = {
+  Red: { WRAP: [2, 0], RING: [5, 1], GLOW: [8, 2] },
+  Gold: { WRAP: [7, 1], RING: [3, 2], GLOW: [0, 0] },
+  Green: { WRAP: [4, 2], RING: [9, 0], GLOW: [6, 1] }
+};
 const portTypes = ['Ethernet', 'HDMI', 'USB-A', 'USB-C', 'Audio', 'Serial'];
 const indicatorNames = ['AUX', 'NAV', 'PWR', 'SIG', 'CAB', 'ICE'];
 const fixedSeed = 12906242;
@@ -509,7 +549,12 @@ function buildLayout(seed) {
   ]);
   const patterns = shuffle(['stripes', 'stripes', 'stripes', 'dots', 'dots']);
   const ribbons = colors.map((color, i) => ({ ...color, pattern: patterns[i] }));
-  return { slots, mounts, ribbons };
+  const buttonColors = Object.keys(buttonRules);
+  const color = buttonColors[integer(buttonColors.length)];
+  const words = Object.keys(buttonRules[color]);
+  const word = words[integer(words.length)];
+  const batteryCount = holders.reduce((sum, holder) => sum + Number(holder[0]), 0);
+  return { slots, mounts, ribbons, pressButton: { color, word, batteryCount } };
 }
 
 function freshAttempt(seed) {
@@ -592,6 +637,10 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
       grid.append(createRibbonModule());
       return;
     }
+    if (name === pressModule) {
+      grid.append(createPressModule());
+      return;
+    }
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'module';
@@ -629,11 +678,26 @@ function zoomModule(tile, trigger) {
   mount.setAttribute('aria-hidden', 'true');
   tile.replaceWith(mount);
   byId('moduleZoomBody').append(tile);
+  dialog.setAttribute('aria-labelledby', tile.getAttribute('aria-labelledby'));
   dialog.addEventListener('close', () => {
     mount.replaceWith(tile);
     trigger.focus();
   }, { once: true });
   dialog.showModal();
+}
+
+function createModuleFooter(tile, result) {
+  const zoom = document.createElement('button');
+  zoom.type = 'button';
+  zoom.className = 'module-zoom-button';
+  zoom.textContent = 'Zoom';
+  zoom.setAttribute('aria-label', 'Zoom ' + tile.dataset.module);
+  zoom.setAttribute('aria-haspopup', 'dialog');
+  zoom.addEventListener('click', () => zoomModule(tile, zoom));
+  const footer = document.createElement('div');
+  footer.className = 'ribbon-footer';
+  footer.append(result, zoom);
+  return footer;
 }
 
 function createRibbonModule() {
@@ -651,16 +715,7 @@ function createRibbonModule() {
   const result = document.createElement('p');
   result.className = 'ribbon-result';
   result.setAttribute('role', 'status');
-  const zoom = document.createElement('button');
-  zoom.type = 'button';
-  zoom.className = 'module-zoom-button';
-  zoom.textContent = 'Zoom';
-  zoom.setAttribute('aria-label', 'Zoom Christmas Ribbons');
-  zoom.setAttribute('aria-haspopup', 'dialog');
-  zoom.addEventListener('click', () => zoomModule(tile, zoom));
-  const footer = document.createElement('div');
-  footer.className = 'ribbon-footer';
-  footer.append(result, zoom);
+  const footer = createModuleFooter(tile, result);
   tile.append(title, rows, footer);
 
   function updateRibbons() {
@@ -711,6 +766,123 @@ function createRibbonModule() {
   });
 
   updateRibbons();
+  return tile;
+}
+
+function getPressRule({ color, word, batteryCount }) {
+  const [baseDigit, baseHold] = buttonRules[color][word];
+  return {
+    digit: batteryCount >= 5 ? (baseDigit + 9) % 10 : baseDigit,
+    hold: baseHold + (batteryCount >= 3 ? 1 : 0)
+  };
+}
+
+function createPressModule() {
+  const { color, word } = layout.pressButton;
+  const { digit, hold } = getPressRule(layout.pressButton);
+  const tile = document.createElement('section');
+  tile.className = 'module press-module';
+  tile.dataset.module = pressModule;
+  tile.setAttribute('aria-labelledby', 'pressModuleTitle');
+
+  const title = document.createElement('h3');
+  title.id = 'pressModuleTitle';
+  title.textContent = pressModule;
+  const controls = document.createElement('div');
+  controls.className = 'press-controls';
+  const clock = document.createElement('span');
+  clock.id = 'pressModuleClock';
+  clock.setAttribute('role', 'timer');
+  clock.setAttribute('aria-label', 'Countdown time remaining');
+
+  const press = document.createElement('button');
+  press.type = 'button';
+  press.className = 'holiday-button';
+  press.dataset.color = color.toLowerCase();
+  press.textContent = word;
+  press.setAttribute('aria-label', color + ' button, ' + word);
+  controls.append(clock, press);
+  const result = document.createElement('p');
+  result.className = 'ribbon-result';
+  result.setAttribute('role', 'status');
+  tile.append(title, controls, createModuleFooter(tile, result));
+
+  let holding = null;
+
+  function syncSolved() {
+    const solved = attempt.solved.includes(pressModule);
+    tile.dataset.solved = String(solved);
+    press.disabled = solved;
+    if (solved) result.textContent = '✓ Solved';
+  }
+
+  function begin(input) {
+    if (holding || press.disabled) return false;
+    if (attempt.deadline === null) {
+      result.textContent = 'Start the timer first.';
+      return false;
+    }
+    const remaining = attempt.deadline - Date.now();
+    if (remaining <= 0) {
+      result.textContent = 'Time up.';
+      return false;
+    }
+    if (Math.ceil(remaining / 1000) % 10 !== digit) {
+      result.textContent = 'Wrong start time.';
+      return false;
+    }
+    holding = { input, since: performance.now() };
+    press.dataset.holding = 'true';
+    result.textContent = 'Holding…';
+    return true;
+  }
+
+  function cancel(input) {
+    if (!holding || holding.input !== input) return;
+    holding = null;
+    delete press.dataset.holding;
+    result.textContent = '';
+  }
+
+  function release(input) {
+    if (!holding || holding.input !== input) return;
+    const elapsed = (performance.now() - holding.since) / 1000;
+    cancel(input);
+    if (Date.now() >= attempt.deadline) {
+      result.textContent = 'Time up.';
+      return;
+    }
+    const correct = hold === 0 ? elapsed < .5 : Math.abs(elapsed - hold) <= .4;
+    if (!correct) {
+      result.textContent = 'Wrong hold length.';
+      return;
+    }
+    attempt.solved.push(pressModule);
+    syncSolved();
+    renderCount();
+    saveAttempt();
+    byId(byId('moduleZoom').open ? 'closeModuleZoom' : 'rotateRight').focus();
+  }
+
+  press.addEventListener('pointerdown', event => {
+    if (event.button === 0 && begin(event.pointerId)) press.setPointerCapture(event.pointerId);
+  });
+  press.addEventListener('pointerup', event => release(event.pointerId));
+  press.addEventListener('pointercancel', event => cancel(event.pointerId));
+  press.addEventListener('lostpointercapture', event => cancel(event.pointerId));
+  press.addEventListener('keydown', event => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    if (!event.repeat) begin(event.key);
+  });
+  press.addEventListener('keyup', event => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    release(event.key);
+  });
+  press.addEventListener('contextmenu', event => event.preventDefault());
+  press.addEventListener('blur', () => cancel(holding?.input));
+  syncSolved();
   return tile;
 }
 
@@ -806,8 +978,11 @@ function updateClock() {
   const remaining = started ? Math.max(0, attempt.deadline - Date.now()) : duration;
   const running = started && remaining > 0;
   const seconds = Math.ceil(remaining / 1000);
-  byId('clock').textContent = started && !running ? 'Time up' :
+  const display = started && !running ? 'Time up' :
     String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+  byId('clock').textContent = display;
+  const moduleClock = byId('pressModuleClock');
+  if (moduleClock) moduleClock.textContent = display;
   byId('startClock').hidden = started;
 
   if (!running && beepAudio) stopBeeps();
@@ -891,7 +1066,7 @@ async function init() {
     byId('rotateRight').focus();
   });
   byId('enableBeeps').addEventListener('click', () => { void enableBeeps(); });
-  setInterval(updateClock, 250);
+  setInterval(updateClock, 100);
 }
 
 void init();
