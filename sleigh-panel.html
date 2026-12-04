@@ -429,6 +429,78 @@
   .module-zoom .shopping-module { grid-template-rows: auto 219px auto auto; gap: 8px; padding: 12px; }
   .module-zoom .shop-item, .module-zoom .shop-checkout { min-height: 44px; font-size: .95rem; }
   .module-zoom .shop-balance { font-size: 1rem; }
+  .ornament-module {
+    --ornament-fill: radial-gradient(circle at 32% 28%, #fff9, transparent 29%), var(--ornament-color);
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 7px;
+    gap: 4px;
+  }
+  .ornament-module[data-finish="translucent"] {
+    --ornament-fill: linear-gradient(var(--ornament-tint), var(--ornament-tint)),
+      repeating-conic-gradient(#f1ece3 0 25%, #626b74 0 50%) 0 / 10px 10px;
+  }
+  .ornament-board {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    min-height: 0;
+    gap: 4px;
+  }
+  .ornament-swatch {
+    position: relative;
+    align-self: start;
+    width: 25px;
+    height: 25px;
+    margin: 10px 0 0 1px;
+    border: 1px solid #e9e1d4;
+    border-radius: 50%;
+    background: var(--ornament-fill);
+  }
+  .ornament-swatch::before {
+    position: absolute;
+    top: -5px;
+    left: 8px;
+    width: 7px;
+    height: 4px;
+    border: 1px solid #c7bdab;
+    border-radius: 2px 2px 0 0;
+    content: "";
+  }
+  .ornament-tree { position: relative; }
+  .ornament-tree::before {
+    position: absolute;
+    inset: 0 2px 1px;
+    background: linear-gradient(to bottom, #426f57, #214232 87%, #816558 87%);
+    clip-path: polygon(50% 1%, 70% 25%, 61% 25%, 81% 50%, 72% 50%, 98% 87%, 56% 87%,
+      56% 99%, 44% 99%, 44% 87%, 2% 87%, 28% 50%, 19% 50%, 39% 25%, 30% 25%);
+    content: "";
+  }
+  .ornament-hook {
+    position: absolute;
+    top: var(--hook-y);
+    left: var(--hook-x);
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    width: 28px;
+    min-height: 28px;
+    padding: 0;
+    border: 1px solid #e5d6ae;
+    border-radius: 50%;
+    background: #16241d;
+    color: #ffefd0;
+    font: 750 .8rem ui-monospace, monospace;
+  }
+  .ornament-hook:nth-child(1) { --hook-x: 50%; --hook-y: 8%; }
+  .ornament-hook:nth-child(2) { --hook-x: 38%; --hook-y: 30%; }
+  .ornament-hook:nth-child(3) { --hook-x: 65%; --hook-y: 51%; }
+  .ornament-hook:nth-child(4) { --hook-x: 38%; --hook-y: 72%; }
+  .ornament-hook[aria-pressed="true"] { background: var(--ornament-fill); color: #101517; opacity: 1; }
+  .module-zoom .ornament-module { padding: 14px; gap: 10px; }
+  .module-zoom .ornament-board { min-height: 245px; grid-template-columns: 40px minmax(0, 1fr); }
+  .module-zoom .ornament-tree { width: min(100%, 240px); justify-self: center; }
+  .module-zoom .ornament-swatch { width: 35px; height: 35px; }
+  .module-zoom .ornament-swatch::before { left: 13px; }
+  .module-zoom .ornament-hook { width: 44px; min-height: 44px; font-size: 1rem; }
   @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
 </style>
 </head>
@@ -510,8 +582,9 @@
 const ribbonModule = 'Christmas Ribbons';
 const pressModule = 'Christmas Button';
 const shoppingModule = 'Black Friday Shopping';
+const ornamentModule = 'Christmas Ornament';
 const modules = [
-  ribbonModule, pressModule, 'Sleigh Signals', 'Snow Dial',
+  ribbonModule, pressModule, 'Sleigh Signals', ornamentModule,
   'Bell Sequence', 'Frost Grid', shoppingModule
 ];
 const buttonRules = {
@@ -528,6 +601,12 @@ const shopDepartments = {
 const shopCatalog = Object.entries(shopDepartments).flatMap(([department, stock]) =>
   stock.map(([name, price]) => ({ department, name, price }))
 );
+const ornamentColors = [
+  { name: 'Red', hex: '#ff8c87', firstHook: 1, direction: 1 },
+  { name: 'Gold', hex: '#ffce70', firstHook: 2, direction: 1 },
+  { name: 'Green', hex: '#82e0a8', firstHook: 3, direction: -1 },
+  { name: 'Blue', hex: '#89b8ff', firstHook: 4, direction: -1 }
+];
 const portTypes = ['Ethernet', 'HDMI', 'USB-A', 'USB-C', 'Audio', 'Serial'];
 const indicatorNames = ['AUX', 'NAV', 'PWR', 'SIG', 'CAB', 'ICE'];
 const fixedSeed = 12906242;
@@ -614,7 +693,12 @@ function buildLayout(seed, legacyShop = false) {
   const word = words[integer(words.length)];
   const clues = getCaseClues(mounts);
   const shop = legacyShop ? buildLegacyShop(clues, shuffle, integer) : buildShop(clues, shuffle, integer);
-  return { slots, mounts, ribbons, pressButton: { color, word }, shop };
+  const ornamentRandom = seededRandom((seed ^ 0x4e8d1fb7) >>> 0);
+  const ornament = {
+    color: ornamentColors[Math.floor(ornamentRandom() * ornamentColors.length)],
+    translucent: ornamentRandom() < .5
+  };
+  return { slots, mounts, ribbons, pressButton: { color, word }, shop, ornament };
 }
 
 function freshAttempt(seed) {
@@ -704,6 +788,10 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
     }
     if (name === shoppingModule) {
       grid.append(createShoppingModule());
+      return;
+    }
+    if (name === ornamentModule) {
+      grid.append(createOrnamentModule());
       return;
     }
     const button = document.createElement('button');
@@ -1165,6 +1253,95 @@ function createShoppingModule() {
   });
 
   refreshCart();
+  return tile;
+}
+
+function getOrnamentActions({ color, translucent }, { lastSerialDigit, batteryCount }) {
+  const reverse = translucent && lastSerialDigit % 2 === 1;
+  const direction = reverse ? -color.direction : color.direction;
+  const offsets = translucent ? [0, 1, 2, 3] : batteryCount >= 3 ? [0, 2, 3] : [0, 1, 2];
+  const path = offsets.map(offset => 1 + (color.firstHook - 1 + offset * direction + 4) % 4);
+  return path.flatMap((hook, index) => translucent && index === path.length - 1 ? [hook] : [hook, hook]);
+}
+
+function createOrnamentModule() {
+  const { color, translucent } = layout.ornament;
+  const finish = translucent ? 'translucent' : 'opaque';
+  const actions = getOrnamentActions(layout.ornament, getCaseClues(layout.mounts));
+  const savedStep = Number.isInteger(attempt.ornamentStep) ? attempt.ornamentStep : 0;
+  let step = attempt.solved.includes(ornamentModule) ? actions.length :
+    Math.max(0, Math.min(savedStep, actions.length - 1));
+
+  const tile = document.createElement('section');
+  tile.className = 'module ornament-module';
+  tile.dataset.module = ornamentModule;
+  tile.dataset.finish = finish;
+  tile.setAttribute('aria-labelledby', 'ornamentModuleTitle');
+  tile.style.setProperty('--ornament-color', color.hex);
+  tile.style.setProperty('--ornament-tint', color.hex + '99');
+
+  const title = document.createElement('h3');
+  title.id = 'ornamentModuleTitle';
+  title.className = 'visually-hidden';
+  title.textContent = ornamentModule;
+
+  const board = document.createElement('div');
+  board.className = 'ornament-board';
+  const sample = document.createElement('span');
+  sample.className = 'ornament-swatch';
+  sample.setAttribute('role', 'img');
+  sample.setAttribute('aria-label', color.name + ' ' + finish + ' ornament');
+
+  const tree = document.createElement('div');
+  tree.className = 'ornament-tree';
+  tree.setAttribute('role', 'group');
+  tree.setAttribute('aria-label', 'Tree hooks');
+
+  const result = document.createElement('p');
+  result.className = 'ribbon-result';
+  result.setAttribute('role', 'status');
+  board.append(sample, tree);
+  tile.append(title, board, createModuleFooter(tile, result));
+
+  function updateHooks() {
+    const solved = step === actions.length;
+    const attached = step % 2 === 1 ? actions[step - 1] : 0;
+    tile.dataset.solved = String(solved);
+    for (const button of tree.children) {
+      const hangingHere = Number(button.dataset.hook) === attached;
+      button.setAttribute('aria-pressed', String(hangingHere));
+      button.setAttribute('aria-label', (hangingHere ? 'Unhook from ' : 'Hang on hook ') + button.dataset.hook);
+      button.disabled = solved;
+    }
+    result.textContent = solved ? '✓ Solved' : attached ? 'Hooked on ' + attached : 'Ready to hang';
+  }
+
+  for (let hook = 1; hook <= 4; hook++) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ornament-hook';
+    button.dataset.hook = String(hook);
+    button.textContent = String(hook);
+    button.addEventListener('click', () => {
+      if (step === actions.length) return;
+      if (hook !== actions[step]) {
+        result.textContent = step % 2 === 1 ? 'Unhook it first.' : 'Wrong hook. Try again.';
+        return;
+      }
+      step++;
+      attempt.ornamentStep = step;
+      if (step === actions.length) {
+        attempt.solved.push(ornamentModule);
+        renderCount();
+        byId(byId('moduleZoom').open ? 'closeModuleZoom' : 'rotateRight').focus();
+      }
+      updateHooks();
+      saveAttempt();
+    });
+    tree.append(button);
+  }
+
+  updateHooks();
   return tile;
 }
 
