@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Shopping Manual | The Christmas Countdown</title>
+<style>
+  :root { font-family: system-ui, sans-serif; line-height: 1.55; background: #f4efe3; color: #242620; }
+  body { margin: 0; }
+  main { width: min(100% - 36px, 590px); margin: 36px auto; }
+  header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0 14px; }
+  header > p { grid-column: 1 / -1; }
+  h1 { font-size: clamp(1.75rem, 7vw, 2.7rem); line-height: 1.1; margin: 8px 0 12px; }
+  h2 { margin: 1.4rem 0 .5rem; font-size: 1rem; }
+  li { margin-bottom: .5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { padding: 7px; border: 1px solid #a8ac9d; text-align: left; vertical-align: top; }
+  thead { background: #e6ede0; }
+  .series { color: #4e5647; font-weight: 650; }
+  .example { padding: 10px 12px; border-left: 4px solid #23734f; background: #e6ede0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="88" height="96" viewBox="0 0 88 96" role="img" aria-labelledby="shop-sample-title">
+      <title id="shop-sample-title">Black-and-white sample of a module with a budget and a scrolling shop list</title>
+      <rect x="1.5" y="1.5" width="85" height="93" rx="7" fill="#fff" stroke="#111" stroke-width="3"/>
+      <rect x="8" y="9" width="72" height="14" rx="2" fill="#111"/>
+      <text x="44" y="19" fill="#fff" text-anchor="middle" font-family="monospace" font-size="8">Budget $15</text>
+      <path d="M9 28H71V67H9Z M13 34H35 M51 34H65 M13 45H40 M51 45H65 M13 56H33 M51 56H65" fill="none" stroke="#222"/>
+      <path d="M77 28V67" stroke="#aaa" stroke-width="2"/>
+      <path d="M77 31V47" stroke="#222" stroke-width="3"/>
+      <rect x="14" y="73" width="60" height="14" rx="3" fill="#ddd" stroke="#111"/>
+      <text x="44" y="83" fill="#111" text-anchor="middle" font-family="sans-serif" font-size="8">Buy pair</text>
+    </svg>
+    <div>
+      <div class="series">The Christmas Countdown · Expert manual</div>
+      <h1>Christmas Shopping</h1>
+    </div>
+    <p>Ask for the <strong>starting budget</strong> and all <strong>five offers</strong>. Choose two different items, one from each required department, that spend the exact budget. Ask the operator to select them and tap <strong>Buy pair</strong>.</p>
+  </header>
+  <h2>Use the first rule that applies</h2>
+  <ol>
+    <li>If <strong>exactly one indicator is marked Lit</strong> and there is an <strong>HDMI port</strong>, buy one Decoration and one Treat.</li>
+    <li>Otherwise, if the <strong>last digit of the serial number is even</strong>, buy one Toy and one Decoration.</li>
+    <li>Otherwise, if there are <strong>three or more batteries</strong>, buy one Toy and one Warmth item.</li>
+    <li>Otherwise, buy one Treat and one Warmth item.</li>
+  </ol>
+  <p>Count individual batteries across the casing. A holder marked <strong>2 × AA</strong> counts as two. Count only indicators mounted on the casing.</p>
+  <h2>Catalog</h2>
+  <table>
+    <thead><tr><th scope="col">Department</th><th scope="col">Items</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Toys</th><td>Jingle yo-yo ($4), Wind-up penguin ($7), Snow maze ($9), Mini train ($12), Wooden sled ($15)</td></tr>
+      <tr><th scope="row">Decorations</th><td>Paper star ($3), Velvet bow ($6), Pine garland ($8), Snow globe ($11), Wreath ($14)</td></tr>
+      <tr><th scope="row">Treats</th><td>Candy cane ($2), Cocoa tin ($5), Gingerbread ($7), Peppermint bark ($10), Cookie box ($13)</td></tr>
+      <tr><th scope="row">Warmth</th><td>Hand warmers ($4), Wool socks ($6), Knit hat ($9), Mittens ($12), Fleece blanket ($16)</td></tr>
+    </tbody>
+  </table>
+  <p class="example">Example. The first rule doesn’t apply, the serial ends in 4, and the budget is $15. A Jingle yo-yo ($4) and Snow globe ($11) fit. A Cocoa tin ($5) and Peppermint bark ($10) also add to $15, but both are Treats.</p>
+</main>
+</body>
+</html>
