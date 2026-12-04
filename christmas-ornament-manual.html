@@ -27,7 +27,10 @@
       <title id="ornament-sample-title">Black-and-white sample of an ornament and a tree with four numbered hooks</title>
       <rect x="1.5" y="1.5" width="85" height="93" rx="7" fill="#fff" stroke="#111" stroke-width="3"/>
       <rect x="15" y="10" width="5" height="4" fill="none" stroke="#111"/>
-      <circle cx="17.5" cy="20" r="7" fill="#ccc" stroke="#111"/>
+      <defs><pattern id="sample-checks" width="6" height="6" patternUnits="userSpaceOnUse">
+        <rect width="6" height="6" fill="#fff"/><path d="M0 0h3v3H0zM3 3h3v3H3z" fill="#333"/>
+      </pattern></defs>
+      <circle cx="17.5" cy="20" r="7" fill="url(#sample-checks)" stroke="#111"/>
       <path d="M52 8 64 27H59L71 45H66L80 77H56V87H48V77H24L38 45H33L45 27H40Z" fill="#ddd" stroke="#222"/>
       <g fill="#fff" stroke="#111">
         <circle cx="52" cy="21" r="6"/>
@@ -43,11 +46,11 @@
       <div class="series">The Christmas Countdown · Expert manual</div>
       <h1>Christmas Ornament</h1>
     </div>
-    <p>Ask for the ornament’s <strong>color</strong> and <strong>finish</strong>. A checkerboard showing through the ornament means <strong>translucent</strong>. A solid ornament is <strong>opaque</strong>.</p>
+    <p>Ask for the ornament’s <strong>color</strong>, whether it is <strong>checkered or solid</strong>, and where it started. It may begin in the tray or already hanging from a numbered hook.</p>
   </header>
-  <h2>1. Find the first hook and direction</h2>
+  <h2>1. Find the first hook</h2>
   <table>
-    <thead><tr><th scope="col">Color</th><th scope="col">First hook</th><th scope="col">Direction</th></tr></thead>
+    <thead><tr><th scope="col">Color</th><th scope="col">Default first hook</th><th scope="col">Direction</th></tr></thead>
     <tbody>
       <tr><th scope="row">Red</th><td>1</td><td>Count up</td></tr>
       <tr><th scope="row">Gold</th><td>2</td><td>Count up</td></tr>
@@ -55,15 +58,25 @@
       <tr><th scope="row">Blue</th><td>4</td><td>Count down</td></tr>
     </tbody>
   </table>
-  <p>Count up from 4 to 1, or down from 1 to 4, when you reach the end.</p>
-  <h2>2. Follow the rule for the finish</h2>
-  <ul>
-    <li><strong>Translucent.</strong> If the last digit of the serial number is odd, reverse the direction in the table. Visit all four hooks in that direction. Leave the ornament hanging on the fourth hook you visit.</li>
-    <li><strong>Opaque.</strong> Use the direction in the table and visit three distinct hooks. With three or more batteries, skip one hook on your first move only. Count individual batteries, so 2 × AA counts as two. Unhook the ornament after visiting the third hook.</li>
-  </ul>
-  <h2>3. Hang and unhook</h2>
-  <p>Tap a numbered hook to hang the ornament. Tap that same hook again to unhook it before moving to the next. Follow the finish rule for the last hook.</p>
-  <p class="example">Example. A gold opaque ornament with three batteries starts at hook 2 and counts up. Skip hook 3 on the first move. Hang and unhook at <strong>2, 4, then 1</strong>.</p>
+  <ol>
+    <li>If the ornament is <strong>checkered</strong> and the serial number ends in an <strong>odd digit</strong>, reverse the direction in the table.</li>
+    <li>If it started <strong>in the tray</strong>, use the default first hook. If it started <strong>hanging</strong>, unhook it and use the very next hook in your direction from where it started.</li>
+  </ol>
+  <p>Wrap from 4 to 1 when counting up, or from 1 to 4 when counting down.</p>
+  <h2>2. Choose the route</h2>
+  <p>Use the first row that applies. All moves follow the direction from step 1. Count only indicators mounted on the casing and count individual batteries.</p>
+  <table>
+    <thead><tr><th scope="col">Condition</th><th scope="col">Hooks to visit</th><th scope="col">Finish</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">No lit indicators</th><td>Hang on the first hook only.</td><td>Hanging</td></tr>
+      <tr><th scope="row">Checkered, one lit indicator</th><td>First hook, next hook, then back to the first.</td><td>Hanging</td></tr>
+      <tr><th scope="row">Checkered, two or more lit indicators</th><td>First hook, then the next three in order.</td><td>Hanging</td></tr>
+      <tr><th scope="row">Solid, three or more batteries</th><td>First hook, skip one hook, then visit the next two in order.</td><td>Unhooked</td></tr>
+      <tr><th scope="row">Otherwise</th><td>First hook, then the next hook.</td><td>Hanging</td></tr>
+    </tbody>
+  </table>
+  <p>Tap a hook to hang the ornament. Tap that same hook again to unhook it before moving. Follow the Finish column at the last hook.</p>
+  <p class="example">Example. Red checkered starts hanging on 4. The serial ends in 7 and one indicator is lit. Reverse to counting down. Unhook from 4, then hang on 3, 2, and 3 again, unhooking between placements. Leave it hanging on 3.</p>
 </main>
 </body>
 </html>
