@@ -222,6 +222,34 @@
     grid-template-rows: repeat(2, minmax(0, 1fr));
     gap: clamp(8px, 2vw, 14px);
   }
+  .bay-cover,
+  .case[data-sealed] .equipment::before {
+    --fastener: #d4d6d5 0 1px, #6d7175 1.5px 3px, #1b1e21 3.5px 5px, transparent 5.5px;
+    position: relative;
+    border: 1px solid #777b80;
+    border-radius: 5px;
+    background:
+      radial-gradient(circle at 12px 12px, var(--fastener)),
+      radial-gradient(circle at calc(100% - 12px) 12px, var(--fastener)),
+      radial-gradient(circle at 12px calc(100% - 12px), var(--fastener)),
+      radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), var(--fastener)),
+      repeating-linear-gradient(0deg, #ffffff05 0 1px, transparent 1px 3px),
+      linear-gradient(150deg, #52565b, #303337 55%, #3b3f43);
+    box-shadow: inset 0 0 0 3px #272a2d, inset 0 0 0 5px #888d931f, 0 3px 3px #151619;
+  }
+  .bay-cover::after {
+    position: absolute;
+    inset: calc(50% - 7px) 32%;
+    border: 1px solid #4d5054;
+    border-radius: 3px;
+    background: linear-gradient(#17191c, #2a2d30);
+    box-shadow: inset 0 2px 2px #1118, 0 1px 0 #a8aab14d;
+    content: "";
+  }
+  .case[data-sealed] .equipment {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .case[data-sealed] .equipment::before { content: ""; }
   .module {
     --lamp: #c88c4d;
     position: relative;
@@ -694,11 +722,11 @@
       <p id="treeNotice" class="tree-notice" role="status"></p>
       <div class="stage">
         <div class="scene">
-          <div class="case" id="case" data-side="front">
+          <div class="case" id="case" data-side="front" data-sealed>
             <section class="face" data-face="front" aria-labelledby="frontTitle">
               <h2 id="frontTitle">Front</h2>
               <div class="grid" id="frontGrid">
-                <div class="module timer-tile" id="timerTile">
+                <div class="module timer-tile" id="timerTile" hidden>
                   <div class="timer-header">
                     <small class="module-slot">F1</small>
                     <div class="strike-marks" id="strikeMarks" role="status">
@@ -2215,24 +2243,36 @@ function updateClock() {
   }
 }
 
+function createBayCover() {
+  const cover = document.createElement('div');
+  cover.className = 'bay-cover';
+  cover.setAttribute('aria-hidden', 'true');
+  return cover;
+}
+
 function renderAttempt() {
   const started = attempt.deadline !== null;
+  const timer = byId('timerTile');
+  timer.hidden = !started;
+  byId('case').toggleAttribute('data-sealed', !started);
   if (started) {
     // Old completed carts keep the receipt and offers they were solved with.
     const legacyShop = attempt.solved.includes(shoppingModule) && attempt.shopRulesVersion !== 2;
     layout = buildLayout(attempt.seed, legacyShop);
     renderSlots('frontGrid', layout.slots.slice(0, 3), 'F', 2);
     renderSlots('backGrid', layout.slots.slice(3), 'B');
-    setSide(attempt.side);
     renderCount();
     renderEquipment(layout.mounts);
   } else {
     treeView = undefined;
-    byId('frontGrid').replaceChildren(byId('timerTile'));
-    byId('backGrid').replaceChildren();
+    byId('frontGrid').replaceChildren(timer, ...Array.from({ length: 4 }, createBayCover));
+    byId('backGrid').replaceChildren(...Array.from({ length: 4 }, createBayCover));
     for (const face of equipmentFaces) byId(face + 'Equipment').replaceChildren();
   }
-  byId('gameArea').hidden = !started;
+  setSide(attempt.side);
+  byId('solved').hidden = !started;
+  byId('newAttempt').hidden = !started && !preview;
+  byId('gameArea').hidden = false;
   renderSoundControls();
   updateClock();
 }
