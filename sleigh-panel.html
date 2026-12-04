@@ -435,22 +435,21 @@
     padding: 7px;
     gap: 4px;
   }
-  .ornament-module[data-finish="translucent"] {
-    --ornament-fill: linear-gradient(var(--ornament-tint), var(--ornament-tint)),
-      repeating-conic-gradient(#f1ece3 0 25%, #626b74 0 50%) 0 / 10px 10px;
+  .ornament-module[data-finish="checkered"] {
+    --ornament-fill: repeating-conic-gradient(var(--ornament-color) 0 25%, var(--ornament-checker) 0 50%) 0 / 10px 10px;
   }
   .ornament-board {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 29px minmax(0, 1fr);
     min-height: 0;
     gap: 4px;
   }
+  .ornament-tray { display: grid; align-content: start; justify-items: center; padding-top: 10px; }
   .ornament-swatch {
     position: relative;
     align-self: start;
     width: 25px;
     height: 25px;
-    margin: 10px 0 0 1px;
     border: 1px solid #e9e1d4;
     border-radius: 50%;
     background: var(--ornament-fill);
@@ -458,7 +457,8 @@
   .ornament-swatch::before {
     position: absolute;
     top: -5px;
-    left: 8px;
+    left: 50%;
+    transform: translateX(-50%);
     width: 7px;
     height: 4px;
     border: 1px solid #c7bdab;
@@ -494,12 +494,18 @@
   .ornament-hook:nth-child(2) { --hook-x: 38%; --hook-y: 30%; }
   .ornament-hook:nth-child(3) { --hook-x: 65%; --hook-y: 51%; }
   .ornament-hook:nth-child(4) { --hook-x: 38%; --hook-y: 72%; }
-  .ornament-hook[aria-pressed="true"] { background: var(--ornament-fill); color: #101517; opacity: 1; }
+  .ornament-hook[aria-pressed="true"] { opacity: 1; }
+  .ornament-hook .ornament-swatch { position: absolute; inset: -1px; width: auto; height: auto; pointer-events: none; }
+  .ornament-hook-number { position: relative; z-index: 1; }
+  .ornament-hook[aria-pressed="true"] .ornament-hook-number {
+    min-width: 1em;
+    border-radius: 3px;
+    background: #15191c;
+  }
   .module-zoom .ornament-module { padding: 14px; gap: 10px; }
   .module-zoom .ornament-board { min-height: 245px; grid-template-columns: 40px minmax(0, 1fr); }
   .module-zoom .ornament-tree { width: min(100%, 240px); justify-self: center; }
-  .module-zoom .ornament-swatch { width: 35px; height: 35px; }
-  .module-zoom .ornament-swatch::before { left: 13px; }
+  .module-zoom .ornament-tray .ornament-swatch { width: 35px; height: 35px; }
   .module-zoom .ornament-hook { width: 44px; min-height: 44px; font-size: 1rem; }
   @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
 </style>
@@ -694,10 +700,10 @@ function buildLayout(seed, legacyShop = false) {
   const clues = getCaseClues(mounts);
   const shop = legacyShop ? buildLegacyShop(clues, shuffle, integer) : buildShop(clues, shuffle, integer);
   const ornamentRandom = seededRandom((seed ^ 0x4e8d1fb7) >>> 0);
-  const ornament = {
-    color: ornamentColors[Math.floor(ornamentRandom() * ornamentColors.length)],
-    translucent: ornamentRandom() < .5
-  };
+  const ornamentColor = ornamentColors[Math.floor(ornamentRandom() * ornamentColors.length)];
+  const checkered = ornamentRandom() < .5;
+  const startingSlot = Math.floor(ornamentRandom() * 8);
+  const ornament = { color: ornamentColor, checkered, startHook: Math.max(0, startingSlot - 3) };
   return { slots, mounts, ribbons, pressButton: { color, word }, shop, ornament };
 }
 
@@ -1256,21 +1262,38 @@ function createShoppingModule() {
   return tile;
 }
 
-function getOrnamentActions({ color, translucent }, { lastSerialDigit, batteryCount }) {
-  const reverse = translucent && lastSerialDigit % 2 === 1;
-  const direction = reverse ? -color.direction : color.direction;
-  const offsets = translucent ? [0, 1, 2, 3] : batteryCount >= 3 ? [0, 2, 3] : [0, 1, 2];
-  const path = offsets.map(offset => 1 + (color.firstHook - 1 + offset * direction + 4) % 4);
-  return path.flatMap((hook, index) => translucent && index === path.length - 1 ? [hook] : [hook, hook]);
+function wrapOrnamentHook(hook) {
+  return 1 + (hook - 1 + 4) % 4;
+}
+
+function getOrnamentActions({ color, checkered, startHook }, { lastSerialDigit, batteryCount, litCount }) {
+  const direction = checkered && lastSerialDigit % 2 === 1 ? -color.direction : color.direction;
+  const first = startHook ? wrapOrnamentHook(startHook + direction) : color.firstHook;
+  let offsets;
+  if (litCount === 0) offsets = [0];
+  else if (checkered) offsets = litCount === 1 ? [0, 1, 0] : [0, 1, 2, 3];
+  else offsets = batteryCount >= 3 ? [0, 2, 3] : [0, 1];
+  const finishInTray = litCount > 0 && !checkered && batteryCount >= 3;
+
+  const actions = startHook ? [{ hook: startHook, hang: false }] : [];
+  offsets.forEach((offset, index) => {
+    const hook = wrapOrnamentHook(first + offset * direction);
+    actions.push({ hook, hang: true });
+    if (finishInTray || index < offsets.length - 1) actions.push({ hook, hang: false });
+  });
+  return actions;
 }
 
 function createOrnamentModule() {
-  const { color, translucent } = layout.ornament;
-  const finish = translucent ? 'translucent' : 'opaque';
-  const actions = getOrnamentActions(layout.ornament, getCaseClues(layout.mounts));
-  const savedStep = Number.isInteger(attempt.ornamentStep) ? attempt.ornamentStep : 0;
-  let step = attempt.solved.includes(ornamentModule) ? actions.length :
-    Math.max(0, Math.min(savedStep, actions.length - 1));
+  const { color, checkered, startHook } = layout.ornament;
+  const finish = checkered ? 'checkered' : 'solid';
+  const clues = getCaseClues(layout.mounts);
+  const actions = getOrnamentActions(layout.ornament, clues);
+  const alreadySolved = attempt.solved.includes(ornamentModule);
+  const legacySolved = alreadySolved && attempt.ornamentRulesVersion !== 2;
+  const savedStep = attempt.ornamentRulesVersion === 2 && Number.isInteger(attempt.ornamentStep) ?
+    attempt.ornamentStep : 0;
+  let step = alreadySolved ? actions.length : Math.max(0, Math.min(savedStep, actions.length - 1));
 
   const tile = document.createElement('section');
   tile.className = 'module ornament-module';
@@ -1278,7 +1301,7 @@ function createOrnamentModule() {
   tile.dataset.finish = finish;
   tile.setAttribute('aria-labelledby', 'ornamentModuleTitle');
   tile.style.setProperty('--ornament-color', color.hex);
-  tile.style.setProperty('--ornament-tint', color.hex + '99');
+  tile.style.setProperty('--ornament-checker', '#414850');
 
   const title = document.createElement('h3');
   title.id = 'ornamentModuleTitle';
@@ -1287,10 +1310,12 @@ function createOrnamentModule() {
 
   const board = document.createElement('div');
   board.className = 'ornament-board';
-  const sample = document.createElement('span');
-  sample.className = 'ornament-swatch';
-  sample.setAttribute('role', 'img');
-  sample.setAttribute('aria-label', color.name + ' ' + finish + ' ornament');
+  const tray = document.createElement('div');
+  tray.className = 'ornament-tray';
+  const ornament = document.createElement('span');
+  ornament.className = 'ornament-swatch';
+  ornament.setAttribute('role', 'img');
+  ornament.setAttribute('aria-label', color.name + ' ' + finish + ' ornament');
 
   const tree = document.createElement('div');
   tree.className = 'ornament-tree';
@@ -1300,20 +1325,29 @@ function createOrnamentModule() {
   const result = document.createElement('p');
   result.className = 'ribbon-result';
   result.setAttribute('role', 'status');
-  board.append(sample, tree);
+  board.append(tray, tree);
   tile.append(title, board, createModuleFooter(tile, result));
 
   function updateHooks() {
     const solved = step === actions.length;
-    const attached = step % 2 === 1 ? actions[step - 1] : 0;
+    const last = actions[step - 1];
+    let attached = last ? (last.hang ? last.hook : 0) : startHook;
+    if (legacySolved) {
+      // Earlier checkered routes finished three moves beyond their color hook.
+      const direction = clues.lastSerialDigit % 2 === 1 ? -color.direction : color.direction;
+      attached = checkered ? wrapOrnamentHook(color.firstHook + 3 * direction) : 0;
+    }
     tile.dataset.solved = String(solved);
+    const destination = attached ? tree.children[attached - 1] : tray;
+    if (ornament.parentElement !== destination) destination.append(ornament);
     for (const button of tree.children) {
       const hangingHere = Number(button.dataset.hook) === attached;
       button.setAttribute('aria-pressed', String(hangingHere));
-      button.setAttribute('aria-label', (hangingHere ? 'Unhook from ' : 'Hang on hook ') + button.dataset.hook);
+      button.setAttribute('aria-label', (hangingHere ? 'Unhook ' : 'Hang on hook ') + button.dataset.hook +
+        (hangingHere ? ', ' + color.name + ' ' + finish + ' ornament' : ''));
       button.disabled = solved;
     }
-    result.textContent = solved ? '✓ Solved' : attached ? 'Hooked on ' + attached : 'Ready to hang';
+    result.textContent = solved ? '✓ Solved' : attached ? 'Hooked on ' + attached : 'In tray';
   }
 
   for (let hook = 1; hook <= 4; hook++) {
@@ -1321,14 +1355,19 @@ function createOrnamentModule() {
     button.type = 'button';
     button.className = 'ornament-hook';
     button.dataset.hook = String(hook);
-    button.textContent = String(hook);
+    const number = document.createElement('span');
+    number.className = 'ornament-hook-number';
+    number.textContent = String(hook);
+    button.append(number);
     button.addEventListener('click', () => {
-      if (step === actions.length) return;
-      if (hook !== actions[step]) {
-        result.textContent = step % 2 === 1 ? 'Unhook it first.' : 'Wrong hook. Try again.';
+      const action = actions[step];
+      if (!action) return;
+      if (hook !== action.hook) {
+        result.textContent = action.hang ? 'Wrong hook. Try again.' : 'Unhook it first.';
         return;
       }
       step++;
+      attempt.ornamentRulesVersion = 2;
       attempt.ornamentStep = step;
       if (step === actions.length) {
         attempt.solved.push(ornamentModule);
