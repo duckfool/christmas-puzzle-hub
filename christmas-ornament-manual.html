@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Ornament Manual | The Christmas Countdown</title>
+<style>
+  :root { font-family: system-ui, sans-serif; line-height: 1.55; background: #f4efe3; color: #242620; }
+  body { margin: 0; }
+  main { width: min(100% - 36px, 590px); margin: 36px auto; }
+  header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0 14px; }
+  header > p { grid-column: 1 / -1; }
+  h1 { font-size: clamp(1.7rem, 6.5vw, 2.65rem); line-height: 1.1; margin: 8px 0 12px; }
+  h2 { margin: 1.4rem 0 .5rem; font-size: 1rem; }
+  li { margin-bottom: .5rem; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 6px 8px; border: 1px solid #a8ac9d; text-align: left; }
+  thead { background: #e6ede0; }
+  .series { color: #4e5647; font-weight: 650; }
+  .example { padding: 10px 12px; border-left: 4px solid #23734f; background: #e6ede0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="88" height="96" viewBox="0 0 88 96" role="img" aria-labelledby="ornament-sample-title">
+      <title id="ornament-sample-title">Black-and-white sample of an ornament and a tree with four numbered hooks</title>
+      <rect x="1.5" y="1.5" width="85" height="93" rx="7" fill="#fff" stroke="#111" stroke-width="3"/>
+      <rect x="15" y="10" width="5" height="4" fill="none" stroke="#111"/>
+      <circle cx="17.5" cy="20" r="7" fill="#ccc" stroke="#111"/>
+      <path d="M52 8 64 27H59L71 45H66L80 77H56V87H48V77H24L38 45H33L45 27H40Z" fill="#ddd" stroke="#222"/>
+      <g fill="#fff" stroke="#111">
+        <circle cx="52" cy="21" r="6"/>
+        <circle cx="44" cy="37" r="6"/>
+        <circle cx="61" cy="53" r="6"/>
+        <circle cx="44" cy="69" r="6"/>
+      </g>
+      <g text-anchor="middle" fill="#111" font-family="monospace" font-size="8" font-weight="700">
+        <text x="52" y="24">1</text><text x="44" y="40">2</text><text x="61" y="56">3</text><text x="44" y="72">4</text>
+      </g>
+    </svg>
+    <div>
+      <div class="series">The Christmas Countdown · Expert manual</div>
+      <h1>Christmas Ornament</h1>
+    </div>
+    <p>Ask for the ornament’s <strong>color</strong> and <strong>finish</strong>. A checkerboard showing through the ornament means <strong>translucent</strong>. A solid ornament is <strong>opaque</strong>.</p>
+  </header>
+  <h2>1. Find the first hook and direction</h2>
+  <table>
+    <thead><tr><th scope="col">Color</th><th scope="col">First hook</th><th scope="col">Direction</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Red</th><td>1</td><td>Count up</td></tr>
+      <tr><th scope="row">Gold</th><td>2</td><td>Count up</td></tr>
+      <tr><th scope="row">Green</th><td>3</td><td>Count down</td></tr>
+      <tr><th scope="row">Blue</th><td>4</td><td>Count down</td></tr>
+    </tbody>
+  </table>
+  <p>Count up from 4 to 1, or down from 1 to 4, when you reach the end.</p>
+  <h2>2. Follow the rule for the finish</h2>
+  <ul>
+    <li><strong>Translucent.</strong> If the last digit of the serial number is odd, reverse the direction in the table. Visit all four hooks in that direction. Leave the ornament hanging on the fourth hook you visit.</li>
+    <li><strong>Opaque.</strong> Use the direction in the table and visit three distinct hooks. With three or more batteries, skip one hook on your first move only. Count individual batteries, so 2 × AA counts as two. Unhook the ornament after visiting the third hook.</li>
+  </ul>
+  <h2>3. Hang and unhook</h2>
+  <p>Tap a numbered hook to hang the ornament. Tap that same hook again to unhook it before moving to the next. Follow the finish rule for the last hook.</p>
+  <p class="example">Example. A gold opaque ornament with three batteries starts at hook 2 and counts up. Skip hook 3 on the first move. Hang and unhook at <strong>2, 4, then 1</strong>.</p>
+</main>
+</body>
+</html>
