@@ -24,6 +24,15 @@
     background: radial-gradient(ellipse at 50% 18%, #33363a 0, #202327 42%, #15171a 84%);
   }
   [hidden] { display: none !important; }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   main { width: min(100% - 24px, 600px); margin: auto; padding: 18px 0 36px; }
   a { color: var(--warning); }
   button, .button {
@@ -173,7 +182,7 @@
     text-align: left;
     overflow-wrap: anywhere;
   }
-  .module[data-module]::after {
+  button.module[data-module]::after {
     position: absolute;
     top: 11px;
     right: 11px;
@@ -197,7 +206,7 @@
   }
   .module[aria-pressed="true"], .module[data-solved="true"] { --lamp: #89ffbd; border-color: #8dcbaa; color: var(--mint); }
   .module-slot, .reading { font-family: ui-monospace, monospace; }
-  .module strong { align-self: center; }
+  .module-state { grid-row: 3; }
   .controls { margin: 16px 0; }
   .rotate-controls {
     display: grid;
@@ -268,14 +277,9 @@
   .equipment [data-lit="true"]::before { background: var(--mint); box-shadow: 0 0 9px var(--mint); }
   #feedback { margin: 12px 0 0; }
   .ribbon-module {
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
     gap: 3px;
     padding: 7px;
-  }
-  .ribbon-module h3 {
-    margin: 0 15px 0 1px;
-    font-size: clamp(.68rem, 2.7cqw, .92rem);
-    line-height: 1.15;
   }
   .ribbon-rows { display: grid; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 2px; }
   .ribbon-choice {
@@ -308,11 +312,20 @@
   [data-snip="true"] .ribbon-swatch { mask-image: linear-gradient(to right, #000 0 46%, transparent 46% 54%, #000 54%); }
   [data-snip="true"] { opacity: 1; border-color: var(--mint); }
   .ribbon-result { min-height: 1.15em; margin: 0; font-size: .7rem; line-height: 1.15; }
-  .ribbon-footer {
+  .module-footer {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 4px;
+    gap: 5px;
+  }
+  .module-footer::before {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-left: 2px;
+    border-radius: 50%;
+    background: var(--lamp);
+    box-shadow: 0 0 0 2px #141517, 0 0 8px var(--lamp);
+    content: "";
   }
   .module-zoom-button {
     flex: none;
@@ -334,7 +347,6 @@
   .module-zoom::backdrop { background: #101114db; }
   .module-zoom form { display: flex; justify-content: end; margin: 0 0 8px; }
   .module-zoom .ribbon-module { padding: 12px; gap: 9px; }
-  .module-zoom .ribbon-module h3 { font-size: 1.25rem; }
   .module-zoom .ribbon-rows { gap: 5px; }
   .module-zoom .ribbon-choice {
     grid-template-columns: 1.25rem minmax(0, 1fr);
@@ -346,12 +358,7 @@
   .module-zoom .ribbon-swatch { height: 19px; }
   .module-zoom .ribbon-result { font-size: .85rem; }
   .module-zoom .module-zoom-button { display: none; }
-  .press-module { gap: 4px; padding: 7px; }
-  .press-module h3 {
-    margin: 0 15px 0 1px;
-    font-size: clamp(.68rem, 2.7cqw, .92rem);
-    line-height: 1.15;
-  }
+  .press-module { grid-template-rows: minmax(0, 1fr) auto; gap: 4px; padding: 7px; }
   .press-controls { display: grid; justify-items: center; align-content: center; gap: 9px; }
   #pressModuleClock {
     padding: 2px 8px;
@@ -378,7 +385,6 @@
   .holiday-button[data-color="green"] { background: #75d7a2; }
   .holiday-button[data-holding="true"] { transform: translateY(3px); box-shadow: inset 0 3px 5px #0007; }
   .module-zoom .press-module { padding: 14px; gap: 12px; }
-  .module-zoom .press-module h3 { font-size: 1.25rem; }
   .module-zoom .holiday-button { width: 132px; font-size: 1.15rem; }
   @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
 </style>
@@ -406,7 +412,7 @@
             <h2 id="frontTitle">Front</h2>
             <div class="grid" id="frontGrid">
               <div class="module timer-tile" id="timerTile">
-                <small class="module-slot">F1 · Timer</small>
+                <small class="module-slot">F1</small>
                 <span id="clock" role="timer" aria-label="Time remaining">10:00</span>
                 <div>
                   <button type="button" id="startClock">Start timer</button>
@@ -649,6 +655,7 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
     slot.className = 'module-slot';
     slot.textContent = face + (index + firstSlot);
     const title = document.createElement('strong');
+    title.className = 'visually-hidden';
     title.textContent = name;
     const status = document.createElement('small');
     status.className = 'module-state';
@@ -695,7 +702,7 @@ function createModuleFooter(tile, result) {
   zoom.setAttribute('aria-haspopup', 'dialog');
   zoom.addEventListener('click', () => zoomModule(tile, zoom));
   const footer = document.createElement('div');
-  footer.className = 'ribbon-footer';
+  footer.className = 'module-footer';
   footer.append(result, zoom);
   return footer;
 }
@@ -709,6 +716,7 @@ function createRibbonModule() {
   tile.setAttribute('aria-labelledby', 'ribbonTitle');
   const title = document.createElement('h3');
   title.id = 'ribbonTitle';
+  title.className = 'visually-hidden';
   title.textContent = ribbonModule;
   const rows = document.createElement('div');
   rows.className = 'ribbon-rows';
@@ -787,6 +795,7 @@ function createPressModule() {
 
   const title = document.createElement('h3');
   title.id = 'pressModuleTitle';
+  title.className = 'visually-hidden';
   title.textContent = pressModule;
   const controls = document.createElement('div');
   controls.className = 'press-controls';
