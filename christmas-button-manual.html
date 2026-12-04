@@ -17,42 +17,22 @@
   .series { color: #4e5647; font-weight: 650; }
   header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0 14px; }
   header > p { grid-column: 1 / -1; }
-  .module-sample {
-    width: 76px;
-    min-height: 73px;
-    box-sizing: border-box;
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    gap: 3px;
-    padding: 6px;
-    border: 2px solid #222;
-    border-radius: 5px;
-    background: #fff;
-    box-shadow: inset 0 0 0 2px #b7b7b7;
-    color: #171717;
-  }
-  @media print { .module-sample, .module-sample * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
-  .sample-clock { border: 1px solid #333; padding: 0 4px; font: 700 9px ui-monospace, monospace; }
-  .sample-button {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    border: 2px solid #222;
-    border-radius: 50%;
-    background: #dedede;
-    font: 800 9px system-ui, sans-serif;
-  }
+  .module-sample { display: block; width: 100px; height: 108px; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <div class="module-sample" role="img" aria-label="Sample module with a countdown above a round button labeled WRAP">
-      <span class="sample-clock">08:36</span>
-      <span class="sample-button">WRAP</span>
-    </div>
+    <svg class="module-sample" width="100" height="108" viewBox="0 0 100 108" role="img" aria-labelledby="button-sample-title">
+      <title id="button-sample-title">Black-and-white sample of the Christmas Button module</title>
+      <rect x="1.5" y="1.5" width="97" height="105" rx="7" fill="#fff" stroke="#111" stroke-width="3"/>
+      <rect x="7" y="7" width="86" height="94" rx="4" fill="none" stroke="#777"/>
+      <rect x="23" y="13" width="54" height="20" rx="3" fill="#111"/>
+      <text x="50" y="27" text-anchor="middle" fill="#fff" font-family="monospace" font-size="12" font-weight="700">08:36</text>
+      <circle cx="50" cy="68" r="27" fill="#fff" stroke="#111" stroke-width="3"/>
+      <circle cx="50" cy="68" r="22" fill="#e3e3e3" stroke="#111"/>
+      <text x="50" y="72" text-anchor="middle" fill="#111" font-family="sans-serif" font-size="11" font-weight="800">WRAP</text>
+    </svg>
     <div>
       <div class="series">The Christmas Countdown · Expert manual</div>
       <h1>Christmas Button</h1>
