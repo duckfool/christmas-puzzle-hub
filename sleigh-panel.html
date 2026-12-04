@@ -509,7 +509,7 @@
 
 const ribbonModule = 'Christmas Ribbons';
 const pressModule = 'Christmas Button';
-const shoppingModule = 'Christmas Shopping';
+const shoppingModule = 'Black Friday Shopping';
 const modules = [
   ribbonModule, pressModule, 'Sleigh Signals', 'Snow Dial',
   'Bell Sequence', 'Frost Grid', shoppingModule
@@ -630,7 +630,8 @@ function readAttempt() {
         (saved.deadline === null || Number.isFinite(saved.deadline))) {
       const wall = horizontalSides.includes(saved.side) ? saved.side :
         horizontalSides.includes(saved.wall) ? saved.wall : 'front';
-      return { ...saved, wall, solved: saved.solved.filter(name => modules.includes(name)) };
+      const solved = saved.solved.map(name => name === 'Christmas Shopping' ? shoppingModule : name);
+      return { ...saved, wall, solved: [...new Set(solved.filter(name => modules.includes(name)))] };
     }
   } catch {
     // A missing or invalid saved attempt can be replaced safely.
