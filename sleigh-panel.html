@@ -24,6 +24,13 @@
     background: radial-gradient(ellipse at 50% 18%, #33363a 0, #202327 42%, #15171a 84%);
   }
   [hidden] { display: none !important; }
+
+  /* Module tiles move out of the panel when opened in Zoom. */
+  #panel, #panel *, .module-zoom, .module-zoom * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
   .visually-hidden {
     position: absolute;
     width: 1px;
@@ -377,8 +384,6 @@
     font-weight: 900;
     box-shadow: inset 0 3px 0 #ffffff65, inset 0 -5px 0 #0004, 0 4px 0 #101114;
     touch-action: none;
-    user-select: none;
-    -webkit-touch-callout: none;
   }
   .holiday-button[data-color="red"] { background: #f36763; }
   .holiday-button[data-color="gold"] { background: #ffd367; }
@@ -1252,7 +1257,6 @@ function createPressModule() {
     event.preventDefault();
     release(event.key);
   });
-  press.addEventListener('contextmenu', event => event.preventDefault());
   press.addEventListener('blur', () => cancel(holding?.input));
   syncSolved();
   return tile;
@@ -1519,7 +1523,7 @@ function createSignalsModule(){
  const toggle=document.createElement('button');toggle.textContent='Receive: ON';toggle.type='button';
  const lamps=document.createElement('div');lamps.className='signal-lamps';
  const display=document.createElement('p');display.className='signal-message';display.textContent='—';
- const tx=document.createElement('button');tx.type='button';tx.textContent='Transmit';tx.style.cssText='justify-self:end;touch-action:none;user-select:none;-webkit-touch-callout:none';
+ const tx=document.createElement('button');tx.type='button';tx.textContent='Transmit';tx.style.cssText='justify-self:end;touch-action:none';
  const result=document.createElement('p');result.className='ribbon-result';result.setAttribute('role','status');
  result.textContent = 'Tap for dot. Hold for dash.';
  display.setAttribute('aria-live', 'polite');
@@ -1583,7 +1587,6 @@ function createSignalsModule(){
  tx.addEventListener('pointerup', event => finish(event.pointerId));
  tx.addEventListener('pointercancel', event => finish(event.pointerId, true));
  tx.addEventListener('lostpointercapture', event => finish(event.pointerId, true));
- tx.addEventListener('contextmenu', event => event.preventDefault());
  tx.addEventListener('keydown', event => {
    if (event.key !== ' ' && event.key !== 'Enter') return;
    event.preventDefault();
@@ -1758,6 +1761,9 @@ async function init() {
   yawSteps = horizontalSides.indexOf(attempt.wall);
   renderAttempt();
   saveAttempt();
+  for (const id of ['panel', 'moduleZoom']) {
+    byId(id).addEventListener('contextmenu', event => event.preventDefault());
+  }
   byId('panel').hidden = false;
   byId('rotateLeft').addEventListener('click', () => rotateHorizontal(-1));
   byId('rotateRight').addEventListener('click', () => rotateHorizontal(1));
