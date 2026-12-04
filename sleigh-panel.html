@@ -653,7 +653,7 @@ const ribbonModule = 'Christmas Ribbons';
 const pressModule = 'Christmas Button';
 const shoppingModule = 'Black Friday Shopping';
 const ornamentModule = 'Christmas Ornament';
-const signalsModule = 'Sleigh Signals';
+const signalsModule = 'North Pole Transmission';
 const modules = [
   ribbonModule, pressModule, signalsModule, ornamentModule,
   'Bell Sequence', 'Frost Grid', shoppingModule
@@ -1494,128 +1494,56 @@ function createOrnamentModule() {
   return tile;
 }
 
-function getSignalReply(letters, { batteryCount, litCount }) {
-  const alphabet = Object.keys(morseAlphabet);
-  const selected = batteryCount % 3;
-  const other = letters.filter((_, index) => index !== selected);
-  const distance = Math.abs(alphabet.indexOf(other[0]) - alphabet.indexOf(other[1]));
-  const direction = litCount > 0 ? -1 : 1;
-  const reply = (alphabet.indexOf(letters[selected]) + direction * distance + 26) % 26;
-  return alphabet[reply];
+function getSignalReply(letters, mounts) {
+ const wrap = n => ((n-1)%26+26)%26+1;
+ const value = s => wrap(/^[0-9]$/.test(s)?Number(s):s.charCodeAt(0)-64);
+ const parts=mounts.filter(Boolean), serial=parts.find(p=>p.kind==='serial').value;
+ let a=value(serial[3]), b=value(serial[4]);
+ const received=letters.map(value);
+ for(const p of parts.filter(p=>p.kind==='indicator')){
+  if(letters.some(l=>p.label.includes(l))){if(p.lit)a=wrap(a+1);else b=wrap(b+1);}
+ }
+ if(Number.isInteger(Math.sqrt(a+b)))a=wrap(a+4);else b=wrap(b-4);
+ a=wrap(a+Math.max(...received));
+ for(const n of received)if([2,3,5,7,11,13,17,19,23].includes(n))a=wrap(a-n);
+ for(const n of received)if([1,4,9,16,25].includes(n))b=wrap(b-n);
+ const count=getCaseClues(mounts).batteryCount;
+ if(count)for(const n of received)if(n%count===0){a=wrap(a-n);b=wrap(b-n);}
+ return String.fromCharCode(64+wrap(a===b?a:a>b?a-b:a+b));
 }
-
-function createSignalsModule() {
-  const reply = morseAlphabet[getSignalReply(layout.signals, getCaseClues(layout.mounts))];
-  const storedMessage = attempt.signalMessage;
-  let message = typeof storedMessage === 'string' && /^[.-]{0,4}$/.test(storedMessage) ? storedMessage : '';
-  let playback = 0;
-
-  const tile = document.createElement('section');
-  tile.className = 'module signals-module';
-  tile.dataset.module = signalsModule;
-  tile.setAttribute('aria-labelledby', 'signalsTitle');
-  const title = document.createElement('h3');
-  title.className = 'visually-hidden';
-  title.id = 'signalsTitle';
-  title.textContent = signalsModule;
-  const lamps = document.createElement('div');
-  lamps.className = 'signal-lamps';
-  lamps.setAttribute('role', 'group');
-  lamps.setAttribute('aria-label', 'Incoming Morse lamps');
-  const narration = document.createElement('span');
-  narration.className = 'visually-hidden';
-  narration.setAttribute('role', 'status');
-  const display = document.createElement('p');
-  display.className = 'signal-message';
-  display.setAttribute('aria-label', 'Outgoing Morse message');
-  const keys = document.createElement('div');
-  keys.className = 'signal-keys';
-  const result = document.createElement('p');
-  result.className = 'ribbon-result';
-  result.setAttribute('role', 'status');
-  result.textContent = 'Tap a lamp to replay.';
-  tile.append(title, lamps, narration, display, keys, createModuleFooter(tile, result));
-
-  const sides = ['Left', 'Middle', 'Right'];
-  const sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
-
-  layout.signals.forEach((letter, index) => {
-    const lamp = document.createElement('button');
-    lamp.type = 'button';
-    lamp.className = 'signal-lamp';
-    lamp.setAttribute('aria-label', 'Replay ' + sides[index].toLowerCase() + ' lamp');
-    lamp.textContent = String(index + 1);
-    lamp.addEventListener('click', async () => {
-      const current = ++playback;
-      for (const previous of lamps.children) delete previous.dataset.flash;
-      const pattern = morseAlphabet[letter];
-      narration.textContent = sides[index] + ' lamp: ' +
-        Array.from(pattern, symbol => symbol === '.' ? 'dot' : 'dash').join(', ');
-      await sleep(280);
-      for (const symbol of pattern) {
-        if (current !== playback || !tile.isConnected) return;
-        lamp.dataset.flash = 'true';
-        await sleep(symbol === '.' ? 250 : 750);
-        if (current !== playback || !tile.isConnected) return;
-        delete lamp.dataset.flash;
-        await sleep(330);
-      }
-    });
-    lamps.append(lamp);
-  });
-
-  function key(label, description, handler) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = label;
-    button.setAttribute('aria-label', description);
-    button.addEventListener('click', handler);
-    keys.append(button);
-  }
-
-  function refresh() {
-    const solved = attempt.solved.includes(signalsModule);
-    tile.dataset.solved = String(solved);
-    display.textContent = message ? message.replaceAll('.', '·').replaceAll('-', '−') : '—';
-    display.setAttribute('aria-label', message ? 'Outgoing message: ' +
-      Array.from(message, symbol => symbol === '.' ? 'dot' : 'dash').join(', ') : 'Outgoing message empty');
-    for (const button of keys.children) button.disabled = solved;
-    if (solved) result.textContent = '✓ Sent';
-  }
-
-  function updateMessage(next) {
-    message = next;
-    attempt.signalMessage = next;
-    result.textContent = '';
-    refresh();
-    saveAttempt();
-  }
-
-  for (const [symbol, face, label] of [['.', '·', 'Add dot'], ['-', '−', 'Add dash']]) {
-    key(face, label, () => {
-      if (message.length >= 4) {
-        result.textContent = 'Four signals max.';
-        return;
-      }
-      updateMessage(message + symbol);
-    });
-  }
-  key('⌫', 'Delete last signal', () => updateMessage(message.slice(0, -1)));
-  key('Send', 'Transmit Morse reply', () => {
-    if (message !== reply) {
-      result.textContent = message ? 'Wrong reply. Try again.' : 'Enter a reply first.';
-      return;
-    }
-    attempt.signalsCompleted = true;
-    attempt.solved.push(signalsModule);
-    refresh();
-    renderCount();
-    saveAttempt();
-    byId(byId('moduleZoom').open ? 'closeModuleZoom' : 'rotateRight').focus();
-  });
-
-  refresh();
-  return tile;
+function createSignalsModule(){
+ const answer=morseAlphabet[getSignalReply(layout.signals,layout.mounts)];
+ const tile=document.createElement('section');
+ tile.className='module signals-module';tile.dataset.module=signalsModule;
+ tile.setAttribute('aria-label',signalsModule);
+ const toggle=document.createElement('button');toggle.textContent='Receive: ON';toggle.type='button';
+ const lamps=document.createElement('div');lamps.className='signal-lamps';
+ const display=document.createElement('p');display.className='signal-message';display.textContent='—';
+ const tx=document.createElement('button');tx.type='button';tx.textContent='Transmit';tx.style.cssText='justify-self:end;touch-action:none;user-select:none;-webkit-touch-callout:none';
+ const result=document.createElement('p');result.className='ribbon-result';result.setAttribute('role','status');
+ tile.append(toggle,lamps,display,tx,createModuleFooter(tile,result));
+ tile.style.gridTemplateRows='auto 1fr auto auto auto';
+ let enabled=true, holds=[], gaps=[], down=null,last=0,timer;
+ const patterns=layout.signals.map(l=>{let p=[];for(const s of morseAlphabet[l]){p.push(...Array(s==='.'?1:3).fill(true),false);}return p.concat(Array(7).fill(false));});
+ const lights=patterns.map(()=>{const l=document.createElement('span');l.className='signal-lamp';lamps.append(l);return l;});
+ let tick=0;
+ const loop=setInterval(()=>{if(!tile.isConnected){clearInterval(loop);clearTimeout(timer);return;}lights.forEach((l,i)=>l.dataset.flash=String(enabled&&patterns[i][tick%patterns[i].length]));tick++;},250);
+ toggle.onclick=()=>{enabled=!enabled;toggle.textContent='Receive: '+(enabled?'ON':'OFF');if(!enabled)lights.forEach(l=>l.dataset.flash='false');};
+ function refresh(){const solved=attempt.solved.includes(signalsModule);tile.dataset.solved=String(solved);tx.disabled=solved;if(solved)result.textContent='✓ Sent';}
+ function submit(){if(!holds.length||down!==null||!tile.isConnected)return;
+ const avg=gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:0;
+ const code=holds.length===1?'.':holds.map(h=>h>2*avg?'-':'.').join('');
+ display.textContent=code;holds=[];gaps=[];last=0;
+ if(code===answer||(code==='.'&&answer==='-')){if(!attempt.solved.includes(signalsModule))attempt.solved.push(signalsModule);attempt.signalsCompleted=true;refresh();renderCount();saveAttempt();}
+ else result.textContent='Wrong reply. Try again.';
+ }
+ function begin(){if(tx.disabled||down!==null)return;clearTimeout(timer);down=performance.now();if(last)gaps.push(down-last);result.textContent='';tx.dataset.holding='true';}
+ function finish(){if(down===null)return;last=performance.now();holds.push(last-down);down=null;delete tx.dataset.holding;display.textContent=String(holds.length)+' pulse(s)';timer=setTimeout(submit,2000);}
+ tx.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();tx.setPointerCapture(e.pointerId);begin();};
+ tx.onpointerup=finish;tx.onpointercancel=()=>{down=null;holds=[];gaps=[];last=0;clearTimeout(timer);display.textContent='—';};
+ tx.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)begin();}};
+ tx.onkeyup=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();finish();}};
+ refresh();return tile;
 }
 
 function renderEquipment(mounts) {
