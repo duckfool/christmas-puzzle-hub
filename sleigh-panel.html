@@ -133,6 +133,11 @@
     text-shadow: 0 0 12px #ff463b91;
     font-variant-numeric: tabular-nums;
   }
+  .case-viewer {
+    position: relative;
+    margin-inline: -9px;
+    padding: 12px 15px 19px;
+  }
   .stage { container-type: inline-size; overflow: clip; overflow-clip-margin: 10px; }
   .scene {
     --case-width: 100cqw;
@@ -335,13 +340,34 @@
   .module-state { grid-row: 3; }
   .controls { margin: 16px 0; }
   .rotate-controls {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+  }
+  .rotate-controls button {
+    position: absolute;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    width: min(100%, 390px);
-    margin: 0 auto 16px;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    place-items: center;
+    padding: 0;
+    border-color: #85817a;
+    border-radius: 50%;
+    background: #292c30;
+    color: #faf4e7;
+    box-shadow: 0 2px 6px #141518c0;
+    font: 750 1.3rem/1 system-ui, sans-serif;
+    pointer-events: auto;
   }
   .rotate-controls button[aria-pressed="true"] { border-color: var(--warning); color: var(--warning); }
+  #rotateLeft, #rotateRight { top: calc(50% + 7px); transform: translateY(-50%); }
+  #rotateLeft { left: 0; }
+  #rotateRight { right: 0; }
+  #viewTop, #viewBottom { left: 50%; transform: translateX(-50%); }
+  #viewTop { top: 0; }
+  #viewBottom { bottom: 0; }
   #viewStatus { margin: 0 0 8px; color: var(--ink-muted); text-align: center; }
   .equipment {
     display: grid;
@@ -719,59 +745,61 @@
     <div id="gameArea" hidden>
       <p id="solved" role="status">0 / 6 solved</p>
       <p id="treeNotice" class="tree-notice" role="status"></p>
-      <div class="stage">
-        <div class="scene">
-          <div class="case" id="case" data-side="front" data-sealed>
-            <section class="face" data-face="front" aria-labelledby="frontTitle">
-              <h2 id="frontTitle">Front</h2>
-              <div class="grid" id="frontGrid">
-                <div class="module timer-tile" id="timerTile">
-                  <div class="timer-header">
-                    <small class="module-slot">F1</small>
-                    <div class="strike-marks" id="strikeMarks" role="status">
-                      <span class="visually-hidden" id="strikeLabel">0 of 3 strikes</span>
-                      <span data-strike-mark aria-hidden="true">×</span>
-                      <span data-strike-mark aria-hidden="true">×</span>
-                      <span data-strike-mark aria-hidden="true">×</span>
+      <div class="case-viewer">
+        <div class="stage">
+          <div class="scene">
+            <div class="case" id="case" data-side="front" data-sealed>
+              <section class="face" data-face="front" aria-labelledby="frontTitle">
+                <h2 id="frontTitle">Front</h2>
+                <div class="grid" id="frontGrid">
+                  <div class="module timer-tile" id="timerTile">
+                    <div class="timer-header">
+                      <small class="module-slot">F1</small>
+                      <div class="strike-marks" id="strikeMarks" role="status">
+                        <span class="visually-hidden" id="strikeLabel">0 of 3 strikes</span>
+                        <span data-strike-mark aria-hidden="true">×</span>
+                        <span data-strike-mark aria-hidden="true">×</span>
+                        <span data-strike-mark aria-hidden="true">×</span>
+                      </div>
                     </div>
+                    <span id="clock" role="timer" aria-label="Time remaining">10:00</span>
+                    <button type="button" id="startClock">Start timer</button>
                   </div>
-                  <span id="clock" role="timer" aria-label="Time remaining">10:00</span>
-                  <button type="button" id="startClock">Start timer</button>
                 </div>
-              </div>
-            </section>
-            <section class="face" data-face="back" aria-labelledby="backTitle">
-              <h2 id="backTitle">Back</h2>
-              <div class="grid" id="backGrid"></div>
-            </section>
-            <section class="face" data-face="right" aria-labelledby="rightTitle">
-              <h2 id="rightTitle">Right</h2>
-              <ul class="equipment" id="rightEquipment"></ul>
-            </section>
-            <section class="face" data-face="left" aria-labelledby="leftTitle">
-              <h2 id="leftTitle">Left</h2>
-              <ul class="equipment" id="leftEquipment"></ul>
-            </section>
-            <section class="face" data-face="top" aria-labelledby="topTitle">
-              <h2 id="topTitle">Top</h2>
-              <ul class="equipment" id="topEquipment"></ul>
-            </section>
-            <section class="face" data-face="bottom" aria-labelledby="bottomTitle">
-              <h2 id="bottomTitle">Bottom</h2>
-              <ul class="equipment" id="bottomEquipment"></ul>
-            </section>
+              </section>
+              <section class="face" data-face="back" aria-labelledby="backTitle">
+                <h2 id="backTitle">Back</h2>
+                <div class="grid" id="backGrid"></div>
+              </section>
+              <section class="face" data-face="right" aria-labelledby="rightTitle">
+                <h2 id="rightTitle">Right</h2>
+                <ul class="equipment" id="rightEquipment"></ul>
+              </section>
+              <section class="face" data-face="left" aria-labelledby="leftTitle">
+                <h2 id="leftTitle">Left</h2>
+                <ul class="equipment" id="leftEquipment"></ul>
+              </section>
+              <section class="face" data-face="top" aria-labelledby="topTitle">
+                <h2 id="topTitle">Top</h2>
+                <ul class="equipment" id="topEquipment"></ul>
+              </section>
+              <section class="face" data-face="bottom" aria-labelledby="bottomTitle">
+                <h2 id="bottomTitle">Bottom</h2>
+                <ul class="equipment" id="bottomEquipment"></ul>
+              </section>
+            </div>
           </div>
+        </div>
+        <div class="rotate-controls" role="group" aria-label="Rotate the case">
+          <button type="button" id="rotateLeft" aria-label="Rotate left">←</button>
+          <button type="button" id="rotateRight" aria-label="Rotate right">→</button>
+          <button type="button" id="viewTop" aria-label="View top" aria-pressed="false">↑</button>
+          <button type="button" id="viewBottom" aria-label="View bottom" aria-pressed="false">↓</button>
         </div>
       </div>
       <p id="viewStatus" role="status">Viewing front</p>
-      <div class="rotate-controls" role="group" aria-label="Rotate the case">
-        <button type="button" id="rotateLeft">↶ Rotate left</button>
-        <button type="button" id="rotateRight">Rotate right ↷</button>
-        <button type="button" id="viewTop" aria-pressed="false">↑ Top</button>
-        <button type="button" id="viewBottom" aria-pressed="false">↓ Bottom</button>
-      </div>
       <div class="controls">
-        <button type="button" id="newAttempt">New random attempt</button>
+        <button type="button" id="newAttempt">Reset</button>
       </div>
     </div>
     <p class="muted" id="feedback" role="status"></p>
@@ -2318,7 +2346,6 @@ async function init() {
     if (fixed) {
       byId('switchLayout').href = '?preview=play';
       byId('switchLayout').textContent = 'Load Random Layout';
-      byId('newAttempt').textContent = 'Reset fixed attempt';
     }
   }
 
