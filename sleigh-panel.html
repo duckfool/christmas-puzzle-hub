@@ -559,8 +559,7 @@ function buildLayout(seed) {
   const color = buttonColors[integer(buttonColors.length)];
   const words = Object.keys(buttonRules[color]);
   const word = words[integer(words.length)];
-  const batteryCount = holders.reduce((sum, holder) => sum + Number(holder[0]), 0);
-  return { slots, mounts, ribbons, pressButton: { color, word, batteryCount } };
+  return { slots, mounts, ribbons, pressButton: { color, word } };
 }
 
 function freshAttempt(seed) {
@@ -673,10 +672,44 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
   });
 }
 
-function matchingRibbons(ribbons, mounts) {
-  const serial = mounts.find(part => part?.kind === 'serial').value;
-  const pattern = Number(serial.at(-1)) % 2 === 0 ? 'stripes' : 'dots';
-  return ribbons.filter(ribbon => ribbon.pattern === pattern);
+function getCaseClues(mounts) {
+  const parts = mounts.filter(Boolean);
+  const serial = parts.find(part => part.kind === 'serial').value;
+  return {
+    lastSerialDigit: Number(serial.at(-1)),
+    litCount: parts.filter(part => part.kind === 'indicator' && part.lit).length,
+    portPlates: parts.filter(part => part.kind === 'ports').map(part => part.ports),
+    batteryCount: parts.filter(part => part.kind === 'battery')
+      .reduce((sum, holder) => sum + Number(holder.value[0]), 0)
+  };
+}
+
+function getRibbonAnswer(ribbons, { lastSerialDigit, litCount, portPlates, batteryCount }) {
+  if (portPlates.some(ports => ports.includes('USB-A') && ports.includes('USB-C'))) {
+    const green = ribbons.findIndex(ribbon => ribbon.name === 'Green');
+    const ordered = ribbons.slice(green + 1).concat(ribbons.slice(0, green));
+    return ordered.find(ribbon => ribbon.pattern !== ribbons[green].pattern).name;
+  }
+
+  if (lastSerialDigit % 2 !== 0) {
+    const dotted = ribbons.filter(ribbon => ribbon.pattern === 'dots');
+    return (litCount > 0 ? dotted.at(-1) : dotted[0]).name;
+  }
+
+  if (batteryCount >= 3) {
+    const gold = ribbons.findIndex(ribbon => ribbon.name === 'Gold');
+    // Search outward from gold, looking below it first at each distance.
+    for (let distance = 1; distance < ribbons.length; distance++) {
+      const below = ribbons[gold + distance];
+      const above = ribbons[gold - distance];
+      if (below?.pattern === 'stripes') return below.name;
+      if (above?.pattern === 'stripes') return above.name;
+    }
+  }
+
+  const blue = ribbons.find(ribbon => ribbon.name === 'Blue');
+  return blue.pattern === 'stripes' ? blue.name :
+    ribbons.find(ribbon => ribbon.pattern === 'stripes').name;
 }
 
 function zoomModule(tile, trigger) {
@@ -708,8 +741,8 @@ function createModuleFooter(tile, result) {
 }
 
 function createRibbonModule() {
-  const matching = matchingRibbons(layout.ribbons, layout.mounts);
-  const answer = matching[0].name;
+  const clues = getCaseClues(layout.mounts);
+  const answer = getRibbonAnswer(layout.ribbons, clues);
   const tile = document.createElement('section');
   tile.className = 'module ribbon-module';
   tile.dataset.module = ribbonModule;
@@ -732,8 +765,9 @@ function createRibbonModule() {
     let snipped = attempt.ribbonSnip;
     if (solved && !snipped) {
       // Older saves used the lit indicators as an offset.
-      const lit = layout.mounts.filter(part => part?.kind === 'indicator' && part.lit).length;
-      snipped = matching[lit % matching.length].name;
+      const pattern = clues.lastSerialDigit % 2 === 0 ? 'stripes' : 'dots';
+      const matching = layout.ribbons.filter(ribbon => ribbon.pattern === pattern);
+      snipped = matching[clues.litCount % matching.length].name;
     }
     for (const button of rows.children) {
       button.disabled = solved;
@@ -777,17 +811,19 @@ function createRibbonModule() {
   return tile;
 }
 
-function getPressRule({ color, word, batteryCount }) {
-  const [baseDigit, baseHold] = buttonRules[color][word];
-  return {
-    digit: batteryCount >= 5 ? (baseDigit + 9) % 10 : baseDigit,
-    hold: baseHold + (batteryCount >= 3 ? 1 : 0)
-  };
+function getPressRule({ color, word }, { batteryCount, litCount, lastSerialDigit, portPlates }) {
+  let [digit, hold] = buttonRules[color][word];
+  if (batteryCount >= 3) hold++;
+  if (batteryCount >= 5) digit = (digit + 9) % 10;
+  if (word === 'RING' && litCount === 1) digit = lastSerialDigit;
+  if (color === 'Green' && portPlates.some(ports => ports.includes('HDMI'))) hold++;
+  if (color === 'Gold' && portPlates.length === 0) hold = hold === 0 ? 2 : 0;
+  return { digit, hold };
 }
 
 function createPressModule() {
   const { color, word } = layout.pressButton;
-  const { digit, hold } = getPressRule(layout.pressButton);
+  const { digit, hold } = getPressRule(layout.pressButton, getCaseClues(layout.mounts));
   const tile = document.createElement('section');
   tile.className = 'module press-module';
   tile.dataset.module = pressModule;
