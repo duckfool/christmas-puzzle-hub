@@ -69,6 +69,8 @@
   small, .muted { color: var(--ink-muted); }
   h1 { font-size: clamp(1.6rem, 6vw, 2.65rem); margin: 18px 0 6px; }
   p { margin: 0 0 14px; }
+  .game-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .module-zoom form { gap: 8px; flex-wrap: wrap; }
   #solved { margin: 0; color: var(--ink-muted); }
   .tree-notice { min-height: 1.5em; margin: 2px 0 8px; color: var(--warning); }
   #zoomTreeNotice:empty { display: none; }
@@ -666,7 +668,7 @@
     <small>Perplex-Mas</small>
   </nav>
   <h1>The Christmas Countdown</h1>
-  <p class="muted" id="intro">Rotate the case to inspect its equipment. Use the expert manual for each playable module.</p>
+  <p class="muted" id="intro">Use the expert manual to solve each module.</p>
   <p id="loadError" role="status" hidden></p>
 
   <div id="panel" hidden>
@@ -674,70 +676,75 @@
       <a class="button" href="admin.html">Return to Admin</a>
       <a class="button" id="switchLayout" href="?preview=play&amp;layout=fixed">Load Fixed Layout</a>
     </div>
-    <p id="solved" role="status">0 / 6 solved</p>
-    <p id="treeNotice" class="tree-notice" role="status"></p>
-    <div class="stage">
-      <div class="scene">
-        <div class="case" id="case" data-side="front">
-          <section class="face" data-face="front" aria-labelledby="frontTitle">
-            <h2 id="frontTitle">Front</h2>
-            <div class="grid" id="frontGrid">
-              <div class="module timer-tile" id="timerTile">
-                <div class="timer-header">
-                  <small class="module-slot">F1</small>
-                  <div class="strike-marks" id="strikeMarks" role="status">
-                    <span class="visually-hidden" id="strikeLabel">0 of 3 strikes</span>
-                    <span data-strike-mark aria-hidden="true">×</span>
-                    <span data-strike-mark aria-hidden="true">×</span>
-                    <span data-strike-mark aria-hidden="true">×</span>
+    <div class="game-toolbar">
+      <button type="button" id="startClock">Start timer</button>
+      <button type="button" id="soundToggle" role="switch" aria-label="Game sound" aria-checked="true">Sound on</button>
+    </div>
+    <div id="gameArea" hidden>
+      <p id="solved" role="status">0 / 6 solved</p>
+      <p id="treeNotice" class="tree-notice" role="status"></p>
+      <div class="stage">
+        <div class="scene">
+          <div class="case" id="case" data-side="front">
+            <section class="face" data-face="front" aria-labelledby="frontTitle">
+              <h2 id="frontTitle">Front</h2>
+              <div class="grid" id="frontGrid">
+                <div class="module timer-tile" id="timerTile">
+                  <div class="timer-header">
+                    <small class="module-slot">F1</small>
+                    <div class="strike-marks" id="strikeMarks" role="status">
+                      <span class="visually-hidden" id="strikeLabel">0 of 3 strikes</span>
+                      <span data-strike-mark aria-hidden="true">×</span>
+                      <span data-strike-mark aria-hidden="true">×</span>
+                      <span data-strike-mark aria-hidden="true">×</span>
+                    </div>
                   </div>
-                </div>
-                <span id="clock" role="timer" aria-label="Time remaining">10:00</span>
-                <div>
-                  <button type="button" id="startClock">Start timer</button>
-                  <button type="button" id="enableBeeps" hidden>Enable beeps</button>
+                  <span id="clock" role="timer" aria-label="Time remaining">10:00</span>
                 </div>
               </div>
-            </div>
-          </section>
-          <section class="face" data-face="back" aria-labelledby="backTitle">
-            <h2 id="backTitle">Back</h2>
-            <div class="grid" id="backGrid"></div>
-          </section>
-          <section class="face" data-face="right" aria-labelledby="rightTitle">
-            <h2 id="rightTitle">Right</h2>
-            <ul class="equipment" id="rightEquipment"></ul>
-          </section>
-          <section class="face" data-face="left" aria-labelledby="leftTitle">
-            <h2 id="leftTitle">Left</h2>
-            <ul class="equipment" id="leftEquipment"></ul>
-          </section>
-          <section class="face" data-face="top" aria-labelledby="topTitle">
-            <h2 id="topTitle">Top</h2>
-            <ul class="equipment" id="topEquipment"></ul>
-          </section>
-          <section class="face" data-face="bottom" aria-labelledby="bottomTitle">
-            <h2 id="bottomTitle">Bottom</h2>
-            <ul class="equipment" id="bottomEquipment"></ul>
-          </section>
+            </section>
+            <section class="face" data-face="back" aria-labelledby="backTitle">
+              <h2 id="backTitle">Back</h2>
+              <div class="grid" id="backGrid"></div>
+            </section>
+            <section class="face" data-face="right" aria-labelledby="rightTitle">
+              <h2 id="rightTitle">Right</h2>
+              <ul class="equipment" id="rightEquipment"></ul>
+            </section>
+            <section class="face" data-face="left" aria-labelledby="leftTitle">
+              <h2 id="leftTitle">Left</h2>
+              <ul class="equipment" id="leftEquipment"></ul>
+            </section>
+            <section class="face" data-face="top" aria-labelledby="topTitle">
+              <h2 id="topTitle">Top</h2>
+              <ul class="equipment" id="topEquipment"></ul>
+            </section>
+            <section class="face" data-face="bottom" aria-labelledby="bottomTitle">
+              <h2 id="bottomTitle">Bottom</h2>
+              <ul class="equipment" id="bottomEquipment"></ul>
+            </section>
+          </div>
         </div>
       </div>
-    </div>
-    <p id="viewStatus" role="status">Viewing front</p>
-    <div class="rotate-controls" role="group" aria-label="Rotate the case">
-      <button type="button" id="rotateLeft">↶ Rotate left</button>
-      <button type="button" id="rotateRight">Rotate right ↷</button>
-      <button type="button" id="viewTop" aria-pressed="false">↑ Top</button>
-      <button type="button" id="viewBottom" aria-pressed="false">↓ Bottom</button>
-    </div>
-    <div class="controls">
-      <button type="button" id="newAttempt">New random attempt</button>
+      <p id="viewStatus" role="status">Viewing front</p>
+      <div class="rotate-controls" role="group" aria-label="Rotate the case">
+        <button type="button" id="rotateLeft">↶ Rotate left</button>
+        <button type="button" id="rotateRight">Rotate right ↷</button>
+        <button type="button" id="viewTop" aria-pressed="false">↑ Top</button>
+        <button type="button" id="viewBottom" aria-pressed="false">↓ Bottom</button>
+      </div>
+      <div class="controls">
+        <button type="button" id="newAttempt">New random attempt</button>
+      </div>
     </div>
     <p class="muted" id="feedback" role="status"></p>
   </div>
 </main>
 <dialog id="moduleZoom" class="module-zoom">
-  <form method="dialog"><button type="submit" id="closeModuleZoom" autofocus>Back to case</button></form>
+  <form method="dialog">
+    <button type="button" id="zoomSoundToggle" role="switch" aria-label="Game sound" aria-checked="true">Sound on</button>
+    <button type="submit" id="closeModuleZoom" autofocus>Back to case</button>
+  </form>
   <p id="zoomTreeNotice" class="tree-notice" role="status"></p>
   <div id="moduleZoomBody"></div>
 </dialog>
@@ -747,6 +754,7 @@
   <p id="strikeOutMessage">Three strikes ended this attempt.</p>
   <button type="button" id="resetAfterExplosion" autofocus>Reset puzzle</button>
 </dialog>
+<audio id="gameAudio" preload="none" hidden></audio>
 <script>
 'use strict';
 
@@ -809,7 +817,13 @@ const indicatorNames = ['AUX', 'NAV', 'PWR', 'SIG', 'CAB', 'ICE'];
 const fixedSeed = 12906242;
 const duration = 10 * 60 * 1000;
 const beepInterval = 5000;
-const ClockAudio = window.AudioContext || window.webkitAudioContext;
+const soundStorageKey = 'perplex-mas-sleigh-sound';
+const cueNotes = {
+  tick: [{ frequency: 935, start: 0, duration: 0.095, volume: 0.075, square: true }],
+  warning: [580, 810, 1080].map((frequency, index) => ({
+    frequency, start: index * 0.12, duration: 0.16, volume: 0.15
+  }))
+};
 const params = new URLSearchParams(location.search);
 const preview = params.has('preview');
 const fixed = preview && params.get('layout') === 'fixed';
@@ -820,7 +834,11 @@ const tiltSides = ['top', 'bottom'];
 const equipmentFaces = ['right', 'left', ...tiltSides];
 const mountsPerFace = 3;
 let yawSteps = 0;
-let beepAudio;
+let soundEnabled = readSoundPreference();
+let soundReady = false;
+let soundPlayer;
+let soundRequest = 0;
+const cueSources = {};
 let lastBeepStep = -1;
 let attempt;
 let layout;
@@ -1767,24 +1785,6 @@ function queueTreeAlert(now, previous = null) {
   saveAttempt();
 }
 
-function playTreeWarning(audio) {
-  [580, 810, 1080].forEach((frequency, index) => {
-    const tone = audio.createOscillator();
-    const level = audio.createGain();
-    const start = audio.currentTime + index * 0.12;
-    tone.type = 'sine';
-    tone.frequency.value = frequency;
-    level.gain.setValueAtTime(0, start);
-    level.gain.linearRampToValueAtTime(0.15, start + 0.014);
-    level.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
-    tone.connect(level);
-    level.connect(audio.destination);
-    tone.onended = () => { tone.disconnect(); level.disconnect(); };
-    tone.start(start);
-    tone.stop(start + 0.16);
-  });
-}
-
 function showTreeNotice(text) {
   for (const id of ['treeNotice', 'zoomTreeNotice']) {
     const notice = byId(id);
@@ -1813,9 +1813,9 @@ function updateTreeAlert(now, running) {
     alert = attempt.treeAlert;
   }
 
-  if (alert.color && beepAudio?.state === 'running' && lastTreeChime !== alert) {
+  if (alert.color && soundEnabled && soundReady && !document.hidden && lastTreeChime !== alert) {
     lastTreeChime = alert;
-    playTreeWarning(beepAudio);
+    void playCue('warning');
   }
   treeView?.(alert.color ? alert : null, 'Standby', now);
 }
@@ -2017,52 +2017,115 @@ function renderEquipment(mounts) {
   });
 }
 
-function playTimerBeep(audio) {
-  const tone = audio.createOscillator();
-  const level = audio.createGain();
-  tone.type = 'square';
-  tone.frequency.value = 935;
-  tone.connect(level);
-  level.connect(audio.destination);
-
-  const start = audio.currentTime;
-  level.gain.setValueAtTime(0, start);
-  level.gain.linearRampToValueAtTime(0.075, start + 0.005);
-  level.gain.setValueAtTime(0.075, start + 0.065);
-  level.gain.linearRampToValueAtTime(0, start + 0.095);
-  tone.onended = () => {
-    tone.disconnect();
-    level.disconnect();
-  };
-  tone.start(start);
-  tone.stop(start + 0.095);
+function readSoundPreference() {
+  try { return localStorage.getItem(soundStorageKey) !== 'off'; }
+  catch { return true; }
 }
 
-function stopBeeps() {
-  const audio = beepAudio;
-  beepAudio = undefined;
-  lastBeepStep = -1;
-  if (audio && audio.state !== 'closed') void audio.close().catch(() => {});
-}
-
-async function enableBeeps() {
-  if (!ClockAudio || attempt.deadline === null || attempt.deadline <= Date.now()) return;
-
-  const button = byId('enableBeeps');
-  button.disabled = true;
-  let audio;
-  try {
-    beepAudio ??= new ClockAudio();
-    audio = beepAudio;
-    await audio.resume();
-    if (beepAudio !== audio) return;
-    if (document.activeElement === button && audio.state === 'running') byId('rotateRight').focus();
-    updateClock();
-  } catch {
-    if (beepAudio === audio) stopBeeps();
-  } finally {
-    button.disabled = false;
+function renderSoundControls() {
+  const label = soundEnabled ? 'Sound on' : 'Sound off';
+  for (const id of ['soundToggle', 'zoomSoundToggle']) {
+    const button = byId(id);
+    button.disabled = typeof window.Audio !== 'function';
+    button.textContent = label;
+    button.setAttribute('aria-checked', String(soundEnabled));
   }
+}
+
+function getCueSource(name) {
+  if (cueSources[name]) return cueSources[name];
+  const notes = cueNotes[name];
+  const sampleRate = 16000;
+  const sampleCount = Math.ceil(Math.max(...notes.map(note => note.start + note.duration)) * sampleRate);
+  const bytes = new ArrayBuffer(44 + sampleCount * 2);
+  const wav = new DataView(bytes);
+  const writeTag = (offset, tag) => {
+    for (let i = 0; i < tag.length; i++) wav.setUint8(offset + i, tag.charCodeAt(i));
+  };
+  writeTag(0, 'RIFF');
+  wav.setUint32(4, bytes.byteLength - 8, true);
+  writeTag(8, 'WAVE');
+  writeTag(12, 'fmt ');
+  wav.setUint32(16, 16, true);
+  wav.setUint16(20, 1, true);
+  wav.setUint16(22, 1, true);
+  wav.setUint32(24, sampleRate, true);
+  wav.setUint32(28, sampleRate * 2, true);
+  wav.setUint16(32, 2, true);
+  wav.setUint16(34, 16, true);
+  writeTag(36, 'data');
+  wav.setUint32(40, sampleCount * 2, true);
+
+  for (let index = 0; index < sampleCount; index++) {
+    const time = index / sampleRate;
+    let value = 0;
+    for (const note of notes) {
+      const elapsed = time - note.start;
+      if (elapsed < 0 || elapsed >= note.duration) continue;
+      const envelope = Math.min(1, elapsed / 0.006, (note.duration - elapsed) / 0.055);
+      const wave = Math.sin(2 * Math.PI * note.frequency * elapsed);
+      value += note.volume * envelope * (note.square ? Math.sign(wave) : wave);
+    }
+    wav.setInt16(44 + index * 2, Math.round(value * 32767), true);
+  }
+
+  const source = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+  cueSources[name] = source;
+  return source;
+}
+
+async function playCue(name) {
+  if (!soundEnabled || document.hidden || typeof window.Audio !== 'function') return;
+  const request = ++soundRequest;
+  try {
+    soundPlayer ??= byId('gameAudio');
+    soundPlayer.src = getCueSource(name);
+    await soundPlayer.play();
+    if (request !== soundRequest) return;
+    soundReady = true;
+  } catch {
+    if (request !== soundRequest) return;
+    soundEnabled = false;
+    soundReady = false;
+    if (name === 'warning') lastTreeChime = undefined;
+  }
+  renderSoundControls();
+}
+
+function pauseSound() {
+  soundRequest++;
+  soundPlayer?.pause();
+}
+
+function enableGameSound() {
+  if (!soundEnabled || typeof window.Audio !== 'function') return;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch {
+    // Ordinary media playback remains available if setting the session type fails.
+  }
+  const now = Date.now();
+  const running = attempt.deadline !== null && !getOutcome(now);
+  if (running) lastBeepStep = Math.floor(Math.max(0, duration - (attempt.deadline - now)) / beepInterval);
+  const alert = attempt.treeAlert;
+  if (running && alert?.color && now < alert.at) {
+    lastTreeChime = alert;
+    void playCue('warning');
+  } else {
+    void playCue('tick');
+  }
+}
+
+function toggleGameSound() {
+  soundEnabled = !soundEnabled;
+  try { localStorage.setItem(soundStorageKey, soundEnabled ? 'on' : 'off'); } catch {}
+  if (soundEnabled) {
+    enableGameSound();
+  } else {
+    soundReady = false;
+    pauseSound();
+  }
+  renderSoundControls();
 }
 
 function updateClock() {
@@ -2081,7 +2144,9 @@ function updateClock() {
   const running = started && !outcome;
   if (renderedOutcome !== outcome) {
     renderedOutcome = outcome;
+    renderSoundControls();
     if (outcome) {
+      pauseSound();
       treeView?.(null, 'Standby');
       showTreeNotice(outcome === 'Defused' ? 'Countdown defused.' :
         outcome === 'Exploded' ? 'Three strikes ended the countdown.' : 'Countdown failed. Time up.');
@@ -2101,28 +2166,35 @@ function updateClock() {
   if (moduleClock) moduleClock.textContent = display;
   byId('startClock').hidden = started || Boolean(outcome);
 
-  if (!running && beepAudio) stopBeeps();
-  const audible = beepAudio?.state === 'running';
-  byId('enableBeeps').hidden = !ClockAudio || !running || audible;
-  if (running && audible) {
+  if (running && soundEnabled && soundReady && !document.hidden) {
     // Use elapsed time from the saved deadline so delayed frames don't shift the cadence.
     const step = Math.floor(Math.max(0, duration - remaining) / beepInterval);
     if (step > lastBeepStep) {
       lastBeepStep = step;
-      playTimerBeep(beepAudio);
+      if (soundPlayer?.paused) void playCue('tick');
     }
   }
 }
 
 function renderAttempt() {
-  // Old completed carts keep the receipt and offers they were solved with.
-  const legacyShop = attempt.solved.includes(shoppingModule) && attempt.shopRulesVersion !== 2;
-  layout = buildLayout(attempt.seed, legacyShop);
-  renderSlots('frontGrid', layout.slots.slice(0, 3), 'F', 2);
-  renderSlots('backGrid', layout.slots.slice(3), 'B');
-  setSide(attempt.side);
-  renderCount();
-  renderEquipment(layout.mounts);
+  const started = attempt.deadline !== null;
+  if (started) {
+    // Old completed carts keep the receipt and offers they were solved with.
+    const legacyShop = attempt.solved.includes(shoppingModule) && attempt.shopRulesVersion !== 2;
+    layout = buildLayout(attempt.seed, legacyShop);
+    renderSlots('frontGrid', layout.slots.slice(0, 3), 'F', 2);
+    renderSlots('backGrid', layout.slots.slice(3), 'B');
+    setSide(attempt.side);
+    renderCount();
+    renderEquipment(layout.mounts);
+  } else {
+    treeView = undefined;
+    byId('frontGrid').replaceChildren(byId('timerTile'));
+    byId('backGrid').replaceChildren();
+    for (const face of equipmentFaces) byId(face + 'Equipment').replaceChildren();
+  }
+  byId('gameArea').hidden = !started;
+  renderSoundControls();
   updateClock();
 }
 
@@ -2138,7 +2210,8 @@ async function verifyAdmin() {
 function resetAttempt() {
   let seed = fixed ? fixedSeed : randomSeed();
   while (!fixed && seed === attempt.seed) seed = randomSeed();
-  stopBeeps();
+  pauseSound();
+  lastBeepStep = -1;
   renderedOutcome = '';
   lastTreeChime = undefined;
   showTreeNotice('');
@@ -2147,6 +2220,7 @@ function resetAttempt() {
   renderAttempt();
   byId('feedback').textContent = fixed ? 'Fixed layout reset.' : 'New layout generated.';
   saveAttempt();
+  byId('startClock').focus();
 }
 
 async function init() {
@@ -2178,6 +2252,7 @@ async function init() {
     byId(id).addEventListener('contextmenu', event => event.preventDefault());
   }
   byId('panel').hidden = false;
+  if (attempt.deadline !== null && !getOutcome(Date.now())) enableGameSound();
   byId('rotateLeft').addEventListener('click', () => rotateHorizontal(-1));
   byId('rotateRight').addEventListener('click', () => rotateHorizontal(1));
   byId('viewTop').addEventListener('click', () => tiltTo('top'));
@@ -2190,19 +2265,24 @@ async function init() {
   byId('resetAfterExplosion').addEventListener('click', () => {
     byId('strikeOut').close();
     resetAttempt();
-    byId('rotateRight').focus();
   });
   byId('startClock').addEventListener('click', () => {
     const now = Date.now();
-    if (getOutcome(now)) return;
+    if (attempt.deadline !== null || getOutcome(now)) return;
     attempt.deadline = now + duration;
     if (attempt.solved.length === requiredModules.length) attempt.finishedAt = now;
-    void enableBeeps();
-    updateClock();
+    renderAttempt();
+    if (!getOutcome(now)) enableGameSound();
     saveAttempt();
     byId('rotateRight').focus();
   });
-  byId('enableBeeps').addEventListener('click', () => { void enableBeeps(); });
+  for (const id of ['soundToggle', 'zoomSoundToggle']) {
+    byId(id).addEventListener('click', toggleGameSound);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseSound();
+    else updateClock();
+  });
   setInterval(updateClock, 100);
 }
 
