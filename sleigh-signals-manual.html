@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sleigh Signals Manual | The Christmas Countdown</title>
+<title>North Pole Transmission Manual | The Christmas Countdown</title>
 <style>
   :root { font-family: system-ui, sans-serif; line-height: 1.55; background: #f4efe3; color: #242620; }
   body { margin: 0; }
@@ -25,43 +25,28 @@
 <body>
 <main>
   <header>
-    <svg width="88" height="79" viewBox="0 0 88 79" role="img" aria-labelledby="signals-sample-title">
-      <title id="signals-sample-title">Black-and-white sample with three numbered lamps, a message display, and four transmitter buttons</title>
-      <rect x="1.5" y="1.5" width="85" height="76" rx="7" fill="#fff" stroke="#111" stroke-width="3"/>
-      <g fill="#ddd" stroke="#111">
-        <circle cx="20" cy="20" r="8"/><circle cx="44" cy="20" r="8"/><circle cx="68" cy="20" r="8"/>
-        <rect x="10" y="34" width="68" height="16" rx="3" fill="#fff"/>
-        <rect x="10" y="58" width="12" height="11" rx="2"/><rect x="26" y="58" width="12" height="11" rx="2"/>
-        <rect x="42" y="58" width="12" height="11" rx="2"/><rect x="58" y="58" width="20" height="11" rx="2"/>
-      </g>
-      <g text-anchor="middle" fill="#111" font-family="monospace" font-weight="700">
-        <text x="20" y="23" font-size="8">1</text><text x="44" y="23" font-size="8">2</text><text x="68" y="23" font-size="8">3</text>
-        <text x="44" y="46" font-size="12">−··</text>
-        <text x="16" y="66" font-size="8">·</text><text x="32" y="66" font-size="8">−</text>
-        <text x="48" y="66" font-size="8">⌫</text><text x="68" y="66" font-size="6">SEND</text>
-      </g>
-    </svg>
+    <svg width="88" height="79" viewBox="0 0 88 79" role="img" aria-label="Module sample"><rect x="2" y="2" width="84" height="75" rx="5" fill="white" stroke="black" stroke-width="2"/><rect x="8" y="8" width="34" height="12" rx="2" fill="#ddd" stroke="black"/><text x="25" y="16" font-size="6" text-anchor="middle">RECEIVE</text><g fill="#ddd" stroke="black"><circle cx="18" cy="34" r="8"/><circle cx="44" cy="34" r="8"/><circle cx="70" cy="34" r="8"/><rect x="8" y="46" width="72" height="10"/><rect x="44" y="60" width="36" height="11" rx="2"/></g><text x="62" y="68" font-size="6" text-anchor="middle">TRANSMIT</text></svg>
     <div>
       <div class="series">The Christmas Countdown · Expert manual</div>
-      <h1>Sleigh Signals</h1>
+      <h1>North Pole Transmission</h1>
     </div>
     <p>Decode one letter from each lamp, then use the casing clues to calculate a one-letter reply.</p>
   </header>
   <h2>Read the lamps</h2>
-  <p>Tap a numbered lamp to replay its letter. A short flash is a dot and a long flash is a dash. Record the letters in left-to-right order using the Morse chart below.</p>
-  <h2>Choose the starting letter</h2>
-  <p>Count individual batteries across the casing. A holder marked <strong>2 × AA</strong> counts as two batteries. Divide the total by three and use the remainder to pick a lamp.</p>
-  <table aria-label="Lamp selection by battery remainder">
-    <thead><tr><th scope="col">Remainder</th><th scope="col">Starting lamp</th></tr></thead>
-    <tbody><tr><td>0</td><td>1 · Left</td></tr><tr><td>1</td><td>2 · Middle</td></tr><tr><td>2</td><td>3 · Right</td></tr></tbody>
-  </table>
-  <h2>Calculate and send the reply</h2>
+  <p>Three unique letters flash continuously in Morse. A short flash is a dot and a long flash is a dash. The receive switch toggles the lights.</p>
+  <h2>Calculate the reply</h2>
+  <p>Letters have values A=1 through Z=26. Wrap values after every change into 1–26 (0 becomes 26, 27 becomes 1). Take the fourth and fifth serial characters as your pair; use a digit's numeric value directly, wrapping zero to 26.</p>
   <ol>
-    <li>Find the alphabet positions of the two other letters (A = 1 through Z = 26). Subtract the smaller position from the larger to get the number of steps.</li>
-    <li>Move that many steps from the starting letter. If any casing indicator is lit, move backward through the alphabet. If all indicators are unlit or there are none, move forward. Wrap from Z to A when moving forward and from A to Z when moving backward.</li>
-    <li>Look up the resulting letter in the chart. Enter its dots and dashes and press <strong>Send</strong>. Use the delete key to remove the last symbol if needed.</li>
+  <li>For each indicator whose label contains any received letter, add 1 to the first character if lit, or the second if unlit. Count each indicator only once.</li>
+  <li>If the sum of the current pair is a perfect square, add 4 to the first character; otherwise subtract 4 from the second.</li>
+  <li>Add the largest received letter's value to the first character.</li>
+  <li>Subtract every received prime value from the first character.</li>
+  <li>Subtract every received perfect square value from the second character.</li>
+  <li>If batteries are present, subtract each received value divisible by the total number of individual batteries from both characters.</li>
   </ol>
-  <p class="example"><strong>Example.</strong> The lamps show F, K, M. One battery selects K. F and M are seven positions apart. With a lit indicator, move seven steps backward from K to D and send <code>−··</code>.</p>
+  <p>If the characters are equal, transmit the first. If the first is larger, transmit their difference. If the second is larger, transmit their sum, wrapping the result if necessary.</p>
+  <h2>Transmit</h2>
+  <p>Hold and release Transmit for each Morse symbol. Holds longer than twice the average gap between holds are dashes; all others are dots. Keep gaps consistent. Wait two seconds after the last release to submit automatically. A single hold represents either E or T; both are accepted interchangeably.</p>
   <h2>Morse chart</h2>
   <table aria-label="International Morse code for the English alphabet">
     <thead><tr><th scope="col">Letter</th><th scope="col">Morse</th><th scope="col">Letter</th><th scope="col">Morse</th></tr></thead>
