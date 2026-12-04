@@ -474,11 +474,36 @@
       56% 99%, 44% 99%, 44% 87%, 2% 87%, 28% 50%, 19% 50%, 39% 25%, 30% 25%);
     content: "";
   }
-  .ornament-hook {
+  .ornament-branch {
     position: absolute;
     top: var(--hook-y);
     left: var(--hook-x);
     transform: translateX(-50%);
+  }
+  .ornament-branch:nth-child(1) { --hook-x: 48%; --hook-y: 8%; }
+  .ornament-branch:nth-child(2) { --hook-x: 33%; --hook-y: 30%; }
+  .ornament-branch:nth-child(3) { --hook-x: 54%; --hook-y: 51%; }
+  .ornament-branch:nth-child(4) { --hook-x: 32%; --hook-y: 72%; }
+  .ornament-light {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 3px);
+    transform: translateY(-50%);
+    width: 9px;
+    height: 9px;
+    border: 1px solid #191c1f;
+    border-radius: 50%;
+    background: var(--tree-light);
+    box-shadow: 0 0 5px var(--tree-light);
+  }
+  .ornament-mount {
+    position: absolute;
+    top: 44%;
+    left: calc(100% + 2px);
+    pointer-events: none;
+  }
+  .ornament-mount .ornament-swatch { display: block; width: 23px; height: 23px; }
+  .ornament-hook {
     display: grid;
     place-items: center;
     width: 28px;
@@ -490,22 +515,13 @@
     color: #ffefd0;
     font: 750 .8rem ui-monospace, monospace;
   }
-  .ornament-hook:nth-child(1) { --hook-x: 50%; --hook-y: 8%; }
-  .ornament-hook:nth-child(2) { --hook-x: 38%; --hook-y: 30%; }
-  .ornament-hook:nth-child(3) { --hook-x: 65%; --hook-y: 51%; }
-  .ornament-hook:nth-child(4) { --hook-x: 38%; --hook-y: 72%; }
-  .ornament-hook[aria-pressed="true"] { opacity: 1; }
-  .ornament-hook .ornament-swatch { position: absolute; inset: -1px; width: auto; height: auto; pointer-events: none; }
-  .ornament-hook-number { position: relative; z-index: 1; }
-  .ornament-hook[aria-pressed="true"] .ornament-hook-number {
-    min-width: 1em;
-    border-radius: 3px;
-    background: #15191c;
-  }
+  .ornament-hook[aria-pressed="true"] { border-color: var(--mint); opacity: 1; }
   .module-zoom .ornament-module { padding: 14px; gap: 10px; }
   .module-zoom .ornament-board { min-height: 245px; grid-template-columns: 40px minmax(0, 1fr); }
   .module-zoom .ornament-tree { width: min(100%, 240px); justify-self: center; }
-  .module-zoom .ornament-tray .ornament-swatch { width: 35px; height: 35px; }
+  .module-zoom .ornament-swatch, .module-zoom .ornament-mount .ornament-swatch { width: 35px; height: 35px; }
+  .module-zoom .ornament-light { width: 13px; height: 13px; right: calc(100% + 6px); }
+  .module-zoom .ornament-mount { left: calc(100% + 6px); }
   .module-zoom .ornament-hook { width: 44px; min-height: 44px; font-size: 1rem; }
   @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
 </style>
@@ -613,6 +629,11 @@ const ornamentColors = [
   { name: 'Green', hex: '#82e0a8', firstHook: 3, direction: -1 },
   { name: 'Blue', hex: '#89b8ff', firstHook: 4, direction: -1 }
 ];
+const treeLightColors = [
+  { name: 'Red', hex: '#ff626a' }, { name: 'Gold', hex: '#ffc24c' },
+  { name: 'Green', hex: '#69ec95' }, { name: 'Blue', hex: '#72aeff' },
+  { name: 'White', hex: '#ffffff' }
+];
 const portTypes = ['Ethernet', 'HDMI', 'USB-A', 'USB-C', 'Audio', 'Serial'];
 const indicatorNames = ['AUX', 'NAV', 'PWR', 'SIG', 'CAB', 'ICE'];
 const fixedSeed = 12906242;
@@ -650,10 +671,10 @@ function seededRandom(seed) {
 function buildLayout(seed, legacyShop = false) {
   const random = seededRandom(seed);
   const integer = max => Math.floor(random() * max);
-  function shuffle(items) {
+  function shuffle(items, choose = integer) {
     const result = [...items];
     for (let i = result.length - 1; i > 0; i--) {
-      const other = integer(i + 1);
+      const other = choose(i + 1);
       [result[i], result[other]] = [result[other], result[i]];
     }
     return result;
@@ -703,7 +724,8 @@ function buildLayout(seed, legacyShop = false) {
   const ornamentColor = ornamentColors[Math.floor(ornamentRandom() * ornamentColors.length)];
   const checkered = ornamentRandom() < .5;
   const startingSlot = Math.floor(ornamentRandom() * 8);
-  const ornament = { color: ornamentColor, checkered, startHook: Math.max(0, startingSlot - 3) };
+  const lights = shuffle(treeLightColors, max => Math.floor(ornamentRandom() * max)).slice(0, 4);
+  const ornament = { color: ornamentColor, checkered, startHook: Math.max(0, startingSlot - 3), lights };
   return { slots, mounts, ribbons, pressButton: { color, word }, shop, ornament };
 }
 
@@ -1266,8 +1288,11 @@ function wrapOrnamentHook(hook) {
   return 1 + (hook - 1 + 4) % 4;
 }
 
-function getOrnamentActions({ color, checkered, startHook }, { lastSerialDigit, batteryCount, litCount }) {
-  const direction = checkered && lastSerialDigit % 2 === 1 ? -color.direction : color.direction;
+function getOrnamentActions({ color, checkered, startHook, lights }, { lastSerialDigit, batteryCount, litCount }) {
+  const lightAt = hook => lights[hook - 1]?.name;
+  let direction = color.direction;
+  if (checkered && lastSerialDigit % 2 === 1) direction *= -1;
+  if (startHook && lightAt(startHook) === 'Blue') direction *= -1;
   const first = startHook ? wrapOrnamentHook(startHook + direction) : color.firstHook;
   let offsets;
   if (litCount === 0) offsets = [0];
@@ -1275,23 +1300,31 @@ function getOrnamentActions({ color, checkered, startHook }, { lastSerialDigit, 
   else offsets = batteryCount >= 3 ? [0, 2, 3] : [0, 1];
   const finishInTray = litCount > 0 && !checkered && batteryCount >= 3;
 
+  const path = offsets.map(offset => wrapOrnamentHook(first + offset * direction));
+  if (path.length > 1) {
+    if (lightAt(path[1]) === 'Red') path[1] = wrapOrnamentHook(path[1] + direction);
+    if (!checkered && lightAt(first) === 'Green') path.splice(1, 0, first);
+    const last = path.at(-1);
+    if (lightAt(last) === 'Gold') path.push(last);
+    else if (lightAt(last) === 'White' && batteryCount >= 2) path.push(wrapOrnamentHook(last + direction));
+  }
+
   const actions = startHook ? [{ hook: startHook, hang: false }] : [];
-  offsets.forEach((offset, index) => {
-    const hook = wrapOrnamentHook(first + offset * direction);
+  path.forEach((hook, index) => {
     actions.push({ hook, hang: true });
-    if (finishInTray || index < offsets.length - 1) actions.push({ hook, hang: false });
+    if (finishInTray || index < path.length - 1) actions.push({ hook, hang: false });
   });
   return actions;
 }
 
 function createOrnamentModule() {
-  const { color, checkered, startHook } = layout.ornament;
+  const { color, checkered, startHook, lights } = layout.ornament;
   const finish = checkered ? 'checkered' : 'solid';
   const clues = getCaseClues(layout.mounts);
-  const actions = getOrnamentActions(layout.ornament, clues);
   const alreadySolved = attempt.solved.includes(ornamentModule);
-  const legacySolved = alreadySolved && attempt.ornamentRulesVersion !== 2;
-  const savedStep = attempt.ornamentRulesVersion === 2 && Number.isInteger(attempt.ornamentStep) ?
+  const earlierRules = alreadySolved && attempt.ornamentRulesVersion !== 3;
+  const actions = getOrnamentActions(earlierRules ? { ...layout.ornament, lights: [] } : layout.ornament, clues);
+  const savedStep = attempt.ornamentRulesVersion === 3 && Number.isInteger(attempt.ornamentStep) ?
     attempt.ornamentStep : 0;
   let step = alreadySolved ? actions.length : Math.max(0, Math.min(savedStep, actions.length - 1));
 
@@ -1328,29 +1361,42 @@ function createOrnamentModule() {
   board.append(tray, tree);
   tile.append(title, board, createModuleFooter(tile, result));
 
+  const hooks = [];
+
   function updateHooks() {
     const solved = step === actions.length;
     const last = actions[step - 1];
     let attached = last ? (last.hang ? last.hook : 0) : startHook;
-    if (legacySolved) {
+    if (earlierRules && attempt.ornamentRulesVersion !== 2) {
       // Earlier checkered routes finished three moves beyond their color hook.
       const direction = clues.lastSerialDigit % 2 === 1 ? -color.direction : color.direction;
       attached = checkered ? wrapOrnamentHook(color.firstHook + 3 * direction) : 0;
     }
     tile.dataset.solved = String(solved);
-    const destination = attached ? tree.children[attached - 1] : tray;
+    const destination = attached ? hooks[attached - 1].mount : tray;
     if (ornament.parentElement !== destination) destination.append(ornament);
-    for (const button of tree.children) {
-      const hangingHere = Number(button.dataset.hook) === attached;
+    hooks.forEach(({ button }, index) => {
+      const hook = index + 1;
+      const hangingHere = hook === attached;
       button.setAttribute('aria-pressed', String(hangingHere));
-      button.setAttribute('aria-label', (hangingHere ? 'Unhook ' : 'Hang on hook ') + button.dataset.hook +
+      button.setAttribute('aria-label', (hangingHere ? 'Unhook from hook ' : 'Hang on hook ') + hook +
+        ', ' + lights[index].name + ' light' +
         (hangingHere ? ', ' + color.name + ' ' + finish + ' ornament' : ''));
       button.disabled = solved;
-    }
+    });
     result.textContent = solved ? '✓ Solved' : attached ? 'Hooked on ' + attached : 'In tray';
   }
 
   for (let hook = 1; hook <= 4; hook++) {
+    const branch = document.createElement('div');
+    branch.className = 'ornament-branch';
+    const light = document.createElement('span');
+    light.className = 'ornament-light';
+    light.dataset.light = lights[hook - 1].name;
+    light.style.setProperty('--tree-light', lights[hook - 1].hex);
+    light.setAttribute('aria-hidden', 'true');
+    const mount = document.createElement('span');
+    mount.className = 'ornament-mount';
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ornament-hook';
@@ -1367,7 +1413,7 @@ function createOrnamentModule() {
         return;
       }
       step++;
-      attempt.ornamentRulesVersion = 2;
+      attempt.ornamentRulesVersion = 3;
       attempt.ornamentStep = step;
       if (step === actions.length) {
         attempt.solved.push(ornamentModule);
@@ -1377,7 +1423,9 @@ function createOrnamentModule() {
       updateHooks();
       saveAttempt();
     });
-    tree.append(button);
+    branch.append(light, button, mount);
+    tree.append(branch);
+    hooks.push({ button, mount });
   }
 
   updateHooks();
