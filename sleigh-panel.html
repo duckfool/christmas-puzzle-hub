@@ -714,7 +714,6 @@
       <a class="button" id="switchLayout" href="?preview=play&amp;layout=fixed">Load Fixed Layout</a>
     </div>
     <div class="game-toolbar">
-      <button type="button" id="startClock">Start timer</button>
       <button type="button" id="soundToggle" class="sound-toggle" role="switch" aria-label="Game sound" aria-checked="true">♫ Sound: On</button>
     </div>
     <div id="gameArea" hidden>
@@ -726,7 +725,7 @@
             <section class="face" data-face="front" aria-labelledby="frontTitle">
               <h2 id="frontTitle">Front</h2>
               <div class="grid" id="frontGrid">
-                <div class="module timer-tile" id="timerTile" hidden>
+                <div class="module timer-tile" id="timerTile">
                   <div class="timer-header">
                     <small class="module-slot">F1</small>
                     <div class="strike-marks" id="strikeMarks" role="status">
@@ -737,6 +736,7 @@
                     </div>
                   </div>
                   <span id="clock" role="timer" aria-label="Time remaining">10:00</span>
+                  <button type="button" id="startClock">Start timer</button>
                 </div>
               </div>
             </section>
@@ -2253,7 +2253,6 @@ function createBayCover() {
 function renderAttempt() {
   const started = attempt.deadline !== null;
   const timer = byId('timerTile');
-  timer.hidden = !started;
   byId('case').toggleAttribute('data-sealed', !started);
   if (started) {
     // Old completed carts keep the receipt and offers they were solved with.
@@ -2265,7 +2264,7 @@ function renderAttempt() {
     renderEquipment(layout.mounts);
   } else {
     treeView = undefined;
-    byId('frontGrid').replaceChildren(timer, ...Array.from({ length: 4 }, createBayCover));
+    byId('frontGrid').replaceChildren(timer, ...Array.from({ length: 3 }, createBayCover));
     byId('backGrid').replaceChildren(...Array.from({ length: 4 }, createBayCover));
     for (const face of equipmentFaces) byId(face + 'Equipment').replaceChildren();
   }
