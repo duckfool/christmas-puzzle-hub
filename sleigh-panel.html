@@ -69,7 +69,45 @@
   small, .muted { color: var(--ink-muted); }
   h1 { font-size: clamp(1.6rem, 6vw, 2.65rem); margin: 18px 0 6px; }
   p { margin: 0 0 14px; }
-  #solved { margin: 0 0 10px; color: var(--ink-muted); }
+  .game-progress { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--ink-muted); }
+  .game-progress p { margin: 0; }
+  .tree-notice { min-height: 1.5em; margin: 2px 0 8px; color: var(--warning); }
+  #zoomTreeNotice:empty { display: none; }
+  .tree-module { padding: 8px; grid-template-rows: 1fr auto auto; align-content: center; }
+  .tree-display {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 4px;
+    min-height: 58px;
+    color: var(--ink-muted);
+    text-align: center;
+    font-size: .78rem;
+    font-weight: 650;
+  }
+  .tree-bulbs { display: flex; gap: 5px; justify-content: center; }
+  .tree-bulbs span {
+    width: 12px;
+    height: 16px;
+    border: 1px solid #878a84;
+    border-radius: 60% 60% 48% 48%;
+    background: #35443b;
+  }
+  .tree-module[data-alert] .tree-bulbs span {
+    background: var(--tree-alert);
+    box-shadow: 0 0 8px var(--tree-alert);
+    animation: tree-blink 1s steps(2, jump-none) infinite;
+  }
+  @keyframes tree-blink { 50% { opacity: .3; } }
+  .tree-controls { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px; }
+  .tree-controls button { min-width: 0; padding: 3px; font-size: .69rem; }
+  .tree-reset { touch-action: none; }
+  .tree-reset[data-holding] { background: #485750; }
+  .module-zoom .tree-module { padding: 12px; gap: 8px; }
+  .module-zoom .tree-controls button { font-size: .9rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .tree-module[data-alert] .tree-bulbs span { animation: none; }
+  }
   #clock {
     align-self: center;
     font: 700 clamp(1.3rem, 5vw, 1.9rem) ui-monospace, monospace;
@@ -594,7 +632,11 @@
       <a class="button" href="admin.html">Return to Admin</a>
       <a class="button" id="switchLayout" href="?preview=play&amp;layout=fixed">Load Fixed Layout</a>
     </div>
-    <p id="solved" role="status">0 / 7 solved</p>
+    <div class="game-progress">
+      <p id="solved" role="status">0 / 6 solved</p>
+      <p id="strikes" aria-label="Strikes">0 / 3 strikes</p>
+    </div>
+    <p id="treeNotice" class="tree-notice" role="status"></p>
     <div class="stage">
       <div class="scene">
         <div class="case" id="case" data-side="front">
@@ -649,6 +691,7 @@
 </main>
 <dialog id="moduleZoom" class="module-zoom">
   <form method="dialog"><button type="submit" id="closeModuleZoom" autofocus>Back to case</button></form>
+  <p id="zoomTreeNotice" class="tree-notice" role="status"></p>
   <div id="moduleZoomBody"></div>
 </dialog>
 <script>
@@ -659,10 +702,25 @@ const pressModule = 'Christmas Button';
 const shoppingModule = 'Black Friday Shopping';
 const ornamentModule = 'Christmas Ornament';
 const signalsModule = 'North Pole Transmission';
+const needyModule = 'Overloaded Tree Lights';
 const modules = [
   ribbonModule, pressModule, signalsModule, ornamentModule,
-  'Bell Sequence', 'Frost Grid', shoppingModule
+  needyModule, 'Frost Grid', shoppingModule
 ];
+const requiredModules = modules.filter(name => name !== needyModule);
+const strikeLimit = 3;
+const treeRules = {
+  Red: { color: '#ff6469', actions: ['hold'] },
+  Green: { color: '#7aff99', actions: ['tap', 'tap'] },
+  Blue: { color: '#79b4ff', actions: ['off', 'on'] },
+  Amber: { color: '#ffc34f', actions: ['tap', 'off'] },
+  Purple: { color: '#d8a6ff', actions: ['tap', 'hold'] },
+  White: { color: '#fffdf2', actions: ['off', 'tap', 'on'] }
+};
+const treeColors = Object.keys(treeRules);
+const treeWarningMs = 15000;
+const treeHoldMs = 2000;
+const treeDoubleTapMs = 1000;
 const buttonRules = {
   Red: { WRAP: [2, 0], RING: [5, 1], GLOW: [8, 2] },
   Gold: { WRAP: [7, 1], RING: [3, 2], GLOW: [0, 0] },
@@ -713,6 +771,9 @@ let beepAudio;
 let lastBeepStep = -1;
 let attempt;
 let layout;
+let treeView;
+let lastTreeChime;
+let renderedOutcome = '';
 
 function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
@@ -805,9 +866,16 @@ function readAttempt() {
       const wall = horizontalSides.includes(saved.side) ? saved.side :
         horizontalSides.includes(saved.wall) ? saved.wall : 'front';
       const solved = saved.solved.map(name => name === 'Christmas Shopping' ? shoppingModule : name);
-      const activeModules = solved.filter(name => modules.includes(name) &&
+      const activeModules = solved.filter(name => requiredModules.includes(name) &&
         (name !== signalsModule || saved.signalsCompleted === true));
-      return { ...saved, wall, solved: [...new Set(activeModules)] };
+      const strikes = Number.isInteger(saved.strikes) && saved.strikes >= 0
+        ? Math.min(saved.strikes, strikeLimit) : 0;
+      const alert = saved.treeAlert;
+      const treeAlert = alert && Number.isFinite(alert.at) &&
+        (alert.color === null || treeColors.includes(alert.color)) &&
+        (alert.previous === null || treeColors.includes(alert.previous)) ? alert : null;
+      const finishedAt = Number.isFinite(saved.finishedAt) ? saved.finishedAt : null;
+      return { ...saved, wall, strikes, treeAlert, finishedAt, solved: [...new Set(activeModules)] };
     }
   } catch {
     // A missing or invalid saved attempt can be replaced safely.
@@ -861,7 +929,7 @@ function renderModule(button) {
 }
 
 function renderCount() {
-  byId('solved').textContent = attempt.solved.length + ' / ' + modules.length + ' solved';
+  byId('solved').textContent = attempt.solved.length + ' / ' + requiredModules.length + ' solved';
 }
 
 function renderSlots(gridId, slots, face, firstSlot = 1) {
@@ -887,6 +955,10 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
     }
     if (name === signalsModule) {
       grid.append(createSignalsModule());
+      return;
+    }
+    if (name === needyModule) {
+      grid.append(createTreeLightsModule());
       return;
     }
     const button = document.createElement('button');
@@ -1603,6 +1675,225 @@ function createSignalsModule(){
  refresh();return tile;
 }
 
+function queueTreeAlert(now, previous = null) {
+  const cooldown = (45 + Math.floor(Math.random() * 31)) * 1000;
+  attempt.treeAlert = { at: now + cooldown, color: null, previous };
+  saveAttempt();
+}
+
+function playTreeWarning(audio) {
+  [580, 810, 1080].forEach((frequency, index) => {
+    const tone = audio.createOscillator();
+    const level = audio.createGain();
+    const start = audio.currentTime + index * 0.12;
+    tone.type = 'sine';
+    tone.frequency.value = frequency;
+    level.gain.setValueAtTime(0, start);
+    level.gain.linearRampToValueAtTime(0.15, start + 0.014);
+    level.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
+    tone.connect(level);
+    level.connect(audio.destination);
+    tone.onended = () => { tone.disconnect(); level.disconnect(); };
+    tone.start(start);
+    tone.stop(start + 0.16);
+  });
+}
+
+function showTreeNotice(text) {
+  for (const id of ['treeNotice', 'zoomTreeNotice']) {
+    const notice = byId(id);
+    if (notice.textContent !== text) notice.textContent = text;
+  }
+}
+
+function updateTreeAlert(now, running) {
+  if (!running) {
+    treeView?.(null, 'Standby');
+    return;
+  }
+
+  if (!attempt.treeAlert) queueTreeAlert(now);
+  let alert = attempt.treeAlert;
+  if (now >= alert.at) {
+    if (alert.color) {
+      attempt.strikes = (attempt.strikes ?? 0) + 1;
+      queueTreeAlert(now, alert.color);
+      showTreeNotice('Tree lights timed out. One strike.');
+    } else {
+      const choices = treeColors.filter(color => color !== alert.previous);
+      const color = choices[Math.floor(Math.random() * choices.length)];
+      attempt.treeAlert = { at: now + treeWarningMs, color, previous: alert.previous };
+      saveAttempt();
+    }
+    alert = attempt.treeAlert;
+  }
+
+  if (alert.color && beepAudio?.state === 'running' && lastTreeChime !== alert) {
+    lastTreeChime = alert;
+    playTreeWarning(beepAudio);
+  }
+  treeView?.(alert.color ? alert : null, 'Standby', now);
+  if (alert.color) showTreeNotice('Overloaded Tree Lights needs attention');
+}
+
+function getTreeActionProgress(color, step, firstTapAt, action, now) {
+  const rule = treeRules[color].actions;
+  if (color === 'Green' && step === 1 && now - firstTapAt > treeDoubleTapMs) step = 0;
+  if (rule[step] !== action) return { step: 0, wrong: true, complete: false };
+  const nextStep = step + 1;
+  return { step: nextStep, wrong: false, complete: nextStep === rule.length };
+}
+
+function createTreeLightsModule() {
+  const tile = document.createElement('section');
+  tile.className = 'module tree-module';
+  tile.dataset.module = needyModule;
+  tile.setAttribute('aria-labelledby', 'treeModuleTitle');
+
+  const title = document.createElement('h3');
+  title.id = 'treeModuleTitle';
+  title.className = 'visually-hidden';
+  title.textContent = needyModule;
+
+  const display = document.createElement('div');
+  display.className = 'tree-display';
+  const bulbs = document.createElement('div');
+  bulbs.className = 'tree-bulbs';
+  bulbs.setAttribute('aria-hidden', 'true');
+  bulbs.append(...Array.from({ length: 5 }, () => document.createElement('span')));
+  const label = document.createElement('span');
+  display.append(bulbs, label);
+
+  const controls = document.createElement('div');
+  controls.className = 'tree-controls';
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'tree-reset';
+  reset.textContent = 'Reset Lights';
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.setAttribute('role', 'switch');
+  toggle.setAttribute('aria-label', 'Tree light switch');
+  controls.append(reset, toggle);
+
+  const feedback = document.createElement('p');
+  feedback.className = 'ribbon-result';
+  feedback.setAttribute('role', 'status');
+  tile.append(title, display, controls, createModuleFooter(tile, feedback));
+
+  let currentAlert = null;
+  let step = 0;
+  let firstTapAt = 0;
+  let lightsOn = true;
+  let heldBy = null;
+  let heldAt = 0;
+
+  function setSwitch(on) {
+    lightsOn = on;
+    toggle.setAttribute('aria-checked', String(on));
+    toggle.textContent = on ? 'Switch On' : 'Switch Off';
+  }
+
+  function showAlert(alert, idle, now) {
+    if (alert !== currentAlert) {
+      currentAlert = alert;
+      step = 0;
+      heldBy = null;
+      delete reset.dataset.holding;
+      setSwitch(true);
+      if (alert) {
+        tile.dataset.alert = alert.color;
+        tile.style.setProperty('--tree-alert', treeRules[alert.color].color);
+        feedback.textContent = '';
+      } else {
+        delete tile.dataset.alert;
+      }
+    }
+    const text = alert ? alert.color + ' · ' + Math.max(0, Math.ceil((alert.at - now) / 1000)) + 's' : idle;
+    if (label.textContent !== text) label.textContent = text;
+    reset.disabled = toggle.disabled = !alert;
+  }
+
+  function usable(now) {
+    return currentAlert && now < currentAlert.at && now < attempt.deadline;
+  }
+
+  function apply(action, now) {
+    if (!usable(now)) return;
+    const progress = getTreeActionProgress(currentAlert.color, step, firstTapAt, action, now);
+    if (action === 'tap' && progress.step === 1) firstTapAt = now;
+    step = progress.step;
+    if (progress.wrong) {
+      setSwitch(true);
+      feedback.textContent = 'Try again.';
+    } else if (progress.complete) {
+      queueTreeAlert(now, currentAlert.color);
+      showAlert(null, 'Standby', now);
+      feedback.textContent = 'Lights reset.';
+      showTreeNotice('');
+    } else {
+      feedback.textContent = '';
+    }
+  }
+
+  function begin(input) {
+    const now = Date.now();
+    if (!usable(now) || heldBy !== null) return false;
+    heldBy = input;
+    heldAt = now;
+    reset.dataset.holding = 'true';
+    return true;
+  }
+
+  function end(input, cancelled = false) {
+    if (heldBy !== input) return;
+    heldBy = null;
+    delete reset.dataset.holding;
+    if (!cancelled) {
+      const now = Date.now();
+      apply(now - heldAt >= treeHoldMs ? 'hold' : 'tap', now);
+    }
+  }
+
+  reset.addEventListener('pointerdown', event => {
+    if (event.button === 0 && begin(event.pointerId)) {
+      event.preventDefault();
+      reset.setPointerCapture(event.pointerId);
+    }
+  });
+  reset.addEventListener('pointerup', event => end(event.pointerId));
+  reset.addEventListener('pointercancel', event => end(event.pointerId, true));
+  reset.addEventListener('lostpointercapture', event => end(event.pointerId, true));
+  reset.addEventListener('keydown', event => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    if (!event.repeat) begin(event.key);
+  });
+  reset.addEventListener('keyup', event => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    end(event.key);
+  });
+  reset.addEventListener('blur', () => {
+    if (typeof heldBy === 'string') end(heldBy, true);
+  });
+  reset.addEventListener('click', event => {
+    if (event.detail === 0) apply('tap', Date.now());
+  });
+  toggle.addEventListener('click', () => {
+    const now = Date.now();
+    if (!usable(now)) return;
+    setSwitch(!lightsOn);
+    apply(lightsOn ? 'on' : 'off', now);
+  });
+
+  setSwitch(true);
+  treeView = showAlert;
+  showAlert(null, 'Standby', Date.now());
+  return tile;
+}
+
 function renderEquipment(mounts) {
   equipmentFaces.forEach((face, i) => {
     const list = byId(face + 'Equipment');
@@ -1691,11 +1982,32 @@ async function enableBeeps() {
 }
 
 function updateClock() {
+  const now = Date.now();
   const started = attempt.deadline !== null;
-  const remaining = started ? Math.max(0, attempt.deadline - Date.now()) : duration;
-  const running = started && remaining > 0;
+  if (started && now < attempt.deadline && attempt.solved.length === requiredModules.length &&
+      !attempt.finishedAt && (attempt.strikes ?? 0) < strikeLimit) {
+    attempt.finishedAt = now;
+    saveAttempt();
+  }
+  const remaining = started ? Math.max(0, attempt.deadline - now) : duration;
+  updateTreeAlert(now, started && remaining > 0 && !attempt.finishedAt && (attempt.strikes ?? 0) < strikeLimit);
+
+  const strikes = attempt.strikes ?? 0;
+  const strikeText = strikes + ' / ' + strikeLimit + ' strikes';
+  if (byId('strikes').textContent !== strikeText) byId('strikes').textContent = strikeText;
+  const outcome = attempt.finishedAt ? 'Defused' : strikes >= strikeLimit ? 'Too many strikes' :
+    started && remaining === 0 ? 'Time up' : '';
+  const running = started && !outcome;
+  if (renderedOutcome !== outcome) {
+    renderedOutcome = outcome;
+    if (outcome) {
+      treeView?.(null, 'Standby');
+      showTreeNotice(outcome === 'Defused' ? 'Countdown defused.' : 'Countdown failed. ' + outcome + '.');
+      for (const tile of document.querySelectorAll('.module[data-module]')) tile.inert = true;
+    }
+  }
   const seconds = Math.ceil(remaining / 1000);
-  const display = started && !running ? 'Time up' :
+  const display = outcome ||
     String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
   byId('clock').textContent = display;
   const moduleClock = byId('pressModuleClock');
@@ -1774,6 +2086,9 @@ async function init() {
     let seed = fixed ? fixedSeed : randomSeed();
     while (!fixed && seed === attempt.seed) seed = randomSeed();
     stopBeeps();
+    renderedOutcome = '';
+    lastTreeChime = undefined;
+    showTreeNotice('');
     attempt = freshAttempt(seed);
     yawSteps = 4 * Math.round(yawSteps / 4);
     renderAttempt();
@@ -1781,7 +2096,9 @@ async function init() {
     saveAttempt();
   });
   byId('startClock').addEventListener('click', () => {
-    attempt.deadline = Date.now() + duration;
+    const now = Date.now();
+    attempt.deadline = now + duration;
+    if (attempt.solved.length === requiredModules.length) attempt.finishedAt = now;
     void enableBeeps();
     updateClock();
     saveAttempt();
