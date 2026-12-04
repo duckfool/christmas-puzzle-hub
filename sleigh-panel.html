@@ -71,6 +71,15 @@
   p { margin: 0 0 14px; }
   .game-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
   .module-zoom form { gap: 8px; flex-wrap: wrap; }
+  .sound-toggle {
+    background: #ffe6a0;
+    color: #25183c;
+    border: 2px solid #25183c;
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-weight: 800;
+  }
+  .game-toolbar .sound-toggle { margin-inline-start: auto; }
   #solved { margin: 0; color: var(--ink-muted); }
   .tree-notice { min-height: 1.5em; margin: 2px 0 8px; color: var(--warning); }
   #zoomTreeNotice:empty { display: none; }
@@ -678,7 +687,7 @@
     </div>
     <div class="game-toolbar">
       <button type="button" id="startClock">Start timer</button>
-      <button type="button" id="soundToggle" role="switch" aria-label="Game sound" aria-checked="true">Sound on</button>
+      <button type="button" id="soundToggle" class="sound-toggle" role="switch" aria-label="Game sound" aria-checked="true">♫ Sound: On</button>
     </div>
     <div id="gameArea" hidden>
       <p id="solved" role="status">0 / 6 solved</p>
@@ -742,7 +751,7 @@
 </main>
 <dialog id="moduleZoom" class="module-zoom">
   <form method="dialog">
-    <button type="button" id="zoomSoundToggle" role="switch" aria-label="Game sound" aria-checked="true">Sound on</button>
+    <button type="button" id="zoomSoundToggle" class="sound-toggle" role="switch" aria-label="Game sound" aria-checked="true">♫ Sound: On</button>
     <button type="submit" id="closeModuleZoom" autofocus>Back to case</button>
   </form>
   <p id="zoomTreeNotice" class="tree-notice" role="status"></p>
@@ -780,6 +789,9 @@ const treeRules = {
 };
 const treeColors = Object.keys(treeRules);
 const treeWarningMs = 30000;
+const treeUrgentWindowMs = 10000;
+const treeWarningRepeatMs = 3000;
+const treeUrgentRepeatMs = 1000;
 const treeHoldMs = 2000;
 const treeDoubleTapMs = 1000;
 const buttonRules = {
@@ -820,9 +832,16 @@ const beepInterval = 5000;
 const soundStorageKey = 'perplex-mas-sleigh-sound';
 const cueNotes = {
   tick: [{ frequency: 935, start: 0, duration: 0.095, volume: 0.075, square: true }],
-  warning: [580, 810, 1080].map((frequency, index) => ({
-    frequency, start: index * 0.12, duration: 0.16, volume: 0.15
-  }))
+  warning: [850, 1120, 850, 1120].map((frequency, index) => ({
+    frequency, start: index * 0.12, duration: 0.11, volume: 0.15
+  })),
+  urgent: [1100, 1450, 1100, 1450].map((frequency, index) => ({
+    frequency, start: index * 0.09, duration: 0.085, volume: 0.18
+  })),
+  error: [
+    { frequency: 370, start: 0, duration: 0.13, volume: 0.13, square: true },
+    { frequency: 235, start: 0.13, duration: 0.2, volume: 0.11, square: true }
+  ]
 };
 const params = new URLSearchParams(location.search);
 const preview = params.has('preview');
@@ -837,6 +856,7 @@ let yawSteps = 0;
 let soundEnabled = readSoundPreference();
 let soundReady = false;
 let soundPlayer;
+let soundCue;
 let soundRequest = 0;
 const cueSources = {};
 let lastBeepStep = -1;
@@ -844,6 +864,7 @@ let attempt;
 let layout;
 let treeView;
 let lastTreeChime;
+let nextTreeChimeAt = 0;
 let renderedOutcome = '';
 
 function randomSeed() {
@@ -1019,6 +1040,7 @@ function renderStrikes() {
 function recordStrike(now = Date.now()) {
   if (getOutcome(now)) return;
   attempt.strikes = (attempt.strikes ?? 0) + 1;
+  playErrorCue();
   renderStrikes();
   saveAttempt();
 }
@@ -1792,6 +1814,14 @@ function showTreeNotice(text) {
   }
 }
 
+function playTreeAlertCue(alert, now) {
+  const urgentAt = alert.at - treeUrgentWindowMs;
+  const urgent = now >= urgentAt;
+  lastTreeChime = alert;
+  nextTreeChimeAt = urgent ? now + treeUrgentRepeatMs : Math.min(now + treeWarningRepeatMs, urgentAt);
+  void playCue(urgent ? 'urgent' : 'warning');
+}
+
 function updateTreeAlert(now, running) {
   if (!running) {
     treeView?.(null, 'Standby');
@@ -1813,9 +1843,10 @@ function updateTreeAlert(now, running) {
     alert = attempt.treeAlert;
   }
 
-  if (alert.color && soundEnabled && soundReady && !document.hidden && lastTreeChime !== alert) {
-    lastTreeChime = alert;
-    void playCue('warning');
+  if (alert.color && soundEnabled && soundReady && !document.hidden &&
+      (lastTreeChime !== alert || now >= nextTreeChimeAt) &&
+      !(soundCue === 'error' && !soundPlayer?.paused)) {
+    playTreeAlertCue(alert, now);
   }
   treeView?.(alert.color ? alert : null, 'Standby', now);
 }
@@ -1909,9 +1940,11 @@ function createTreeLightsModule() {
     if (action === 'tap' && progress.step === 1) firstTapAt = now;
     step = progress.step;
     if (progress.wrong) {
+      playErrorCue();
       setSwitch(true);
       feedback.textContent = 'Try again.';
     } else if (progress.complete) {
+      if (soundCue === 'warning' || soundCue === 'urgent') pauseSound();
       queueTreeAlert(now, currentAlert.color);
       showAlert(null, 'Standby', now);
       feedback.textContent = 'Lights reset.';
@@ -2023,7 +2056,7 @@ function readSoundPreference() {
 }
 
 function renderSoundControls() {
-  const label = soundEnabled ? 'Sound on' : 'Sound off';
+  const label = soundEnabled ? '♫ Sound: On' : '♫ Sound: Off';
   for (const id of ['soundToggle', 'zoomSoundToggle']) {
     const button = byId(id);
     button.disabled = typeof window.Audio !== 'function';
@@ -2079,6 +2112,7 @@ async function playCue(name) {
   const request = ++soundRequest;
   try {
     soundPlayer ??= byId('gameAudio');
+    soundCue = name;
     soundPlayer.src = getCueSource(name);
     await soundPlayer.play();
     if (request !== soundRequest) return;
@@ -2087,13 +2121,19 @@ async function playCue(name) {
     if (request !== soundRequest) return;
     soundEnabled = false;
     soundReady = false;
-    if (name === 'warning') lastTreeChime = undefined;
+    soundCue = undefined;
+    if (name === 'warning' || name === 'urgent') lastTreeChime = undefined;
   }
   renderSoundControls();
 }
 
+function playErrorCue() {
+  if (soundReady) void playCue('error');
+}
+
 function pauseSound() {
   soundRequest++;
+  soundCue = undefined;
   soundPlayer?.pause();
 }
 
@@ -2109,8 +2149,7 @@ function enableGameSound() {
   if (running) lastBeepStep = Math.floor(Math.max(0, duration - (attempt.deadline - now)) / beepInterval);
   const alert = attempt.treeAlert;
   if (running && alert?.color && now < alert.at) {
-    lastTreeChime = alert;
-    void playCue('warning');
+    playTreeAlertCue(alert, now);
   } else {
     void playCue('tick');
   }
@@ -2146,7 +2185,7 @@ function updateClock() {
     renderedOutcome = outcome;
     renderSoundControls();
     if (outcome) {
-      pauseSound();
+      if (outcome !== 'Exploded' || soundCue !== 'error') pauseSound();
       treeView?.(null, 'Standby');
       showTreeNotice(outcome === 'Defused' ? 'Countdown defused.' :
         outcome === 'Exploded' ? 'Three strikes ended the countdown.' : 'Countdown failed. Time up.');
