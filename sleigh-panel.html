@@ -718,7 +718,7 @@ const treeRules = {
   White: { color: '#fffdf2', actions: ['off', 'tap', 'on'] }
 };
 const treeColors = Object.keys(treeRules);
-const treeWarningMs = 15000;
+const treeWarningMs = 30000;
 const treeHoldMs = 2000;
 const treeDoubleTapMs = 1000;
 const buttonRules = {
@@ -1718,7 +1718,6 @@ function updateTreeAlert(now, running) {
     if (alert.color) {
       attempt.strikes = (attempt.strikes ?? 0) + 1;
       queueTreeAlert(now, alert.color);
-      showTreeNotice('Tree lights timed out. One strike.');
     } else {
       const choices = treeColors.filter(color => color !== alert.previous);
       const color = choices[Math.floor(Math.random() * choices.length)];
@@ -1733,7 +1732,6 @@ function updateTreeAlert(now, running) {
     playTreeWarning(beepAudio);
   }
   treeView?.(alert.color ? alert : null, 'Standby', now);
-  if (alert.color) showTreeNotice('Overloaded Tree Lights needs attention');
 }
 
 function getTreeActionProgress(color, step, firstTapAt, action, now) {
