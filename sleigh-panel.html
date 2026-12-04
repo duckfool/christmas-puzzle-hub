@@ -386,6 +386,49 @@
   .holiday-button[data-holding="true"] { transform: translateY(3px); box-shadow: inset 0 3px 5px #0007; }
   .module-zoom .press-module { padding: 14px; gap: 12px; }
   .module-zoom .holiday-button { width: 132px; font-size: 1.15rem; }
+  .shopping-module {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    padding: 7px;
+    gap: 4px;
+  }
+  .shop-balance {
+    margin: 0;
+    padding: 3px 4px;
+    border-radius: 4px;
+    background: #161e1b;
+    color: #adffd5;
+    font: 650 clamp(.63rem, 2.5cqw, .86rem) ui-monospace, monospace;
+    text-align: center;
+  }
+  .shop-list {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: 3px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: thin;
+  }
+  .shop-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    min-height: 33px;
+    padding: 2px 4px;
+    border-radius: 3px;
+    background: #1b1e22;
+    font-size: clamp(.66rem, 2.4cqw, .8rem);
+    text-align: left;
+  }
+  .shop-item[aria-pressed="true"] { border-color: var(--mint); background: #294234; }
+  .shop-item strong { font-variant-numeric: tabular-nums; }
+  .shop-checkout { min-height: 29px; padding: 2px 5px; border-radius: 4px; font-size: .75rem; }
+  .module-zoom .shopping-module { grid-template-rows: auto 219px auto auto; gap: 8px; padding: 12px; }
+  .module-zoom .shop-item, .module-zoom .shop-checkout { min-height: 44px; font-size: .95rem; }
+  .module-zoom .shop-balance { font-size: 1rem; }
   @media (prefers-reduced-motion: reduce) { .case { transition: none; } }
 </style>
 </head>
@@ -466,15 +509,25 @@
 
 const ribbonModule = 'Christmas Ribbons';
 const pressModule = 'Christmas Button';
+const shoppingModule = 'Christmas Shopping';
 const modules = [
   ribbonModule, pressModule, 'Sleigh Signals', 'Snow Dial',
-  'Bell Sequence', 'Frost Grid', 'Parcel Scale'
+  'Bell Sequence', 'Frost Grid', shoppingModule
 ];
 const buttonRules = {
   Red: { WRAP: [2, 0], RING: [5, 1], GLOW: [8, 2] },
   Gold: { WRAP: [7, 1], RING: [3, 2], GLOW: [0, 0] },
   Green: { WRAP: [4, 2], RING: [9, 0], GLOW: [6, 1] }
 };
+const shopDepartments = {
+  Toys: [['Jingle yo-yo', 4], ['Wind-up penguin', 7], ['Snow maze', 9], ['Mini train', 12], ['Wooden sled', 15]],
+  Decorations: [['Paper star', 3], ['Velvet bow', 6], ['Pine garland', 8], ['Snow globe', 11], ['Wreath', 14]],
+  Treats: [['Candy cane', 2], ['Cocoa tin', 5], ['Gingerbread', 7], ['Peppermint bark', 10], ['Cookie box', 13]],
+  Warmth: [['Hand warmers', 4], ['Wool socks', 6], ['Knit hat', 9], ['Mittens', 12], ['Fleece blanket', 16]]
+};
+const shopCatalog = Object.entries(shopDepartments).flatMap(([department, stock]) =>
+  stock.map(([name, price]) => ({ department, name, price }))
+);
 const portTypes = ['Ethernet', 'HDMI', 'USB-A', 'USB-C', 'Audio', 'Serial'];
 const indicatorNames = ['AUX', 'NAV', 'PWR', 'SIG', 'CAB', 'ICE'];
 const fixedSeed = 12906242;
@@ -559,7 +612,8 @@ function buildLayout(seed) {
   const color = buttonColors[integer(buttonColors.length)];
   const words = Object.keys(buttonRules[color]);
   const word = words[integer(words.length)];
-  return { slots, mounts, ribbons, pressButton: { color, word } };
+  const shop = buildShop(getCaseClues(mounts), shuffle, integer);
+  return { slots, mounts, ribbons, pressButton: { color, word }, shop };
 }
 
 function freshAttempt(seed) {
@@ -646,6 +700,10 @@ function renderSlots(gridId, slots, face, firstSlot = 1) {
       grid.append(createPressModule());
       return;
     }
+    if (name === shoppingModule) {
+      grid.append(createShoppingModule());
+      return;
+    }
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'module';
@@ -682,6 +740,36 @@ function getCaseClues(mounts) {
     batteryCount: parts.filter(part => part.kind === 'battery')
       .reduce((sum, holder) => sum + Number(holder.value[0]), 0)
   };
+}
+
+function getShoppingDepartments({ litCount, portPlates, lastSerialDigit, batteryCount }) {
+  if (litCount === 1 && portPlates.some(ports => ports.includes('HDMI'))) return ['Decorations', 'Treats'];
+  if (lastSerialDigit % 2 === 0) return ['Toys', 'Decorations'];
+  if (batteryCount >= 3) return ['Toys', 'Warmth'];
+  return ['Treats', 'Warmth'];
+}
+
+function buildShop(clues, shuffle, integer) {
+  const departments = getShoppingDepartments(clues);
+  const matches = (a, b) => a.department !== b.department &&
+    departments.includes(a.department) && departments.includes(b.department);
+  const pairs = shopCatalog.flatMap((first, i) => shopCatalog.slice(i + 1)
+    .map(second => ({ first, second, total: first.price + second.price })));
+  const valid = pairs.filter(pair => matches(pair.first, pair.second));
+  const decoys = pairs.filter(pair => !matches(pair.first, pair.second));
+  // Keep at least one wrong-department pair with the same total.
+  const options = valid.flatMap(answer => decoys.filter(pair => pair.total === answer.total)
+    .map(decoy => ({ answer, decoy })));
+  const { answer, decoy } = options[integer(options.length)];
+  const budget = answer.total;
+  const offers = [...new Set([answer.first, answer.second, decoy.first, decoy.second])];
+  for (const item of shuffle(shopCatalog.filter(item => !offers.includes(item)))) {
+    if (offers.length === 5) break;
+    // Adding a fifth offer must not create a second correct pair.
+    if (offers.some(other => item.price + other.price === budget && matches(item, other))) continue;
+    offers.push(item);
+  }
+  return { offers: shuffle(offers), budget, departments };
 }
 
 function getRibbonAnswer(ribbons, { lastSerialDigit, litCount, portPlates, batteryCount }) {
@@ -928,6 +1016,96 @@ function createPressModule() {
   press.addEventListener('contextmenu', event => event.preventDefault());
   press.addEventListener('blur', () => cancel(holding?.input));
   syncSolved();
+  return tile;
+}
+
+function createShoppingModule() {
+  const { offers, budget, departments } = layout.shop;
+  const saved = Array.isArray(attempt.shopCart) ? attempt.shopCart : [];
+  const selected = new Set(saved.filter(name => offers.some(item => item.name === name)).slice(0, 2));
+  const tile = document.createElement('section');
+  tile.className = 'module shopping-module';
+  tile.dataset.module = shoppingModule;
+  tile.setAttribute('aria-labelledby', 'shopModuleTitle');
+  const title = document.createElement('h3');
+  title.id = 'shopModuleTitle';
+  title.className = 'visually-hidden';
+  title.textContent = shoppingModule;
+  const balance = document.createElement('p');
+  balance.className = 'shop-balance';
+  const list = document.createElement('div');
+  list.className = 'shop-list';
+  list.setAttribute('role', 'group');
+  list.setAttribute('aria-label', 'Five items for sale');
+  const pay = document.createElement('button');
+  pay.type = 'button';
+  pay.className = 'shop-checkout';
+  pay.textContent = 'Buy pair';
+  const result = document.createElement('p');
+  result.className = 'ribbon-result';
+  result.setAttribute('role', 'status');
+  tile.append(title, balance, list, pay, createModuleFooter(tile, result));
+
+  function refreshCart() {
+    const solved = attempt.solved.includes(shoppingModule);
+    const spent = offers.reduce((sum, item) => sum + (selected.has(item.name) ? item.price : 0), 0);
+    balance.textContent = 'Budget $' + budget + ' · Left $' + (budget - spent);
+    tile.dataset.solved = String(solved);
+    pay.disabled = solved;
+    for (const row of list.children) {
+      row.disabled = solved;
+      row.setAttribute('aria-pressed', String(selected.has(row.dataset.item)));
+    }
+    if (solved) result.textContent = '✓ Sold';
+  }
+
+  for (const { name, price } of offers) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'shop-item';
+    row.dataset.item = name;
+    const product = document.createElement('span');
+    product.textContent = name;
+    const cost = document.createElement('strong');
+    cost.textContent = '$' + price;
+    row.append(product, cost);
+    row.addEventListener('click', () => {
+      if (selected.has(name)) selected.delete(name);
+      else if (selected.size < 2) selected.add(name);
+      else {
+        result.textContent = 'Choose only two.';
+        return;
+      }
+      result.textContent = '';
+      attempt.shopCart = [...selected];
+      refreshCart();
+      saveAttempt();
+    });
+    list.append(row);
+  }
+
+  pay.addEventListener('click', () => {
+    const cart = offers.filter(item => selected.has(item.name));
+    if (cart.length !== 2) {
+      result.textContent = 'Choose two items.';
+      return;
+    }
+    if (cart[0].price + cart[1].price !== budget) {
+      result.textContent = 'Spend the exact budget.';
+      return;
+    }
+    if (!departments.every(department => cart.some(item => item.department === department))) {
+      result.textContent = 'Wrong pair. Try again.';
+      return;
+    }
+    attempt.solved.push(shoppingModule);
+    refreshCart();
+    renderCount();
+    saveAttempt();
+    byId(byId('moduleZoom').open ? 'closeModuleZoom' : 'rotateRight').focus();
+  });
+
+  refreshCart();
   return tile;
 }
 
