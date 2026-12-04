@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleigh Signals Manual | The Christmas Countdown</title>
+<style>
+  :root { font-family: system-ui, sans-serif; line-height: 1.55; background: #f4efe3; color: #242620; }
+  body { margin: 0; }
+  main { width: min(100% - 36px, 590px); margin: 36px auto; }
+  header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0 14px; }
+  header > p { grid-column: 1 / -1; }
+  h1 { font-size: clamp(1.7rem, 6.5vw, 2.65rem); line-height: 1.1; margin: 8px 0 12px; }
+  h2 { margin: 1.4rem 0 .5rem; font-size: 1rem; }
+  li { margin-bottom: .5rem; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 6px 8px; border: 1px solid #a8ac9d; text-align: left; }
+  thead { background: #e6ede0; }
+  .series { color: #4e5647; font-weight: 650; }
+  .example { padding: 10px 12px; border-left: 4px solid #23734f; background: #e6ede0; }
+  code { font-size: 1.12rem; letter-spacing: .19em; white-space: nowrap; }
+  header svg { margin-top: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="88" height="79" viewBox="0 0 88 79" role="img" aria-labelledby="signals-sample-title">
+      <title id="signals-sample-title">Black-and-white sample with three numbered lamps, a message display, and four transmitter buttons</title>
+      <rect x="1.5" y="1.5" width="85" height="76" rx="7" fill="#fff" stroke="#111" stroke-width="3"/>
+      <g fill="#ddd" stroke="#111">
+        <circle cx="20" cy="20" r="8"/><circle cx="44" cy="20" r="8"/><circle cx="68" cy="20" r="8"/>
+        <rect x="10" y="34" width="68" height="16" rx="3" fill="#fff"/>
+        <rect x="10" y="58" width="12" height="11" rx="2"/><rect x="26" y="58" width="12" height="11" rx="2"/>
+        <rect x="42" y="58" width="12" height="11" rx="2"/><rect x="58" y="58" width="20" height="11" rx="2"/>
+      </g>
+      <g text-anchor="middle" fill="#111" font-family="monospace" font-weight="700">
+        <text x="20" y="23" font-size="8">1</text><text x="44" y="23" font-size="8">2</text><text x="68" y="23" font-size="8">3</text>
+        <text x="44" y="46" font-size="12">−··</text>
+        <text x="16" y="66" font-size="8">·</text><text x="32" y="66" font-size="8">−</text>
+        <text x="48" y="66" font-size="8">⌫</text><text x="68" y="66" font-size="6">SEND</text>
+      </g>
+    </svg>
+    <div>
+      <div class="series">The Christmas Countdown · Expert manual</div>
+      <h1>Sleigh Signals</h1>
+    </div>
+    <p>Decode one letter from each lamp, then use the casing clues to calculate a one-letter reply.</p>
+  </header>
+  <h2>Read the lamps</h2>
+  <p>Tap a numbered lamp to replay its letter. A short flash is a dot and a long flash is a dash. Record the letters in left-to-right order using the Morse chart below.</p>
+  <h2>Choose the starting letter</h2>
+  <p>Count individual batteries across the casing. A holder marked <strong>2 × AA</strong> counts as two batteries. Divide the total by three and use the remainder to pick a lamp.</p>
+  <table aria-label="Lamp selection by battery remainder">
+    <thead><tr><th scope="col">Remainder</th><th scope="col">Starting lamp</th></tr></thead>
+    <tbody><tr><td>0</td><td>1 · Left</td></tr><tr><td>1</td><td>2 · Middle</td></tr><tr><td>2</td><td>3 · Right</td></tr></tbody>
+  </table>
+  <h2>Calculate and send the reply</h2>
+  <ol>
+    <li>Find the alphabet positions of the two other letters (A = 1 through Z = 26). Subtract the smaller position from the larger to get the number of steps.</li>
+    <li>Move that many steps from the starting letter. If any casing indicator is lit, move backward through the alphabet. If all indicators are unlit or there are none, move forward. Wrap from Z to A when moving forward and from A to Z when moving backward.</li>
+    <li>Look up the resulting letter in the chart. Enter its dots and dashes and press <strong>Send</strong>. Use the delete key to remove the last symbol if needed.</li>
+  </ol>
+  <p class="example"><strong>Example.</strong> The lamps show F, K, M. One battery selects K. F and M are seven positions apart. With a lit indicator, move seven steps backward from K to D and send <code>−··</code>.</p>
+  <h2>Morse chart</h2>
+  <table aria-label="International Morse code for the English alphabet">
+    <thead><tr><th scope="col">Letter</th><th scope="col">Morse</th><th scope="col">Letter</th><th scope="col">Morse</th></tr></thead>
+    <tbody>
+        <tr><th scope="row">A</th><td><code aria-label="dot, dash">·−</code></td><th scope="row">N</th><td><code aria-label="dash, dot">−·</code></td></tr>
+        <tr><th scope="row">B</th><td><code aria-label="dash, dot, dot, dot">−···</code></td><th scope="row">O</th><td><code aria-label="dash, dash, dash">−−−</code></td></tr>
+        <tr><th scope="row">C</th><td><code aria-label="dash, dot, dash, dot">−·−·</code></td><th scope="row">P</th><td><code aria-label="dot, dash, dash, dot">·−−·</code></td></tr>
+        <tr><th scope="row">D</th><td><code aria-label="dash, dot, dot">−··</code></td><th scope="row">Q</th><td><code aria-label="dash, dash, dot, dash">−−·−</code></td></tr>
+        <tr><th scope="row">E</th><td><code aria-label="dot">·</code></td><th scope="row">R</th><td><code aria-label="dot, dash, dot">·−·</code></td></tr>
+        <tr><th scope="row">F</th><td><code aria-label="dot, dot, dash, dot">··−·</code></td><th scope="row">S</th><td><code aria-label="dot, dot, dot">···</code></td></tr>
+        <tr><th scope="row">G</th><td><code aria-label="dash, dash, dot">−−·</code></td><th scope="row">T</th><td><code aria-label="dash">−</code></td></tr>
+        <tr><th scope="row">H</th><td><code aria-label="dot, dot, dot, dot">····</code></td><th scope="row">U</th><td><code aria-label="dot, dot, dash">··−</code></td></tr>
+        <tr><th scope="row">I</th><td><code aria-label="dot, dot">··</code></td><th scope="row">V</th><td><code aria-label="dot, dot, dot, dash">···−</code></td></tr>
+        <tr><th scope="row">J</th><td><code aria-label="dot, dash, dash, dash">·−−−</code></td><th scope="row">W</th><td><code aria-label="dot, dash, dash">·−−</code></td></tr>
+        <tr><th scope="row">K</th><td><code aria-label="dash, dot, dash">−·−</code></td><th scope="row">X</th><td><code aria-label="dash, dot, dot, dash">−··−</code></td></tr>
+        <tr><th scope="row">L</th><td><code aria-label="dot, dash, dot, dot">·−··</code></td><th scope="row">Y</th><td><code aria-label="dash, dot, dash, dash">−·−−</code></td></tr>
+        <tr><th scope="row">M</th><td><code aria-label="dash, dash">−−</code></td><th scope="row">Z</th><td><code aria-label="dash, dash, dot, dot">−−··</code></td></tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>
