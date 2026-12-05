@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stocking Stuffers Manual | The Christmas Countdown</title>
+<style>
+  :root { font-family: system-ui, sans-serif; line-height: 1.5; background: #f4efe3; color: #242620; }
+  body { margin: 0; }
+  main { width: min(100% - 36px, 640px); margin: 36px auto; }
+  header { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
+  h1 { font-size: clamp(1.7rem, 6vw, 2.65rem); line-height: 1.1; margin: 8px 0; }
+  h2 { font-size: 1.3rem; margin-bottom: .3rem; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 7px 8px; border: 1px solid #a8ac9d; text-align: left; vertical-align: top; }
+  thead { background: #e6ede0; }
+  .series { color: #4e5647; font-weight: 650; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="94" height="80" viewBox="0 0 94 80" role="img" aria-label="Black-and-white sample showing an item and quantity controls">
+      <rect x="2" y="2" width="90" height="76" rx="7" fill="#fff" stroke="#111" stroke-width="3"/>
+      <rect x="34" y="14" width="26" height="16" rx="6" fill="#ddd" stroke="#111"/>
+      <path d="M34 20l-9-4v12l9-4m26-4 9-4v12l-9-4m-18-9 7 13m-1-13 7 13" fill="none" stroke="#111" stroke-width="1.5"/>
+      <g fill="#ddd" stroke="#111"><rect x="9" y="51" width="16" height="13" rx="2"/><rect x="42" y="51" width="15" height="13" rx="2"/><rect x="60" y="51" width="25" height="13" rx="2"/></g>
+      <g fill="#111" font-family="monospace" text-anchor="middle" font-size="7"><text x="47" y="42">PEPPERMINT</text><text x="17" y="60">−</text><text x="33" y="60">1</text><text x="49" y="60">+</text><text x="73" y="60">PACK</text></g>
+    </svg>
+    <div>
+      <div class="series">The Christmas Countdown · Expert manual</div>
+      <h1>Stocking Stuffers</h1>
+    </div>
+  </header>
+  <p>Each ordinary module you solve releases an item. Pack the correct quantity before solving another module. Overloaded Tree Lights never releases an item. Keep a running total of how many pieces you have packed.</p>
+  <h2>First four items</h2>
+  <p>Use the row for the item on the display. Add one more if the display says <strong>Back solve</strong>. Count individual batteries and count empty port plates when a rule asks for the number of plates.</p>
+  <table>
+    <thead><tr><th scope="col">Item</th><th scope="col">Quantity before the Back solve adjustment</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Peppermint</th><td>Start with 2. Add 1 if the last serial digit is odd.</td></tr>
+      <tr><th scope="row">Toy train</th><td>Start with 1. Add 2 if the case has any USB-A or USB-C port.</td></tr>
+      <tr><th scope="row">Orange</th><td>Start with 2. Add 1 if there are at least 3 batteries.</td></tr>
+      <tr><th scope="row">Bell</th><td>Start with 1. Add 1 for each lit casing indicator, up to 2 extra.</td></tr>
+      <tr><th scope="row">Gingerbread</th><td>Start with 2. Add 1 if there is an empty port plate.</td></tr>
+      <tr><th scope="row">Cocoa tin</th><td>Start with 1. Add 2 if the last serial digit is 5 or higher.</td></tr>
+      <tr><th scope="row">Ribbon spool</th><td>Start with 2. Add 1 if the case has at least 2 port plates.</td></tr>
+    </tbody>
+  </table>
+  <h2>Last item · Coal</h2>
+  <ol>
+    <li>Divide the total number of pieces already packed by 3. Start with 1 plus the remainder.</li>
+    <li>Add 1 if the number of batteries is even. Zero counts as even.</li>
+    <li>Add 1 if at least one port plate is empty. Use this total for coal.</li>
+  </ol>
+  <p>Use <strong>−</strong> and <strong>+</strong> to set a quantity, then press <strong>Pack</strong>. A wrong quantity costs a strike. After packing the coal, press <strong>Submit</strong> to finish.</p>
+</main>
+</body>
+</html>
