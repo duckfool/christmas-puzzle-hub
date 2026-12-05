@@ -1101,7 +1101,12 @@ function renderStrikes() {
 function recordStrike(now = Date.now()) {
   if (getOutcome(now)) return;
   attempt.strikes = (attempt.strikes ?? 0) + 1;
-  playErrorCue();
+  if (attempt.strikes === strikeLimit) {
+    pauseBackgroundMusic();
+    void playCue('explosion');
+  } else {
+    playErrorCue();
+  }
   renderStrikes();
   saveAttempt();
 }
@@ -2127,6 +2132,7 @@ function renderSoundControls() {
 }
 
 function getCueSource(name) {
+  if (name === 'explosion') return 'countdown-audio/explosion.mp3';
   if (cueSources[name]) return cueSources[name];
   const notes = cueNotes[name];
   const sampleRate = 16000;
@@ -2278,7 +2284,7 @@ function updateClock() {
     renderSoundControls();
     if (outcome) {
       pauseBackgroundMusic();
-      if (outcome !== 'Exploded' || soundCue !== 'error') pauseSound();
+      if (outcome !== 'Exploded' || soundCue !== 'explosion') pauseSound();
       treeView?.(null, 'Standby');
       showTreeNotice(outcome === 'Defused' ? 'Countdown defused.' :
         outcome === 'Exploded' ? 'Three strikes ended the countdown.' : 'Countdown failed. Time up.');
