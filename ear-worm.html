@@ -64,7 +64,7 @@
   @media (max-width: 520px) {
     .pads { grid-template-columns: repeat(var(--mobile-pitch-count, 4), minmax(0, 1fr)); }
   }
-  button, .button {
+  button, .button, select {
     font: inherit;
     font-weight: 750;
     cursor: pointer;
@@ -76,7 +76,16 @@
     color: inherit;
   }
   button:disabled { cursor: default; opacity: .5; }
-  button:focus-visible, a:focus-visible { outline: 3px solid #fff1bb; outline-offset: 3px; }
+  button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #fff1bb; outline-offset: 3px; }
+  #roundTools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  #roundTools label { color: var(--cream); font-weight: 750; }
+  #roundChoice { min-width: 0; max-width: 100%; }
   .pad {
     min-height: clamp(64px, 16vw, 92px);
     padding: 0;
@@ -135,6 +144,11 @@
     <p id="instructions">Practice with the pitch buttons. In each round, listen to a melody and tap its pitches back in order.</p>
   </header>
   <section class="board" aria-label="Pitch controls">
+    <form id="roundTools" hidden>
+      <label for="roundChoice">Admin playtest</label>
+      <select id="roundChoice" aria-label="Round"></select>
+      <button type="submit">Go to round</button>
+    </form>
     <div id="playArea">
       <div class="listen" id="listen">
         <p id="progress">Practice</p>
@@ -191,6 +205,11 @@ const challenges = [
 const practicePitches = [60, 62, 64, 65, 67, 69, 71, 72];
 const byId = id => document.getElementById(id);
 const padGroup = byId('pads');
+const roundTools = byId('roundTools');
+const roundChoice = byId('roundChoice');
+const adminSessionKey = 'perplex-mas-admin-token';
+let verifiedAdminToken;
+let playback;
 let pitches = practicePitches;
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audio;
@@ -229,7 +248,7 @@ async function resumeAudio() {
   if (audio.state !== 'running') await audio.resume();
 }
 
-function tone(pitch, at, duration) {
+function tone(pitch, at, duration, output = audio.destination) {
   const oscillator = audio.createOscillator();
   const volume = audio.createGain();
   oscillator.type = 'triangle';
@@ -238,7 +257,7 @@ function tone(pitch, at, duration) {
   volume.gain.linearRampToValueAtTime(.17, at + .018);
   volume.gain.exponentialRampToValueAtTime(.001, at + duration);
   oscillator.connect(volume);
-  volume.connect(audio.destination);
+  volume.connect(output);
   oscillator.start(at);
   oscillator.stop(at + duration);
   oscillator.onended = () => {
@@ -284,30 +303,46 @@ function render() {
 async function listen() {
   if (listening) return;
   const challenge = challenges[round];
+  const run = {};
+  playback = run;
   listening = true;
   say('Listen to the melody.');
   render();
   try {
     await resumeAudio();
+    if (playback !== run) return;
+    run.output = audio.createGain();
+    run.output.connect(audio.destination);
     let time = audio.currentTime + .06;
     for (const [index, pitch] of melody.entries()) {
       const step = challenge.steps[index] * challenge.beat;
-      tone(pitch, time, step * .88);
+      tone(pitch, time, step * .88, run.output);
       time += step;
     }
     await new Promise(resolve => setTimeout(resolve, (time - audio.currentTime) * 1000));
+    if (playback !== run) return;
     heard = true;
     say('Tap the pitches in order. Play at your own pace.');
   } catch {
-    say('Sound could not start. Tap Play rhythm to try again.', true);
+    if (playback === run) say('Sound could not start. Tap Play rhythm to try again.', true);
   } finally {
-    listening = false;
-    render();
+    if (playback === run) {
+      run.output?.disconnect();
+      playback = null;
+      listening = false;
+      render();
+    }
   }
 }
 
-function startRound() {
-  round++;
+function startRound(index = round + 1) {
+  playback?.output?.disconnect();
+  playback = null;
+  listening = false;
+  round = index;
+  roundChoice.value = String(index);
+  byId('playArea').hidden = false;
+  byId('victory').hidden = true;
   const notes = challenges[round].notes;
   pitches = [...new Set(notes)].sort((a, b) => a - b);
   melody = notes.map(note => pitches.indexOf(note));
@@ -377,6 +412,49 @@ byId('again').addEventListener('click', () => {
   render();
   byId('listenButton').focus();
 });
+function readAdminToken() {
+  try {
+    return sessionStorage.getItem(adminSessionKey);
+  } catch {
+    return null;
+  }
+}
+
+async function showRoundTools() {
+  roundTools.hidden = true;
+  verifiedAdminToken = null;
+  const token = readAdminToken();
+  if (!token) return;
+  try {
+    const url = new URL('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check');
+    if (sessionStorage.getItem('perplex-testing') === '1') url.searchParams.set('testing', '1');
+    const response = await fetch(url, {
+      headers: { Authorization: 'Bearer ' + token },
+      cache: 'no-store'
+    });
+    if (!response.ok || (await response.json()).authenticated !== true || readAdminToken() !== token) return;
+    verifiedAdminToken = token;
+    roundTools.hidden = false;
+  } catch {
+    // Playtest controls stay hidden when admin access cannot be verified.
+  }
+}
+
+roundChoice.replaceChildren(...challenges.map((challenge, index) =>
+  new Option('Round ' + (index + 1) + ' · ' + (challenge.title || challenge.inspiration), String(index))));
+roundTools.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!verifiedAdminToken || readAdminToken() !== verifiedAdminToken) {
+    roundTools.hidden = true;
+    return;
+  }
+  const index = Number(roundChoice.value);
+  if (Number.isInteger(index) && index >= 0 && index < challenges.length) startRound(index);
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) void showRoundTools();
+});
+void showRoundTools();
 renderPads();
 render();
 </script>
