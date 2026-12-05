@@ -820,7 +820,7 @@
   <button type="button" id="resetAfterExplosion" autofocus>Reset puzzle</button>
 </dialog>
 <audio id="gameAudio" preload="none" hidden></audio>
-<audio id="backgroundMusic" preload="none" loop hidden></audio>
+<audio id="backgroundMusic" preload="none" hidden></audio>
 <script>
 'use strict';
 
@@ -887,7 +887,10 @@ const fixedSeed = 12906242;
 const duration = 10 * 60 * 1000;
 const beepInterval = 5000;
 const soundStorageKey = 'perplex-mas-sleigh-sound';
-const musicTracks = ['countdown-audio/dragon.mp3', 'countdown-audio/smileyface.mp3'];
+const musicTracks = [
+  { key: 'countdown-audio/dragon.mp3', source: 'countdown-audio/dragon-finale.mp3' },
+  { key: 'countdown-audio/smileyface.mp3', source: 'countdown-audio/smileyface-finale.mp3' }
+];
 const cueNotes = {
   tick: [{ frequency: 935, start: 0, duration: 0.095, volume: 0.075, square: true }],
   warning: [850, 1120, 850, 1120].map((frequency, index) => ({
@@ -2200,15 +2203,28 @@ function pauseBackgroundMusic() {
   byId('backgroundMusic').pause();
 }
 
+function alignBackgroundMusic(now = Date.now()) {
+  const music = byId('backgroundMusic');
+  if (!Number.isFinite(music.duration) || attempt.deadline === null || getOutcome(now)) return;
+  const elapsed = Math.max(0, duration - (attempt.deadline - now)) / 1000;
+  if (Math.abs(music.currentTime - elapsed) > 0.25) {
+    music.currentTime = Math.min(elapsed, music.duration);
+  }
+}
+
 function syncBackgroundMusic(now = Date.now()) {
   const music = byId('backgroundMusic');
   if (!soundEnabled || document.hidden || attempt.deadline === null || getOutcome(now)) {
     music.pause();
     return;
   }
-  const track = musicTracks.includes(attempt.musicTrack) ? attempt.musicTrack : musicTracks[attempt.seed % musicTracks.length];
-  if (music.getAttribute('src') !== track) music.setAttribute('src', track);
-  if (music.paused) void music.play().catch(() => {});
+  const track = musicTracks.find(option => option.key === attempt.musicTrack) ??
+    musicTracks[attempt.seed % musicTracks.length];
+  if (music.getAttribute('src') !== track.source) music.setAttribute('src', track.source);
+  if (music.paused) {
+    alignBackgroundMusic(now);
+    void music.play().catch(() => {});
+  }
 }
 
 function enableGameSound() {
@@ -2400,7 +2416,7 @@ async function init() {
     const now = Date.now();
     if (attempt.deadline !== null || getOutcome(now)) return;
     attempt.deadline = now + duration;
-    attempt.musicTrack = musicTracks[Math.floor(Math.random() * musicTracks.length)];
+    attempt.musicTrack = musicTracks[Math.floor(Math.random() * musicTracks.length)].key;
     if (attempt.solved.length === requiredModules.length) attempt.finishedAt = now;
     renderAttempt();
     if (!getOutcome(now)) enableGameSound();
@@ -2409,6 +2425,10 @@ async function init() {
   });
   for (const id of ['soundToggle', 'zoomSoundToggle']) {
     byId(id).addEventListener('click', toggleGameSound);
+  }
+  const music = byId('backgroundMusic');
+  for (const event of ['loadedmetadata', 'playing']) {
+    music.addEventListener(event, () => alignBackgroundMusic());
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
