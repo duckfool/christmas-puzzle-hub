@@ -132,7 +132,7 @@
   <nav aria-label="Puzzle navigation"><a href="home.html">← Puzzle Hub</a><span>10 HOURS OF PERPLEX-MAS</span></nav>
   <header>
     <h1>Ear Worm</h1>
-    <p id="instructions">Practice with the pitch buttons. In each round, listen to a song excerpt and tap its pitches back in order.</p>
+    <p id="instructions">Practice with the pitch buttons. In each round, listen to a melody and tap its pitches back in order.</p>
   </header>
   <section class="board" aria-label="Pitch controls">
     <div id="playArea">
@@ -172,16 +172,21 @@ const challenges = [
   { title: 'Jingle Bells', beat: .30,
     notes: [64, 64, 64, 64, 64, 64, 64, 67, 60, 62, 64],
     steps: [1, 1, 2, 1, 1, 2, 1, 1, 1.5, .5, 4] },
-  { title: 'Zelda’s Lullaby', clip: 'lullaby.mp3',
-    notes: [74, 72, 71, 69, 71, 74, 69, 67, 69, 71] },
-  { title: 'Plants vs. Zombies (Main Theme)', clip: 'garden.mp3',
-    notes: [55, 62, 61, 62, 65, 62, 70, 67, 74, 67] },
-  { title: 'Super Mario Bros. (World 1-1)', clip: 'ground.mp3',
-    notes: [76, 76, 76, 72, 76, 79, 67, 72, 67, 64, 69, 71] },
-  { title: 'MEGALOVANIA (Undertale)', clip: 'under.mp3',
-    notes: [62, 62, 74, 69, 68, 67, 65, 62, 65, 67, 60, 60, 74, 69, 68, 67, 65, 62, 65, 67] },
-  { title: 'One Beer — MF DOOM', clip: 'beer.mp3', part: 'bass line',
-    notes: [54, 52, 54, 49, 52, 54, 53, 54, 52, 54] }
+  { inspiration: 'Zelda’s Lullaby', beat: .36,
+    notes: [69, 72, 71, 72, 76, 74, 71, 69, 71, 69],
+    steps: [1.5, .5, 1, 1.5, .5, 1, 1.5, .5, 1, 2] },
+  { inspiration: 'Plants vs. Zombies', beat: .29,
+    notes: [57, 64, 63, 60, 65, 64, 67, 65, 63, 64, 60, 57],
+    steps: [1, .5, .5, 1.5, .5, 1, 1, .5, .5, 1.5, .5, 2] },
+  { inspiration: 'Super Mario Bros. World 1-1', beat: .23,
+    notes: [72, 69, 72, 76, 74, 67, 69, 71, 72, 71, 64, 67, 71, 69],
+    steps: [.75, .75, 1.5, 1, .5, 1.5, .75, .75, 1, .5, 1.5, .5, .5, 2] },
+  { inspiration: 'MEGALOVANIA from Undertale', beat: .22,
+    notes: [62, 62, 65, 73, 72, 68, 65, 70, 68, 60, 60, 67, 72, 73, 70, 65, 62],
+    steps: [.5, .5, 1.5, 1, .5, 1, .5, .5, 1, .5, .5, 1.5, .5, 1, .5, .5, 2] },
+  { inspiration: 'One Beer by MF DOOM', beat: .32,
+    notes: [55, 60, 66, 62, 58, 55, 57, 62, 60, 65, 55, 60, 66, 65, 62, 57, 58, 60, 55],
+    steps: [.75, .75, 1.5, .5, .5, 1.25, .75, .5, .5, 1, .75, .75, 1.5, .5, .5, 1, .5, 1, 2] }
 ];
 const practicePitches = [60, 62, 64, 65, 67, 69, 71, 72];
 const byId = id => document.getElementById(id);
@@ -189,7 +194,6 @@ const padGroup = byId('pads');
 let pitches = practicePitches;
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audio;
-const recordings = new Map();
 let round = -1;
 let melody = [];
 let answer = [];
@@ -277,53 +281,23 @@ function render() {
   }));
 }
 
-async function playRecording(clip) {
-  if (!recordings.has(clip)) {
-    const response = await fetch('assets/ear-worm/' + clip);
-    if (!response.ok) throw new Error('Recording is unavailable');
-    const buffer = await audio.decodeAudioData(await response.arrayBuffer());
-    recordings.set(clip, buffer);
-  }
-
-  const player = audio.createBufferSource();
-  player.buffer = recordings.get(clip);
-  player.connect(audio.destination);
-  try {
-    await new Promise((resolve, reject) => {
-      player.onended = resolve;
-      try {
-        player.start();
-      } catch (error) {
-        reject(error);
-      }
-    });
-  } finally {
-    player.disconnect();
-  }
-}
-
 async function listen() {
   if (listening) return;
   const challenge = challenges[round];
   listening = true;
-  say(challenge.part ? 'Follow the ' + challenge.part + '.' : 'Listen for the main melody.');
+  say('Listen to the melody.');
   render();
   try {
     await resumeAudio();
-    if (challenge.clip) {
-      await playRecording(challenge.clip);
-    } else {
-      let time = audio.currentTime + .06;
-      for (const [index, pitch] of melody.entries()) {
-        const step = challenge.steps[index] * challenge.beat;
-        tone(pitch, time, step * .88);
-        time += step;
-      }
-      await new Promise(resolve => setTimeout(resolve, (time - audio.currentTime) * 1000));
+    let time = audio.currentTime + .06;
+    for (const [index, pitch] of melody.entries()) {
+      const step = challenge.steps[index] * challenge.beat;
+      tone(pitch, time, step * .88);
+      time += step;
     }
+    await new Promise(resolve => setTimeout(resolve, (time - audio.currentTime) * 1000));
     heard = true;
-    say(challenge.part ? 'Tap the ' + challenge.part + ' pitches in order.' :
-      'Tap the pitches in order. Play at your own pace.');
+    say('Tap the pitches in order. Play at your own pace.');
   } catch {
     say('Sound could not start. Tap Play rhythm to try again.', true);
   } finally {
@@ -377,14 +351,16 @@ byId('submit').addEventListener('click', () => {
     return;
   }
   passed = true;
+  const challenge = challenges[round];
   if (round === challenges.length - 1) {
-    byId('lastSong').textContent = 'Final song · ' + challenges[round].title;
+    byId('lastSong').textContent = 'Final round inspired by ' + challenge.inspiration;
     byId('playArea').hidden = true;
     byId('victory').hidden = false;
     byId('victoryTitle').focus();
     return;
   }
-  say('Correct! You matched “' + challenges[round].title + '.”');
+  say(challenge.inspiration ? 'Correct! Inspired by ' + challenge.inspiration + '.' :
+    'Correct! You matched “' + challenge.title + '.”');
   render();
   byId('listenButton').focus();
 });
