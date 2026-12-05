@@ -832,6 +832,7 @@
 </dialog>
 <audio id="gameAudio" preload="none" hidden></audio>
 <audio id="backgroundMusic" preload="none" hidden></audio>
+<script src="puzzle-progress.js?v=2"></script>
 <script>
 'use strict';
 
@@ -930,8 +931,11 @@ const cueNotes = {
 };
 const params = new URLSearchParams(location.search);
 const preview = params.has('preview');
+const previewWin = params.get('preview') === 'win';
 const fixed = preview && params.get('layout') === 'fixed';
-const storageKey = 'perplex-mas-sleigh-panel-v1:' + (fixed ? 'fixed' : preview ? 'preview' : 'draft');
+const player = sessionStorage.getItem('christmas-event-user')?.toLowerCase();
+const storageKey = 'perplex-mas-sleigh-panel-v1:' +
+  (fixed ? 'fixed' : preview ? 'preview' : player && player !== 'admin' ? 'player:' + player : 'draft');
 const byId = id => document.getElementById(id);
 const horizontalSides = ['front', 'right', 'back', 'left'];
 const tiltSides = ['top', 'bottom'];
@@ -1072,6 +1076,7 @@ function readAttempt() {
 }
 
 function saveAttempt() {
+  if (previewWin) return;
   try {
     localStorage.setItem(storageKey, JSON.stringify(attempt));
   } catch {
@@ -2394,6 +2399,9 @@ function updateClock() {
       showGameNotice(outcome === 'Defused' ? 'Countdown defused.' :
         outcome === 'Exploded' ? 'Three strikes ended the countdown.' : 'Countdown failed. Time up.');
       for (const tile of document.querySelectorAll('.module[data-module]')) tile.inert = true;
+      if (outcome === 'Defused' && !preview) {
+        void window.recordPuzzleCompletion?.('christmas-countdown');
+      }
       if (outcome === 'Exploded') {
         const zoom = byId('moduleZoom');
         if (zoom.open) zoom.close();
@@ -2447,7 +2455,7 @@ function renderAttempt() {
   }
   setSide(attempt.side);
   byId('solved').hidden = !started;
-  byId('newAttempt').hidden = !started && !preview;
+  byId('newAttempt').hidden = previewWin || (!started && !preview);
   byId('gameArea').hidden = false;
   renderSoundControls();
   updateClock();
@@ -2496,13 +2504,18 @@ async function init() {
       return;
     }
     byId('adminControls').hidden = false;
-    if (fixed) {
+    if (fixed || previewWin) {
       byId('switchLayout').href = '?preview=play';
       byId('switchLayout').textContent = 'Load Random Layout';
     }
   }
 
   attempt = readAttempt();
+  if (previewWin) {
+    const now = Date.now();
+    attempt = { ...freshAttempt(fixedSeed), deadline: now + duration, finishedAt: now,
+      solved: [...requiredModules], stockingPacked: Array(stockingStages).fill(1) };
+  }
   yawSteps = horizontalSides.indexOf(attempt.wall);
   renderAttempt();
   saveAttempt();
