@@ -820,6 +820,7 @@
   <button type="button" id="resetAfterExplosion" autofocus>Reset puzzle</button>
 </dialog>
 <audio id="gameAudio" preload="none" hidden></audio>
+<audio id="backgroundMusic" preload="none" loop hidden></audio>
 <script>
 'use strict';
 
@@ -886,6 +887,7 @@ const fixedSeed = 12906242;
 const duration = 10 * 60 * 1000;
 const beepInterval = 5000;
 const soundStorageKey = 'perplex-mas-sleigh-sound';
+const musicTracks = ['countdown-audio/dragon.mp3', 'countdown-audio/smileyface.mp3'];
 const cueNotes = {
   tick: [{ frequency: 935, start: 0, duration: 0.095, volume: 0.075, square: true }],
   warning: [850, 1120, 850, 1120].map((frequency, index) => ({
@@ -2177,6 +2179,7 @@ async function playCue(name) {
     if (request !== soundRequest) return;
     soundEnabled = false;
     soundReady = false;
+    pauseBackgroundMusic();
     soundCue = undefined;
     if (name === 'warning' || name === 'urgent') lastTreeChime = undefined;
   }
@@ -2193,6 +2196,21 @@ function pauseSound() {
   soundPlayer?.pause();
 }
 
+function pauseBackgroundMusic() {
+  byId('backgroundMusic').pause();
+}
+
+function syncBackgroundMusic(now = Date.now()) {
+  const music = byId('backgroundMusic');
+  if (!soundEnabled || document.hidden || attempt.deadline === null || getOutcome(now)) {
+    music.pause();
+    return;
+  }
+  const track = musicTracks.includes(attempt.musicTrack) ? attempt.musicTrack : musicTracks[attempt.seed % musicTracks.length];
+  if (music.getAttribute('src') !== track) music.setAttribute('src', track);
+  if (music.paused) void music.play().catch(() => {});
+}
+
 function enableGameSound() {
   if (!soundEnabled || typeof window.Audio !== 'function') return;
   try {
@@ -2202,6 +2220,7 @@ function enableGameSound() {
   }
   const now = Date.now();
   const running = attempt.deadline !== null && !getOutcome(now);
+  if (running) syncBackgroundMusic(now);
   if (running) lastBeepStep = Math.floor(Math.max(0, duration - (attempt.deadline - now)) / beepInterval);
   const alert = attempt.treeAlert;
   if (running && alert?.color && now < alert.at) {
@@ -2219,6 +2238,7 @@ function toggleGameSound() {
   } else {
     soundReady = false;
     pauseSound();
+    pauseBackgroundMusic();
   }
   renderSoundControls();
 }
@@ -2241,6 +2261,7 @@ function updateClock() {
     renderedOutcome = outcome;
     renderSoundControls();
     if (outcome) {
+      pauseBackgroundMusic();
       if (outcome !== 'Exploded' || soundCue !== 'error') pauseSound();
       treeView?.(null, 'Standby');
       showTreeNotice(outcome === 'Defused' ? 'Countdown defused.' :
@@ -2317,6 +2338,10 @@ function resetAttempt() {
   let seed = fixed ? fixedSeed : randomSeed();
   while (!fixed && seed === attempt.seed) seed = randomSeed();
   pauseSound();
+  const music = byId('backgroundMusic');
+  music.pause();
+  music.removeAttribute('src');
+  music.load();
   lastBeepStep = -1;
   renderedOutcome = '';
   lastTreeChime = undefined;
@@ -2375,6 +2400,7 @@ async function init() {
     const now = Date.now();
     if (attempt.deadline !== null || getOutcome(now)) return;
     attempt.deadline = now + duration;
+    attempt.musicTrack = musicTracks[Math.floor(Math.random() * musicTracks.length)];
     if (attempt.solved.length === requiredModules.length) attempt.finishedAt = now;
     renderAttempt();
     if (!getOutcome(now)) enableGameSound();
@@ -2385,8 +2411,13 @@ async function init() {
     byId(id).addEventListener('click', toggleGameSound);
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pauseSound();
-    else updateClock();
+    if (document.hidden) {
+      pauseSound();
+      pauseBackgroundMusic();
+    } else {
+      syncBackgroundMusic();
+      updateClock();
+    }
   });
   setInterval(updateClock, 100);
 }
