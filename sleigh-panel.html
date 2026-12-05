@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#171a1e">
-<title>The Christmas Countdown | Perplex-Mas</title>
+<title>The Christmas Countdown | 10 Hours of Perplex-Mas</title>
 <style>
   :root {
     color-scheme: dark;
@@ -744,18 +744,14 @@
 <body>
 <main>
   <nav aria-label="Puzzle navigation">
-    <a href="home.html">← Puzzle Hub</a>
-    <small>Perplex-Mas</small>
+    <a id="countdownHome" href="home.html">← Puzzle Hub</a>
+    <small>10 HOURS OF PERPLEX-MAS</small>
   </nav>
   <h1>The Christmas Countdown</h1>
   <p class="muted" id="intro">Use the expert manual to solve each module.</p>
   <p id="loadError" role="status" hidden></p>
 
   <div id="panel" hidden>
-    <div class="controls" id="adminControls" hidden>
-      <a class="button" href="admin.html">Return to Admin</a>
-      <a class="button" id="switchLayout" href="?preview=play&amp;layout=fixed">Load Fixed Layout</a>
-    </div>
     <div class="game-toolbar">
       <button type="button" id="soundToggle" class="sound-toggle" role="switch" aria-label="Game sound" aria-checked="true">♫ Sound: On</button>
     </div>
@@ -848,6 +844,7 @@
 <audio id="gameAudio" preload="none" hidden></audio>
 <audio id="backgroundMusic" preload="none" hidden></audio>
 <script src="puzzle-progress.js?v=2"></script>
+<script src="development-mode.js?v=2" data-managed-preview></script>
 <script>
 'use strict';
 
@@ -2585,6 +2582,10 @@ function resetAttempt() {
   byId('startClock').focus();
 }
 
+function confirmResetAttempt() {
+  if (confirm(fixed ? 'Reset progress on the fixed layout?' : 'Clear progress and generate a new layout?')) resetAttempt();
+}
+
 async function init() {
   if (preview) {
     let allowed = false;
@@ -2598,11 +2599,17 @@ async function init() {
       error.hidden = false;
       return;
     }
-    byId('adminControls').hidden = false;
-    if (fixed || previewWin) {
-      byId('switchLayout').href = '?preview=play';
-      byId('switchLayout').textContent = 'Load Random Layout';
-    }
+    byId('countdownHome').href = 'admin.html';
+    byId('countdownHome').textContent = '← Admin Manager';
+    const playLink = fixed ? '?preview=play&layout=fixed' : '?preview=play';
+    window.showPerplexDevelopmentHeader?.([
+      ['Reset / Replay', playLink, previewWin ? undefined : event => {
+        event.preventDefault();
+        confirmResetAttempt();
+      }],
+      ['Preview Victory', '?preview=win'],
+      fixed ? ['Load Random Layout', '?preview=play'] : ['Load Fixed Layout', '?preview=play&layout=fixed']
+    ]);
   }
 
   attempt = readAttempt();
@@ -2623,10 +2630,7 @@ async function init() {
   byId('rotateRight').addEventListener('click', () => rotateHorizontal(1));
   byId('viewTop').addEventListener('click', () => tiltTo('top'));
   byId('viewBottom').addEventListener('click', () => tiltTo('bottom'));
-  byId('newAttempt').addEventListener('click', () => {
-    if (!confirm(fixed ? 'Reset progress on the fixed layout?' : 'Clear progress and generate a new layout?')) return;
-    resetAttempt();
-  });
+  byId('newAttempt').addEventListener('click', confirmResetAttempt);
   byId('retryCoalReward').addEventListener('click', () => { void claimCoalReward(); });
   byId('strikeOut').addEventListener('cancel', event => event.preventDefault());
   byId('resetAfterExplosion').addEventListener('click', () => {
