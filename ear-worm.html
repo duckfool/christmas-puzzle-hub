@@ -56,7 +56,14 @@
   .listen[data-playing] .meter span { opacity: 1; animation: pulse .43s ease-in-out infinite alternate; animation-delay: var(--delay); }
   @keyframes pulse { from { transform: scaleY(.5); } to { transform: scaleY(1.18); } }
   @media (prefers-reduced-motion: reduce) { .listen[data-playing] .meter span { animation: none; } }
-  .pads { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(5px, 2vw, 10px); }
+  .pads {
+    display: grid;
+    grid-template-columns: repeat(var(--pitch-count, 8), minmax(0, 1fr));
+    gap: clamp(5px, 2vw, 10px);
+  }
+  @media (max-width: 520px) {
+    .pads { grid-template-columns: repeat(var(--mobile-pitch-count, 4), minmax(0, 1fr)); }
+  }
   button, .button {
     font: inherit;
     font-weight: 750;
@@ -86,6 +93,9 @@
   [data-pitch="2"] { --note: #aee7d7; }
   [data-pitch="3"] { --note: #ffe0a2; }
   [data-pitch="4"] { --note: #f5b9ca; }
+  [data-pitch="5"] { --note: #f5cfb4; }
+  [data-pitch="6"] { --note: #c8e9a6; }
+  [data-pitch="7"] { --note: #adcddb; }
   #sequence {
     display: flex;
     flex-wrap: wrap;
@@ -122,7 +132,7 @@
   <nav aria-label="Puzzle navigation"><a href="home.html">← Puzzle Hub</a><span>10 HOURS OF PERPLEX-MAS</span></nav>
   <header>
     <h1>Ear Worm</h1>
-    <p id="instructions">Try the five pitches. When you're ready, listen to a rhythm and tap the pitches back in the same order.</p>
+    <p id="instructions">Practice with the pitch buttons. In each round, listen to a song excerpt and tap its pitches back in order.</p>
   </header>
   <section class="board" aria-label="Pitch controls">
     <div id="playArea">
@@ -136,13 +146,7 @@
         </div>
         <button type="button" id="listenButton" class="primary">Start challenges</button>
       </div>
-      <div class="pads" role="group" aria-label="Pitches, lowest to highest">
-        <button type="button" class="pad" data-pitch="0" aria-label="Pitch 1">1</button>
-        <button type="button" class="pad" data-pitch="1" aria-label="Pitch 2">2</button>
-        <button type="button" class="pad" data-pitch="2" aria-label="Pitch 3">3</button>
-        <button type="button" class="pad" data-pitch="3" aria-label="Pitch 4">4</button>
-        <button type="button" class="pad" data-pitch="4" aria-label="Pitch 5">5</button>
-      </div>
+      <div class="pads" id="pads" role="group" aria-label="Pitches, lowest to highest"></div>
       <ol id="sequence" aria-label="Your pitches" hidden></ol>
       <div class="actions" id="entryActions" hidden>
         <button type="button" id="submit" class="primary">Check sequence</button>
@@ -153,7 +157,7 @@
     </div>
     <div id="victory" hidden>
       <h2 id="victoryTitle" tabindex="-1">Ear Worm solved!</h2>
-      <p>All six rhythms matched.</p>
+      <p id="lastSong"></p>
       <div class="actions">
         <a href="home.html" class="button primary">Return to Puzzle Hub</a>
         <button type="button" id="again">Play again</button>
@@ -164,17 +168,32 @@
 <script>
 'use strict';
 
-const frequencies = [261.63, 329.63, 392.00, 466.16, 523.25];
 const challenges = [
-  { pitches: 3, beat: .42, steps: [1, 1.5, 1] },
-  { pitches: 4, beat: .39, steps: [1, .75, 1.25, 1] },
-  { pitches: 5, beat: .36, steps: [.75, .75, 1.5, 1, 1] },
-  { pitches: 5, beat: .34, steps: [1.25, .75, .75, 1.5, .75, 1] },
-  { pitches: 5, beat: .32, steps: [.75, 1.5, .75, .75, 1.25, 1, 1] },
-  { pitches: 5, beat: .30, steps: [1.5, .75, .75, 1, 1.5, .75, .75, 1] }
+  { title: 'Mary Had a Little Lamb', beat: .34,
+    notes: [64, 62, 60, 62, 64, 64, 64], steps: [1, 1, 1, 1, 1, 1, 2] },
+  { title: 'Jingle Bells', beat: .30,
+    notes: [64, 64, 64, 64, 64, 64, 64, 67, 60, 62, 64], steps: [1, 1, 2, 1, 1, 2, 1, 1, 1.5, .5, 4] },
+  { title: 'Ode to Joy', beat: .33,
+    notes: [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62],
+    steps: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, .5, 2] },
+  { title: 'Twinkle, Twinkle, Little Star', beat: .32,
+    notes: [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60],
+    steps: [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2] },
+  { title: 'We Wish You a Merry Christmas', beat: .31,
+    notes: [55, 60, 60, 62, 60, 59, 57, 57, 57, 62, 62, 64, 62, 60, 59, 55,
+      55, 64, 64, 65, 64, 62, 60, 57],
+    steps: [1, 1, .5, .5, .5, .5, 1, 1, 1, 1, .5, .5, .5, .5, 1, 2,
+      1, 1, .5, .5, .5, .5, 1, 2] },
+  { title: 'Joy to the World', beat: .32,
+    notes: [72, 71, 69, 67, 65, 64, 62, 60, 67, 69, 69, 71, 71, 72,
+      72, 72, 71, 69, 67, 67, 65, 64, 72, 72, 71, 69, 67, 67],
+    steps: [1.5, .5, 1, 1.5, .5, 1, 1, 2, .5, 1.5, .5, 1.5, .5, 2,
+      .5, .5, .5, .5, 1.5, .5, .5, .5, .5, .5, .5, .5, 1, 2] }
 ];
+const practicePitches = [60, 62, 64, 65, 67, 69, 71, 72];
 const byId = id => document.getElementById(id);
-const pads = [...document.querySelectorAll('.pad')];
+const padGroup = byId('pads');
+let pitches = practicePitches;
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audio;
 let round = -1;
@@ -184,10 +203,19 @@ let listening = false;
 let heard = false;
 let passed = false;
 
-function makeMelody(challenge) {
-  const notes = challenge.steps.map(() => Math.floor(Math.random() * challenge.pitches));
-  if (notes.every(note => note === notes[0])) notes[notes.length - 1] = (notes[0] + 1) % challenge.pitches;
-  return notes;
+function renderPads() {
+  padGroup.style.setProperty('--pitch-count', pitches.length);
+  const mobileCount = pitches.length === 6 ? 3 : pitches.length > 6 ? 4 : pitches.length;
+  padGroup.style.setProperty('--mobile-pitch-count', mobileCount);
+  padGroup.replaceChildren(...pitches.map((_, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pad';
+    button.dataset.pitch = String(index);
+    button.textContent = String(index + 1);
+    button.setAttribute('aria-label', 'Pitch ' + (index + 1));
+    return button;
+  }));
 }
 
 async function resumeAudio() {
@@ -207,7 +235,7 @@ function tone(pitch, at, duration) {
   const oscillator = audio.createOscillator();
   const volume = audio.createGain();
   oscillator.type = 'triangle';
-  oscillator.frequency.value = frequencies[pitch];
+  oscillator.frequency.value = 440 * 2 ** ((pitches[pitch] - 69) / 12);
   volume.gain.setValueAtTime(0, at);
   volume.gain.linearRampToValueAtTime(.17, at + .018);
   volume.gain.exponentialRampToValueAtTime(.001, at + duration);
@@ -236,7 +264,7 @@ function render() {
   play.disabled = listening;
   play.textContent = listening ? 'Playing…' : !inRound ? 'Start challenges' :
     passed ? 'Start round ' + (round + 2) : heard ? 'Replay rhythm' : 'Play rhythm';
-  for (const pad of pads) pad.disabled = listening || (inRound && (!heard || passed));
+  for (const pad of padGroup.children) pad.disabled = listening || (inRound && (!heard || passed));
   const sequence = byId('sequence');
   sequence.hidden = !inRound;
   byId('entryActions').hidden = !inRound || passed;
@@ -266,7 +294,7 @@ async function listen() {
     let time = audio.currentTime + .06;
     for (const [index, pitch] of melody.entries()) {
       const step = challenge.steps[index] * challenge.beat;
-      tone(pitch, time, Math.min(.24, step * .74));
+      tone(pitch, time, step * .88);
       time += step;
     }
     await new Promise(resolve => setTimeout(resolve, (time - audio.currentTime) * 1000));
@@ -282,30 +310,33 @@ async function listen() {
 
 function startRound() {
   round++;
-  melody = makeMelody(challenges[round]);
+  const notes = challenges[round].notes;
+  pitches = [...new Set(notes)].sort((a, b) => a - b);
+  melody = notes.map(note => pitches.indexOf(note));
+  renderPads();
   answer = [];
   passed = heard = false;
   void listen();
 }
 
-for (const [pitch, pad] of pads.entries()) {
-  pad.addEventListener('click', async () => {
-    if (listening || passed) return;
-    try {
-      await resumeAudio();
-      if (listening || passed) return;
-      tone(pitch, audio.currentTime, .22);
-    } catch {
-      say('Sound could not start. Tap a pitch to try again.', true);
-      return;
-    }
-    if (round >= 0 && heard && answer.length < melody.length) {
-      answer.push(pitch);
-      say('');
-      render();
-    }
-  });
-}
+padGroup.addEventListener('click', async event => {
+  const pad = event.target.closest('.pad');
+  if (!pad || pad.disabled || listening || passed) return;
+  const pitch = Number(pad.dataset.pitch);
+  try {
+    await resumeAudio();
+    if (listening || passed || !pad.isConnected) return;
+    tone(pitch, audio.currentTime, .22);
+  } catch {
+    say('Sound could not start. Tap a pitch to try again.', true);
+    return;
+  }
+  if (round >= 0 && heard && answer.length < melody.length) {
+    answer.push(pitch);
+    say('');
+    render();
+  }
+});
 
 byId('listenButton').addEventListener('click', () => {
   if (round < 0 || passed) startRound();
@@ -323,17 +354,20 @@ byId('submit').addEventListener('click', () => {
   }
   passed = true;
   if (round === challenges.length - 1) {
+    byId('lastSong').textContent = 'Final song · ' + challenges[round].title;
     byId('playArea').hidden = true;
     byId('victory').hidden = false;
     byId('victoryTitle').focus();
     return;
   }
-  say('Correct!');
+  say('Correct! You matched “' + challenges[round].title + '.”');
   render();
   byId('listenButton').focus();
 });
 byId('again').addEventListener('click', () => {
   round = -1;
+  pitches = practicePitches;
+  renderPads();
   melody = [];
   answer = [];
   passed = heard = false;
@@ -343,6 +377,7 @@ byId('again').addEventListener('click', () => {
   render();
   byId('listenButton').focus();
 });
+renderPads();
 render();
 </script>
 </body>
