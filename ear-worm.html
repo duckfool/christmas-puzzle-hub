@@ -179,8 +179,15 @@
     </div>
   </section>
 </main>
+<script src="puzzle-progress.js?v=2"></script>
+<script src="development-mode.js?v=1" data-managed-preview></script>
 <script>
 'use strict';
+
+const previewMode = new URLSearchParams(location.search).get('preview');
+const preview = previewMode === 'play' || previewMode === 'win';
+const puzzlePage = document.querySelector('main');
+if (preview) puzzlePage.hidden = true;
 
 const challenges = [
   { title: 'Jingle Bells', beat: .30,
@@ -377,6 +384,13 @@ byId('listenButton').addEventListener('click', () => {
 });
 byId('undo').addEventListener('click', () => { answer.pop(); say(''); render(); });
 byId('clear').addEventListener('click', () => { answer = []; say(''); render(); });
+function showVictory() {
+  byId('lastSong').textContent = 'Final round inspired by ' + challenges[challenges.length - 1].inspiration;
+  byId('playArea').hidden = true;
+  byId('victory').hidden = false;
+  byId('victoryTitle').focus();
+}
+
 byId('submit').addEventListener('click', () => {
   if (listening || !heard || passed || answer.length !== melody.length) return;
   if (!answer.every((pitch, index) => pitch === melody[index])) {
@@ -388,10 +402,8 @@ byId('submit').addEventListener('click', () => {
   passed = true;
   const challenge = challenges[round];
   if (round === challenges.length - 1) {
-    byId('lastSong').textContent = 'Final round inspired by ' + challenge.inspiration;
-    byId('playArea').hidden = true;
-    byId('victory').hidden = false;
-    byId('victoryTitle').focus();
+    showVictory();
+    if (!preview) void window.recordPuzzleCompletion?.('earworm');
     return;
   }
   say(challenge.inspiration ? 'Correct! Inspired by ' + challenge.inspiration + '.' :
@@ -400,6 +412,10 @@ byId('submit').addEventListener('click', () => {
   byId('listenButton').focus();
 });
 byId('again').addEventListener('click', () => {
+  if (previewMode === 'win') {
+    location.href = '?preview=play';
+    return;
+  }
   round = -1;
   pitches = practicePitches;
   renderPads();
@@ -451,12 +467,33 @@ roundTools.addEventListener('submit', event => {
   const index = Number(roundChoice.value);
   if (Number.isInteger(index) && index >= 0 && index < challenges.length) startRound(index);
 });
+async function verifyPlaytestAccess() {
+  await showRoundTools();
+  if (preview && !verifiedAdminToken) location.replace('admin.html');
+}
+
+async function init() {
+  renderPads();
+  render();
+  await verifyPlaytestAccess();
+  if (!preview || !verifiedAdminToken) return;
+
+  for (const link of puzzlePage.querySelectorAll('a[href="home.html"]')) {
+    link.href = 'admin.html';
+    link.textContent = 'Return to Admin Manager';
+  }
+  window.showPerplexDevelopmentHeader([
+    ['Reset / Replay', '?preview=play'],
+    ['Preview Victory', '?preview=win']
+  ]);
+  puzzlePage.hidden = false;
+  if (previewMode === 'win') showVictory();
+}
+
 window.addEventListener('pageshow', event => {
-  if (event.persisted) void showRoundTools();
+  if (event.persisted) void verifyPlaytestAccess();
 });
-void showRoundTools();
-renderPads();
-render();
+void init();
 </script>
 </body>
 </html>
