@@ -284,7 +284,13 @@
   }
   .stocking-module { grid-template-rows: 1fr auto auto; gap: 5px; padding: 8px; }
   .stocking-display { display: grid; align-content: center; justify-items: center; gap: 3px; text-align: center; }
-  .stocking-icon { font-size: 1.4rem; line-height: 1; }
+  .stocking-icon { height: 24px; font-size: 1.4rem; line-height: 1; }
+  .stocking-icon img, .victory-coal { object-fit: contain; image-rendering: pixelated; }
+  .stocking-icon img { width: 24px; height: 24px; vertical-align: top; }
+  .victory { border-color: #78a98c; background: #172822; }
+  .victory-coal { width: 90px; height: 90px; }
+  .victory h2 { color: var(--mint); }
+  .victory-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .stocking-item { font-weight: 750; line-height: 1.15; }
   .stocking-source { color: var(--ink-muted); font-size: .72rem; }
   .stocking-controls { display: grid; grid-template-columns: 1fr auto 1fr 1.6fr; align-items: center; gap: 3px; }
@@ -830,6 +836,15 @@
   <p id="strikeOutMessage">Three strikes ended this attempt.</p>
   <button type="button" id="resetAfterExplosion" autofocus>Reset puzzle</button>
 </dialog>
+<dialog id="countdownVictory" class="strike-out victory" aria-labelledby="countdownVictoryTitle">
+  <img id="victoryCoal" class="victory-coal" alt="Coal" width="90" height="90">
+  <h2 id="countdownVictoryTitle">Bomb Defused!</h2>
+  <p id="coalRewardStatus" role="status"></p>
+  <div class="victory-actions">
+    <button type="button" id="retryCoalReward" hidden>Retry Coal unlock</button>
+    <a class="button" id="victoryReturn" href="home.html" autofocus>Return to Puzzle Hub</a>
+  </div>
+</dialog>
 <audio id="gameAudio" preload="none" hidden></audio>
 <audio id="backgroundMusic" preload="none" hidden></audio>
 <script src="puzzle-progress.js?v=2"></script>
@@ -850,6 +865,9 @@ const modules = [
 const requiredModules = modules.filter(name => name !== needyModule);
 const stockingStages = requiredModules.length - 1;
 const maxStockingQuantity = 5;
+const inventoryApi = 'https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
+const countdownPuzzleId = 'christmas-countdown';
+const coalDiscoveryCode = '544386';
 const stockingItems = {
   Peppermint: { icon: '🍬', quantity: ({ lastSerialDigit }) => 2 + lastSerialDigit % 2 },
   'Toy train': { icon: '🚂', quantity: ({ portPlates }) => 1 + 2 * Number(portPlates.flat().some(port => port.startsWith('USB'))) },
@@ -858,7 +876,7 @@ const stockingItems = {
   Gingerbread: { icon: '🍪', quantity: ({ portPlates }) => 2 + Number(portPlates.some(plate => plate.length === 0)) },
   'Cocoa tin': { icon: '☕', quantity: ({ lastSerialDigit }) => 1 + 2 * Number(lastSerialDigit >= 5) },
   'Ribbon spool': { icon: '🎀', quantity: ({ portPlates }) => 2 + Number(portPlates.length >= 2) },
-  Coal: { icon: '◼' }
+  Coal: { image: 'https://minecraft.wiki/images/Coal_JE4_BE3.png?165e9&format=original' }
 };
 const strikeLimit = 3;
 const treeRules = {
@@ -953,6 +971,7 @@ let attempt;
 let layout;
 let treeView;
 let stockingView;
+let claimingCoal = false;
 let lastTreeChime;
 let nextTreeChimeAt = 0;
 let renderedOutcome = '';
@@ -1901,6 +1920,9 @@ function createStockingModule() {
   const icon = document.createElement('span');
   icon.className = 'stocking-icon';
   icon.setAttribute('aria-hidden', 'true');
+  const coal = document.createElement('img');
+  coal.src = stockingItems.Coal.image;
+  coal.alt = '';
   const itemLabel = document.createElement('strong');
   itemLabel.className = 'stocking-item';
   const source = document.createElement('span');
@@ -1940,7 +1962,11 @@ function createStockingModule() {
     if (item !== shownItem) selected = 1;
     shownItem = item;
     const back = item && layout.slots.indexOf(attempt.solved[packed]) >= 3;
-    icon.textContent = item ? stockingItems[item].icon : '🧦';
+    if (item === 'Coal') {
+      if (coal.parentElement !== icon) icon.replaceChildren(coal);
+    } else {
+      icon.textContent = item ? stockingItems[item].icon : '🧦';
+    }
     itemLabel.textContent = item || (solved ? 'Stocking filled' : ready ? 'Ready to submit' : 'Waiting for a solve');
     source.textContent = item && item !== 'Coal' ? (back ? 'Back solve' : 'Front solve') : '';
     tile.dataset.solved = String(solved);
@@ -2375,6 +2401,74 @@ function toggleGameSound() {
   renderSoundControls();
 }
 
+async function claimCoalReward() {
+  if (claimingCoal || preview || !player || player === 'admin' ||
+      sessionStorage.getItem('perplex-mas-admin-token') || getOutcome(Date.now()) !== 'Defused') return;
+  const wonAttempt = attempt;
+  const status = byId('coalRewardStatus');
+  const retry = byId('retryCoalReward');
+  claimingCoal = true;
+  retry.hidden = true;
+  status.textContent = 'Unlocking Coal…';
+  try {
+    const assignment = await fetch(inventoryApi + '/player-puzzles?username=' + encodeURIComponent(player),
+      { cache: 'no-store' });
+    if (!assignment.ok) throw Error('Could not verify assignment');
+    const { puzzles } = await assignment.json();
+    if (!Array.isArray(puzzles)) throw Error('Invalid puzzle list');
+    if (attempt !== wonAttempt) return;
+    if (!puzzles.some(puzzle => puzzle.puzzle_id === countdownPuzzleId)) {
+      status.textContent = 'Coal is available when you complete your assigned puzzle.';
+      return;
+    }
+    const response = await fetch(inventoryApi + '/redeem-discovery', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: coalDiscoveryCode })
+    });
+    if (!response.ok) {
+      const inventory = await fetch(inventoryApi + '/player-inventory', { cache: 'no-store' });
+      if (!inventory.ok) throw Error('Could not verify inventory');
+      const { items } = await inventory.json();
+      if (!items?.some(item => item.name === 'Coal' && Number(item.quantity) > 0)) throw Error('Coal unlock failed');
+    }
+    if (attempt !== wonAttempt) return;
+    attempt.coalClaimed = true;
+    saveAttempt();
+    status.textContent = 'Coal unlocked for the group.';
+  } catch {
+    if (attempt !== wonAttempt) return;
+    status.textContent = 'Coal could not be unlocked. Try again.';
+    retry.hidden = false;
+  } finally {
+    claimingCoal = false;
+  }
+}
+
+function showCountdownVictory() {
+  const zoom = byId('moduleZoom');
+  if (zoom.open) zoom.close();
+  byId('victoryCoal').src = stockingItems.Coal.image;
+  const returnLink = byId('victoryReturn');
+  const admin = preview || sessionStorage.getItem('perplex-mas-admin-token');
+  if (admin) {
+    returnLink.href = 'admin.html';
+    returnLink.textContent = 'Return to Admin';
+  }
+  const status = byId('coalRewardStatus');
+  byId('retryCoalReward').hidden = true;
+  if (admin) {
+    status.textContent = 'Preview reward · Coal';
+  } else if (attempt.coalClaimed === true) {
+    status.textContent = 'Coal unlocked for the group.';
+  } else if (!player || player === 'admin') {
+    status.textContent = 'Sign in from the Puzzle Hub to earn the Coal reward.';
+  } else {
+    void claimCoalReward();
+  }
+  byId('countdownVictory').showModal();
+}
+
 function updateClock() {
   const now = Date.now();
   const started = attempt.deadline !== null;
@@ -2399,8 +2493,9 @@ function updateClock() {
       showGameNotice(outcome === 'Defused' ? 'Countdown defused.' :
         outcome === 'Exploded' ? 'Three strikes ended the countdown.' : 'Countdown failed. Time up.');
       for (const tile of document.querySelectorAll('.module[data-module]')) tile.inert = true;
-      if (outcome === 'Defused' && !preview) {
-        void window.recordPuzzleCompletion?.('christmas-countdown');
+      if (outcome === 'Defused') {
+        if (!preview) void window.recordPuzzleCompletion?.(countdownPuzzleId);
+        showCountdownVictory();
       }
       if (outcome === 'Exploded') {
         const zoom = byId('moduleZoom');
@@ -2532,6 +2627,7 @@ async function init() {
     if (!confirm(fixed ? 'Reset progress on the fixed layout?' : 'Clear progress and generate a new layout?')) return;
     resetAttempt();
   });
+  byId('retryCoalReward').addEventListener('click', () => { void claimCoalReward(); });
   byId('strikeOut').addEventListener('cancel', event => event.preventDefault());
   byId('resetAfterExplosion').addEventListener('click', () => {
     byId('strikeOut').close();
