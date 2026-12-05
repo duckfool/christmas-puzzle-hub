@@ -34,6 +34,7 @@ async function loadSharedInventory(){
    items.append(list);
   }
   status.textContent='Group inventory synchronized.';
+  document.dispatchEvent(new Event('perplex-inventory-updated'));
  }catch(error){
   status.textContent='Unable to load group inventory. Please try again.';
   console.error(error);
