@@ -205,8 +205,10 @@ const challenges = [
   { title: 'MEGALOVANIA (Undertale)', clip: 'under-treble.mp3',
     padSamples: { 60: 2.008, 62: .008, 65: 1.383, 67: 1.133, 68: .883, 69: .508, 74: .258 }, sampleLength: .105,
     notes: [62, 62, 74, 69, 68, 67, 65, 62, 65, 67, 60, 60, 74, 69, 68, 67, 65, 62, 65, 67] },
-  { title: 'One Beer — MF DOOM', clip: 'beer.mp3', part: 'bass line',
-    notes: [54, 52, 54, 49, 52, 54, 53, 54, 52, 54] }
+  { title: 'One Beer — MF DOOM', clip: 'beer-clarinet.mp3', part: 'clarinet line',
+    padSamples: { 73: .383, 76: .133, 78: .008 }, sampleLength: .108,
+    notes: [78, 76, 78, 73, 76, 78, 76, 78, 73, 76, 78,
+      78, 76, 78, 73, 76, 78, 76, 78, 76, 78] }
 ];
 const practicePitches = [60, 62, 64, 65, 67, 69, 71, 72];
 const byId = id => document.getElementById(id);
