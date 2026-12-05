@@ -169,26 +169,19 @@
 'use strict';
 
 const challenges = [
-  { title: 'Mary Had a Little Lamb', beat: .34,
-    notes: [64, 62, 60, 62, 64, 64, 64], steps: [1, 1, 1, 1, 1, 1, 2] },
   { title: 'Jingle Bells', beat: .30,
-    notes: [64, 64, 64, 64, 64, 64, 64, 67, 60, 62, 64], steps: [1, 1, 2, 1, 1, 2, 1, 1, 1.5, .5, 4] },
-  { title: 'Ode to Joy', beat: .33,
-    notes: [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62],
-    steps: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, .5, 2] },
-  { title: 'Twinkle, Twinkle, Little Star', beat: .32,
-    notes: [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60],
-    steps: [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2] },
-  { title: 'We Wish You a Merry Christmas', beat: .31,
-    notes: [55, 60, 60, 62, 60, 59, 57, 57, 57, 62, 62, 64, 62, 60, 59, 55,
-      55, 64, 64, 65, 64, 62, 60, 57],
-    steps: [1, 1, .5, .5, .5, .5, 1, 1, 1, 1, .5, .5, .5, .5, 1, 2,
-      1, 1, .5, .5, .5, .5, 1, 2] },
-  { title: 'Joy to the World', beat: .32,
-    notes: [72, 71, 69, 67, 65, 64, 62, 60, 67, 69, 69, 71, 71, 72,
-      72, 72, 71, 69, 67, 67, 65, 64, 72, 72, 71, 69, 67, 67],
-    steps: [1.5, .5, 1, 1.5, .5, 1, 1, 2, .5, 1.5, .5, 1.5, .5, 2,
-      .5, .5, .5, .5, 1.5, .5, .5, .5, .5, .5, .5, .5, 1, 2] }
+    notes: [64, 64, 64, 64, 64, 64, 64, 67, 60, 62, 64],
+    steps: [1, 1, 2, 1, 1, 2, 1, 1, 1.5, .5, 4] },
+  { title: 'Zelda’s Lullaby', clip: 'lullaby.mp3',
+    notes: [74, 72, 71, 69, 71, 74, 69, 67, 69, 71] },
+  { title: 'Plants vs. Zombies (Main Theme)', clip: 'garden.mp3',
+    notes: [55, 62, 61, 62, 65, 62, 70, 67, 74, 67] },
+  { title: 'Super Mario Bros. (World 1-1)', clip: 'ground.mp3',
+    notes: [76, 76, 76, 72, 76, 79, 67, 72, 67, 64, 69, 71] },
+  { title: 'MEGALOVANIA (Undertale)', clip: 'under.mp3',
+    notes: [62, 62, 74, 69, 68, 67, 65, 62, 65, 67, 60, 60, 74, 69, 68, 67, 65, 62, 65, 67] },
+  { title: 'One Beer — MF DOOM', clip: 'beer.mp3', part: 'bass line',
+    notes: [54, 52, 54, 49, 52, 54, 53, 54, 52, 54] }
 ];
 const practicePitches = [60, 62, 64, 65, 67, 69, 71, 72];
 const byId = id => document.getElementById(id);
@@ -196,6 +189,7 @@ const padGroup = byId('pads');
 let pitches = practicePitches;
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 let audio;
+const recordings = new Map();
 let round = -1;
 let melody = [];
 let answer = [];
@@ -283,23 +277,53 @@ function render() {
   }));
 }
 
+async function playRecording(clip) {
+  if (!recordings.has(clip)) {
+    const response = await fetch('assets/ear-worm/' + clip);
+    if (!response.ok) throw new Error('Recording is unavailable');
+    const buffer = await audio.decodeAudioData(await response.arrayBuffer());
+    recordings.set(clip, buffer);
+  }
+
+  const player = audio.createBufferSource();
+  player.buffer = recordings.get(clip);
+  player.connect(audio.destination);
+  try {
+    await new Promise((resolve, reject) => {
+      player.onended = resolve;
+      try {
+        player.start();
+      } catch (error) {
+        reject(error);
+      }
+    });
+  } finally {
+    player.disconnect();
+  }
+}
+
 async function listen() {
   if (listening) return;
   const challenge = challenges[round];
   listening = true;
-  say('Listen to the rhythm.');
+  say(challenge.part ? 'Follow the ' + challenge.part + '.' : 'Listen for the main melody.');
   render();
   try {
     await resumeAudio();
-    let time = audio.currentTime + .06;
-    for (const [index, pitch] of melody.entries()) {
-      const step = challenge.steps[index] * challenge.beat;
-      tone(pitch, time, step * .88);
-      time += step;
+    if (challenge.clip) {
+      await playRecording(challenge.clip);
+    } else {
+      let time = audio.currentTime + .06;
+      for (const [index, pitch] of melody.entries()) {
+        const step = challenge.steps[index] * challenge.beat;
+        tone(pitch, time, step * .88);
+        time += step;
+      }
+      await new Promise(resolve => setTimeout(resolve, (time - audio.currentTime) * 1000));
     }
-    await new Promise(resolve => setTimeout(resolve, (time - audio.currentTime) * 1000));
     heard = true;
-    say('Tap the pitches in order. Play at your own pace.');
+    say(challenge.part ? 'Tap the ' + challenge.part + ' pitches in order.' :
+      'Tap the pitches in order. Play at your own pace.');
   } catch {
     say('Sound could not start. Tap Play rhythm to try again.', true);
   } finally {
