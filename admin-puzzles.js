@@ -11,6 +11,13 @@ const earWorm = {
  icon: '🎵',
  page_url: 'ear-worm.html'
 };
+const snowfield = {
+ puzzle_id: 'snowfield',
+ title: 'Snowfield',
+ description: 'Clear the minefield to unlock crafting for the group.',
+ icon: '❄️',
+ page_url: 'minesweeper.html'
+};
 async function api(path,body){const token=sessionStorage.getItem('perplex-mas-admin-token');if(!token)throw Error('Admin verification required');const r=await fetch(base+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store'});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data}
 function node(tag,value,parent){const e=document.createElement(tag);if(value)e.textContent=value;if(parent)parent.append(e);return e}
 function button(parent,label,fn){const b=node('button',label,parent);b.type='button';b.onclick=fn;return b}
@@ -27,10 +34,11 @@ function restorationManager(parent){
 function editor(parent,p={}){const form=node('form','',parent);form.style.cssText='display:grid;gap:8px;margin:12px 0';const fields={};for(const [key,label] of [['puzzle_id','Puzzle ID'],['title','Title'],['description','Description'],['icon','Icon'],['page_url','HTML page']]){const l=node('label',label,form);const i=node('input','',l);i.value=p[key]||'';i.required=['puzzle_id','title','page_url'].includes(key);i.style.width='100%';if(key==='puzzle_id'&&p.puzzle_id)i.readOnly=true;fields[key]=i}const b=node('button',p.puzzle_id?'Save details':'Register puzzle',form);b.type='submit';form.onsubmit=e=>{e.preventDefault();change('puzzle-library',Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value])))}}
 function launch(p,mode){const u=new URL(p.page_url,location.href);if(u.origin!==location.origin||!u.pathname.startsWith(new URL('.',location.href).pathname))return;u.searchParams.set('preview',mode);location.href=u.href}
 async function loadLibrary(){
- let library=await api('puzzle-library');
- if(library.puzzles.some(p=>p.puzzle_id===earWorm.puzzle_id))return library;
- await api('puzzle-library',earWorm);
- return api('puzzle-library');
+ const library=await api('puzzle-library');
+ const registeredIds=new Set(library.puzzles.map(puzzle=>puzzle.puzzle_id));
+ const missing=[earWorm,snowfield].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
+ for(const puzzle of missing)await api('puzzle-library',puzzle);
+ return missing.length?api('puzzle-library'):library;
 }
 async function load(){if(busy)return;busy=true;refresh.disabled=true;status.textContent='Loading library…';list.replaceChildren();try{const [lib,pr]=await Promise.all([loadLibrary(),api('puzzle-progress')]);const add=node('details','',list);node('summary','+ Register new puzzle',add);editor(add);for(const p of lib.puzzles){const row=node('section','',list);row.className='discovery-row';row.style.cssText='display:block;margin:12px 0';node('h3',p.icon+' '+p.title,row);node('p',p.page_url,row);const s=node('select','',row);for(const [v,label] of [['development','In Development'],['ready','Ready'],['released','Released']]){const o=node('option',label,s);o.value=v} s.value=p.status;s.onchange=()=>change('puzzle-status',{puzzle_id:p.puzzle_id,status:s.value});button(row,'Play in Development Mode',()=>launch(p,'play'));button(row,'Go to Win Screen',()=>launch(p,'win'));if(p.puzzle_id==='solitaire'){
  button(row,'Preview Final Victory',()=>launch(p,'final-win'));
