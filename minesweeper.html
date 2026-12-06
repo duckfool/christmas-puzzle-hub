@@ -26,7 +26,7 @@ h1 { margin: 18px 0 5px; font: 500 clamp(2.7rem, 12vw, 4.7rem)/1 Georgia, serif;
 .game { padding: clamp(9px, 3vw, 18px); border: 1px solid var(--edge); border-radius: 14px; background: #152437; }
 .controls, .meters { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .controls { flex-wrap: wrap; margin: 10px 0; }
-.controls div { display: flex; gap: 6px; }
+.controls p { margin: 0; color: var(--muted); font-size: .87rem; }
 .meters { color: var(--muted); font-size: .84rem; font-variant-numeric: tabular-nums; }
 .meters strong { color: #eaf5fc; font-size: 1rem; }
 button { font: inherit; touch-action: manipulation; }
@@ -34,7 +34,6 @@ button { font: inherit; touch-action: manipulation; }
   padding: 6px 12px; min-height: 42px; border: 1px solid var(--edge); border-radius: 7px;
   background: #253e56; color: #eaf5fc; cursor: pointer;
 }
-.controls button[aria-pressed="true"] { color: #12283b; background: var(--ice); border-color: var(--ice); font-weight: 750; }
 #board { display: grid; gap: 3px; grid-template-columns: repeat(9, minmax(0, 1fr)); }
 .cell {
   aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center;
@@ -71,10 +70,7 @@ button { font: inherit; touch-action: manipulation; }
   <section class="game" aria-label="Minesweeper puzzle">
     <div class="meters"><span>Mines left <strong id="remaining">10</strong></span><span>Time <strong id="time">0s</strong></span></div>
     <div class="controls">
-      <div role="group" aria-label="Tap action">
-        <button type="button" id="reveal" aria-pressed="true">Reveal</button>
-        <button type="button" id="flag" aria-pressed="false">Flag</button>
-      </div>
+      <p>Tap to reveal. Hold to flag.</p>
       <button type="button" id="reset">New field</button>
     </div>
     <div id="board" role="group" aria-label="9 by 9 minefield"></div>
@@ -98,21 +94,23 @@ const neighbors = Array.from({ length: size * size }, (_, index) => {
   }
   return adjacent;
 });
-let cells, state, mode, flags, cleared, hit, startedAt, timer;
+let cells, state, flags, cleared, hit, startedAt, timer;
+let press, suppressedIndex = -1;
 
-function setMode(value) {
-  mode = value;
-  byId('reveal').setAttribute('aria-pressed', String(value === 'reveal'));
-  byId('flag').setAttribute('aria-pressed', String(value === 'flag'));
+function stopPress() {
+  if (!press) return;
+  clearTimeout(press.timer);
+  press = null;
 }
 
 function reset() {
+  stopPress();
+  suppressedIndex = -1;
   clearInterval(timer);
   cells = neighbors.map(() => ({ mine: false, count: 0, open: false, flag: false }));
   state = 'ready';
   flags = cleared = 0;
   hit = -1;
-  setMode('reveal');
   byId('time').textContent = '0s';
   byId('status').textContent = 'Pick a square to start. Your first reveal is safe.';
   render();
@@ -132,7 +130,7 @@ function plantMines(first) {
   state = 'playing';
   startedAt = Date.now();
   timer = setInterval(updateTime, 250);
-  byId('status').textContent = 'Reveal safe squares or mark suspected mines with Flag.';
+  byId('status').textContent = 'Reveal safe squares or hold a square to flag it.';
 }
 
 function updateTime() {
@@ -213,12 +211,46 @@ for (let i = 0; i < neighbors.length; i++) {
   button.type = 'button';
   button.dataset.index = String(i);
   button.tabIndex = i === 0 ? 0 : -1;
-  button.addEventListener('click', () => activate(i, mode));
+  button.addEventListener('click', event => {
+    if (suppressedIndex === i && (event.detail !== 0 || event.pointerType)) {
+      suppressedIndex = -1;
+      return;
+    }
+    activate(i, 'reveal');
+  });
   button.addEventListener('contextmenu', event => {
     event.preventDefault();
-    activate(i, 'flag');
+    if (event.button === 2 && (!event.pointerType || event.pointerType === 'mouse')) activate(i, 'flag');
   });
   board.append(button);
+}
+
+board.addEventListener('pointerdown', event => {
+  const button = event.target.closest('.cell');
+  if (!button || !event.isPrimary || event.button !== 0 || state === 'won' || state === 'lost') return;
+  stopPress();
+  suppressedIndex = -1;
+  const index = Number(button.dataset.index);
+  button.setPointerCapture(event.pointerId);
+  const current = { index, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+  current.timer = setTimeout(() => {
+    if (press !== current) return;
+    suppressedIndex = index;
+    activate(index, 'flag');
+  }, 450);
+  press = current;
+});
+board.addEventListener('pointermove', event => {
+  if (press?.pointerId !== event.pointerId) return;
+  if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 9) {
+    suppressedIndex = press.index;
+    stopPress();
+  }
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  board.addEventListener(type, event => {
+    if (press?.pointerId === event.pointerId) stopPress();
+  });
 }
 
 board.addEventListener('focusin', event => {
@@ -244,8 +276,6 @@ board.addEventListener('keydown', event => {
     if (y >= 0 && y < size && x >= 0 && x < size) board.children[y * size + x].focus();
   }
 });
-byId('reveal').addEventListener('click', () => setMode('reveal'));
-byId('flag').addEventListener('click', () => setMode('flag'));
 byId('reset').addEventListener('click', reset);
 reset();
 </script>
