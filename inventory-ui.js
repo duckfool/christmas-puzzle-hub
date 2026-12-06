@@ -29,6 +29,9 @@ function itemImage(item, decorative){
   placeholder();
   return frame;
  }
+ if(item.item_id===docs.sheetMusicId && /\/treble-clef-1279909_1280\.png(?:[?#]|$)/i.test(item.image_url)){
+  frame.classList.add('inventory-item-image--clef');
+ }
  const img=document.createElement('img');
  img.alt=decorative?'':String(item.name||'Item');
  img.loading=decorative?'lazy':'eager';
