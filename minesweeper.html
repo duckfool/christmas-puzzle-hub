@@ -108,6 +108,7 @@ button { font: inherit; touch-action: manipulation; }
 const columns = 30;
 const rows = 16;
 const mineCount = 99;
+const flagHoldMs = 250;
 const byId = id => document.getElementById(id);
 const board = byId('board');
 const field = byId('fieldScroll');
@@ -128,8 +129,6 @@ let press, suppressedIndex = -1;
 let zoom = 1, pinch;
 
 function stopPress() {
-  if (!press) return;
-  clearTimeout(press.timer);
   press = null;
 }
 
@@ -275,13 +274,10 @@ board.addEventListener('pointerdown', event => {
   suppressedIndex = -1;
   const index = Number(button.dataset.index);
   button.setPointerCapture(event.pointerId);
-  const current = { index, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
-  current.timer = setTimeout(() => {
-    if (press !== current) return;
-    suppressedIndex = index;
-    activate(index, 'flag');
-  }, 250);
-  press = current;
+  press = {
+    index, pointerId: event.pointerId, x: event.clientX, y: event.clientY,
+    startedAt: event.timeStamp
+  };
 });
 board.addEventListener('pointermove', event => {
   if (press?.pointerId !== event.pointerId) return;
@@ -290,7 +286,20 @@ board.addEventListener('pointermove', event => {
     stopPress();
   }
 });
-for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+board.addEventListener('pointerup', event => {
+  if (press?.pointerId !== event.pointerId) return;
+  const { index, startedAt, x, y } = press;
+  stopPress();
+  if (Math.hypot(event.clientX - x, event.clientY - y) > 9) {
+    suppressedIndex = index;
+    return;
+  }
+  if (event.timeStamp - startedAt >= flagHoldMs) {
+    suppressedIndex = index;
+    activate(index, 'flag');
+  }
+});
+for (const type of ['pointercancel', 'lostpointercapture']) {
   board.addEventListener(type, event => {
     if (press?.pointerId === event.pointerId) stopPress();
   });
