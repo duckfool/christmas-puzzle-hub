@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowfield | Perplex-Mas</title>
+<style>
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #eaf5fc;
+  background: #101c30;
+  --ice: #c5e3f5;
+  --muted: #b8c8d9;
+  --edge: #436381;
+  --dark: #15263a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 5%, #294361, #101c30 65%); }
+main { width: min(100% - 24px, 520px); margin: auto; padding: 18px 0 40px; }
+nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: .78rem; color: var(--ice); }
+nav a { color: inherit; }
+nav span { font-weight: 700; letter-spacing: .065em; }
+h1 { margin: 18px 0 5px; font: 500 clamp(2.7rem, 12vw, 4.7rem)/1 Georgia, serif; color: #f0f9ff; letter-spacing: -.045em; }
+.instructions { margin: 0 0 16px; line-height: 1.45; color: var(--muted); }
+.game { padding: clamp(9px, 3vw, 18px); border: 1px solid var(--edge); border-radius: 14px; background: #152437; }
+.controls, .meters { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.controls { flex-wrap: wrap; margin: 10px 0; }
+.controls div { display: flex; gap: 6px; }
+.meters { color: var(--muted); font-size: .84rem; font-variant-numeric: tabular-nums; }
+.meters strong { color: #eaf5fc; font-size: 1rem; }
+button { font: inherit; touch-action: manipulation; }
+.controls button {
+  padding: 6px 12px; min-height: 42px; border: 1px solid var(--edge); border-radius: 7px;
+  background: #253e56; color: #eaf5fc; cursor: pointer;
+}
+.controls button[aria-pressed="true"] { color: #12283b; background: var(--ice); border-color: var(--ice); font-weight: 750; }
+#board { display: grid; gap: 3px; grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.cell {
+  aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center;
+  color: #20394e; font-size: clamp(.85rem, 4.6vw, 1.28rem); font-weight: 850;
+  border: 1px solid #b8daee; border-radius: 5px; background: linear-gradient(145deg, #def1fa, #9fc4de);
+  box-shadow: inset 0 -3px #5277954d; cursor: pointer; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.cell:hover:not([data-open="true"]) { background: #f0faff; }
+.cell[data-open="true"] { border-color: #405c76; background: #1d344b; color: #edf6ff; box-shadow: none; }
+.cell[data-open="true"][data-count="1"] { color: #8de1ff; }
+.cell[data-open="true"][data-count="2"] { color: #8defbd; }
+.cell[data-open="true"][data-count="3"] { color: #ffb192; }
+.cell[data-open="true"][data-count="4"] { color: #dac1ff; }
+.cell[data-open="true"][data-count="5"] { color: #ffcbd9; }
+.cell[data-mine="true"] { background: #62435a; border-color: #926580; color: #fff2ff; box-shadow: none; }
+.cell[data-hit="true"] { background: #a44b5e; }
+.cell[data-wrong="true"] { background: #f8c9bc; color: #77283b; }
+.cell[data-flag="true"] { color: #81324b; }
+.cell[data-mine="true"][data-flag="true"] { color: #ffd4e6; }
+:focus-visible { outline: 2px solid #ffe5a9; outline-offset: 1px; z-index: 1; }
+#status { margin: 11px 0 0; min-height: 1.5em; color: #dfeffc; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="Puzzle navigation">
+    <a href="home.html">← Puzzle Hub</a><span>10 HOURS OF PERPLEX-MAS</span>
+  </nav>
+  <header>
+    <h1>Snowfield</h1>
+    <p class="instructions">Clear the safe squares. Each number tells you how many mines touch that square, including diagonals.</p>
+  </header>
+  <section class="game" aria-label="Minesweeper puzzle">
+    <div class="meters"><span>Mines left <strong id="remaining">10</strong></span><span>Time <strong id="time">0s</strong></span></div>
+    <div class="controls">
+      <div role="group" aria-label="Tap action">
+        <button type="button" id="reveal" aria-pressed="true">Reveal</button>
+        <button type="button" id="flag" aria-pressed="false">Flag</button>
+      </div>
+      <button type="button" id="reset">New field</button>
+    </div>
+    <div id="board" role="group" aria-label="9 by 9 minefield"></div>
+    <p id="status" role="status">Pick a square to start. Your first reveal is safe.</p>
+  </section>
+</main>
+<script>
+'use strict';
+
+const size = 9;
+const mineCount = 10;
+const byId = id => document.getElementById(id);
+const board = byId('board');
+const neighbors = Array.from({ length: size * size }, (_, index) => {
+  const row = Math.floor(index / size), column = index % size;
+  const adjacent = [];
+  for (let y = Math.max(0, row - 1); y <= Math.min(size - 1, row + 1); y++) {
+    for (let x = Math.max(0, column - 1); x <= Math.min(size - 1, column + 1); x++) {
+      if (y !== row || x !== column) adjacent.push(y * size + x);
+    }
+  }
+  return adjacent;
+});
+let cells, state, mode, flags, cleared, hit, startedAt, timer;
+
+function setMode(value) {
+  mode = value;
+  byId('reveal').setAttribute('aria-pressed', String(value === 'reveal'));
+  byId('flag').setAttribute('aria-pressed', String(value === 'flag'));
+}
+
+function reset() {
+  clearInterval(timer);
+  cells = neighbors.map(() => ({ mine: false, count: 0, open: false, flag: false }));
+  state = 'ready';
+  flags = cleared = 0;
+  hit = -1;
+  setMode('reveal');
+  byId('time').textContent = '0s';
+  byId('status').textContent = 'Pick a square to start. Your first reveal is safe.';
+  render();
+}
+
+function plantMines(first) {
+  const protectedCells = new Set([first, ...neighbors[first]]);
+  const available = cells.map((_, i) => i).filter(i => !protectedCells.has(i));
+  for (let i = 0; i < mineCount; i++) {
+    const j = i + Math.floor(Math.random() * (available.length - i));
+    [available[i], available[j]] = [available[j], available[i]];
+    cells[available[i]].mine = true;
+  }
+  cells.forEach((cell, i) => {
+    cell.count = neighbors[i].filter(j => cells[j].mine).length;
+  });
+  state = 'playing';
+  startedAt = Date.now();
+  timer = setInterval(updateTime, 250);
+  byId('status').textContent = 'Reveal safe squares or mark suspected mines with Flag.';
+}
+
+function updateTime() {
+  byId('time').textContent = Math.floor((Date.now() - startedAt) / 1000) + 's';
+}
+
+function finish(outcome) {
+  state = outcome;
+  updateTime();
+  clearInterval(timer);
+  if (state === 'won') {
+    flags = mineCount;
+    cells.forEach(cell => { if (cell.mine) cell.flag = true; });
+    byId('status').textContent = 'Snowfield cleared! You found every safe square.';
+  } else {
+    byId('status').textContent = 'That square was a mine. Choose New field to try again.';
+  }
+}
+
+function openCells(starts) {
+  const pending = [...starts];
+  while (pending.length) {
+    const i = pending.pop();
+    const cell = cells[i];
+    if (cell.open || cell.flag) continue;
+    if (cell.mine) {
+      hit = i;
+      finish('lost');
+      return;
+    }
+    cell.open = true;
+    cleared++;
+    if (cell.count === 0) pending.push(...neighbors[i]);
+  }
+  if (cleared === cells.length - mineCount) finish('won');
+}
+
+function activate(i, action) {
+  if (state === 'won' || state === 'lost') return;
+  const cell = cells[i];
+  if (action === 'flag') {
+    if (cell.open) return;
+    cell.flag = !cell.flag;
+    flags += cell.flag ? 1 : -1;
+  } else if (!cell.flag) {
+    if (state === 'ready') plantMines(i);
+    if (!cell.open) {
+      openCells([i]);
+    } else if (cell.count && neighbors[i].filter(j => cells[j].flag).length === cell.count) {
+      openCells(neighbors[i]);
+    }
+  }
+  render();
+}
+
+function render() {
+  byId('remaining').textContent = String(mineCount - flags);
+  cells.forEach((cell, i) => {
+    const button = board.children[i];
+    const showMine = state === 'lost' && cell.mine;
+    const badFlag = state === 'lost' && cell.flag && !cell.mine;
+    button.dataset.open = String(cell.open);
+    button.dataset.count = cell.open ? String(cell.count) : '';
+    button.dataset.mine = String(showMine);
+    button.dataset.hit = String(i === hit);
+    button.dataset.wrong = String(badFlag);
+    button.dataset.flag = String(cell.flag);
+    button.textContent = badFlag ? '×' : cell.flag ? '⚑' : showMine ? '✹' : cell.open && cell.count ? cell.count : '';
+    const description = badFlag ? 'Incorrect flag' : showMine ? 'Mine' : cell.flag ? 'Flagged' :
+      cell.open ? (cell.count ? cell.count + ' adjacent mines' : 'Clear') : 'Covered';
+    button.setAttribute('aria-label', 'Row ' + (Math.floor(i / size) + 1) + ', column ' + (i % size + 1) + '. ' + description);
+  });
+}
+
+for (let i = 0; i < neighbors.length; i++) {
+  const button = document.createElement('button');
+  button.className = 'cell';
+  button.type = 'button';
+  button.dataset.index = String(i);
+  button.tabIndex = i === 0 ? 0 : -1;
+  button.addEventListener('click', () => activate(i, mode));
+  button.addEventListener('contextmenu', event => {
+    event.preventDefault();
+    activate(i, 'flag');
+  });
+  board.append(button);
+}
+
+board.addEventListener('focusin', event => {
+  const button = event.target.closest('.cell');
+  if (!button) return;
+  const previous = board.querySelector('[tabindex="0"]');
+  if (previous) previous.tabIndex = -1;
+  button.tabIndex = 0;
+});
+board.addEventListener('keydown', event => {
+  const button = event.target.closest('.cell');
+  if (!button) return;
+  const i = Number(button.dataset.index);
+  const row = Math.floor(i / size), column = i % size;
+  const directions = { ArrowUp: [row - 1, column], ArrowDown: [row + 1, column],
+    ArrowLeft: [row, column - 1], ArrowRight: [row, column + 1] };
+  if (event.key.toLowerCase() === 'f') {
+    event.preventDefault();
+    activate(i, 'flag');
+  } else if (Object.hasOwn(directions, event.key)) {
+    event.preventDefault();
+    const [y, x] = directions[event.key];
+    if (y >= 0 && y < size && x >= 0 && x < size) board.children[y * size + x].focus();
+  }
+});
+byId('reveal').addEventListener('click', () => setMode('reveal'));
+byId('flag').addEventListener('click', () => setMode('flag'));
+byId('reset').addEventListener('click', reset);
+reset();
+</script>
+</body>
+</html>
