@@ -14,12 +14,12 @@ const msg=$('itemManagerStatus'),grid=$('itemCatalog');
 const docs=window.PerplexDocuments;
 function updateDocumentFields(){
  const input=$('itemDocumentUrl');
- const isDocument=$('itemSection').value==='document';
+ const isDocument=$('itemIsDocument').checked;
  $('itemDocumentLink').hidden=!isDocument;
  input.disabled=!isDocument;
  input.setCustomValidity('');
 }
-$('itemSection').addEventListener('change',updateDocumentFields);
+$('itemIsDocument').addEventListener('change',updateDocumentFields);
 $('itemDocumentUrl').addEventListener('input',event=>event.target.setCustomValidity(''));
 function auth(){return {'Authorization':'Bearer '+sessionStorage.getItem(KEY)}}
 function card(item){
@@ -71,7 +71,7 @@ function openEdit(item){
  $('itemId').value=item.item_id;$('itemId').readOnly=true;$('itemId').dataset.edited='true';
  const {section,description,url}=docs.metadata(item);
  $('itemName').value=item.name;$('itemDescription').value=description;
- $('itemSection').value=section;$('itemDocumentUrl').value=url;
+ $('itemIsDocument').checked=section==='document';$('itemDocumentUrl').value=url;
  updateDocumentFields();
  $('itemImageUrl').value=item.image_url||'';$('itemQuantity').value=item.max_quantity;
  $('itemStackable').checked=Boolean(item.stackable);$('itemCraftable').checked=Boolean(item.craftable);
@@ -112,7 +112,7 @@ $('itemId').addEventListener('input',()=>{$('itemId').dataset.edited='true'});
 $('itemCreateForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const id=$('itemId').value.trim();
- const section=$('itemSection').value;
+ const section=$('itemIsDocument').checked?'document':'item';
  const link=$('itemDocumentUrl');
  const url=section==='document'?link.value.trim():'';
  if(url&&!docs.documentUrl(url)){
