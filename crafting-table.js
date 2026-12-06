@@ -19,7 +19,15 @@ window.mountPerplexCrafting=function(root,{request,loadItems,onCraft=()=>{}}){
    draw();
  }
  q(".mc-clear").onclick=()=>{if(busy)return;grid=Array(9).fill(null);reward=null;picker.hidden=true;status.textContent="";draw()};
- q(".mc-craft").onclick=async()=>{if(busy||!grid.some(Boolean))return;busy=true;picker.hidden=true;reward=null;draw();q(".mc-craft").disabled=true;try{const result=await request("/craft","POST",{pattern:grid});if(result.success){reward={...items.find(x=>x.item_id===result.item_id),...result.item,item_id:result.item_id,quantity:result.quantity};grid=Array(9).fill(null);status.textContent="Crafted "+(reward.name||reward.item_id)+"!";await refresh();onCraft()}else status.textContent=result.message||"Nothing happened."}catch(e){status.textContent=e.message}finally{busy=false;q(".mc-craft").disabled=false;draw()}};
+ q(".mc-craft").onclick=async()=>{if(busy||!grid.some(Boolean))return;busy=true;picker.hidden=true;reward=null;draw();q(".mc-craft").disabled=true;try{const result=await request("/craft","POST",{pattern:grid});if(result.success){reward={...items.find(x=>x.item_id===result.item_id),item_id:result.item_id,quantity:result.quantity};grid=Array(9).fill(null);
+     try{
+       await refresh();
+       reward={...reward,...items.find(x=>x.item_id===result.item_id),quantity:result.quantity};
+       status.textContent="Crafted "+(reward.name||reward.item_id)+"!";
+     }catch{
+       status.textContent="Crafted "+(reward.name||reward.item_id)+"! Could not refresh inventory.";
+     }
+     onCraft()}else status.textContent=result.message||"Nothing happened."}catch(e){status.textContent=e.message}finally{busy=false;q(".mc-craft").disabled=false;draw()}};
  draw();refresh().catch(e=>status.textContent=e.message);
 };
 })();

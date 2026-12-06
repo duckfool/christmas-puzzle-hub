@@ -24,9 +24,16 @@
       reward.hidden = false;
       retry.hidden = true;
       status.textContent = 'Unlocking crafting for everyone…';
+      const username = sessionStorage.getItem('christmas-event-user');
+      if (!username || username === 'admin' || sessionStorage.getItem('perplex-mas-admin-token')) {
+        status.textContent = 'Sign in as a player before starting Snowfield to unlock crafting for the group.';
+        return;
+      }
       pending = true;
       try {
-        const { unlocked } = await request('/crafting-access', 'POST', { puzzle_id: 'snowfield' });
+        const completion = await request('/puzzle-complete', 'POST', { username, puzzle_id: 'snowfield' });
+        if (completion.success !== true) throw new Error('Completion was not confirmed.');
+        const { unlocked } = await request('/crafting-access');
         if (unlocked !== true) throw new Error('Unlock was not confirmed.');
         status.textContent = 'Crafting is unlocked for everyone!';
         link.hidden = false;
