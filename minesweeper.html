@@ -66,6 +66,16 @@ button { font: inherit; touch-action: manipulation; }
   pointer-events: none;
   animation: flag-drop 210ms ease-out both;
 }
+.flag-cue {
+  position: fixed; z-index: 10; display: flex; align-items: center; gap: 6px;
+  transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap;
+  padding: 7px 11px; border: 1px solid #ddad68; border-radius: 9px;
+  background: #17293d; color: #ffe5a9; box-shadow: 0 3px 10px #08111ab0;
+  font-size: .84rem; font-weight: 750;
+}
+.flag-cue[hidden] { display: none; }
+.flag-cue[data-below="true"] { transform: translate(-50%, 0); }
+.flag-cue .flag-mark { color: #ffc789; font-size: 1.14rem; }
 @keyframes flag-drop {
   0% { opacity: 0; transform: translateY(-70%); }
   68% { opacity: 1; transform: translateY(5%); }
@@ -102,6 +112,9 @@ button { font: inherit; touch-action: manipulation; }
     <p id="status" role="status">Pick a square to start. Your first reveal is safe.</p>
   </section>
 </main>
+<div class="flag-cue" id="flagCue" aria-hidden="true" hidden>
+  <span class="flag-mark" id="flagCueIcon"></span><span id="flagCueText"></span>
+</div>
 <script>
 'use strict';
 
@@ -112,6 +125,7 @@ const flagHoldMs = 250;
 const byId = id => document.getElementById(id);
 const board = byId('board');
 const field = byId('fieldScroll');
+const flagCue = byId('flagCue');
 board.style.setProperty('--columns', columns);
 board.setAttribute('aria-label', columns + ' columns by ' + rows + ' rows, ' + mineCount + ' mines');
 const neighbors = Array.from({ length: columns * rows }, (_, index) => {
@@ -129,7 +143,20 @@ let press, suppressedIndex = -1;
 let zoom = 1, pinch;
 
 function stopPress() {
+  if (!press) return;
+  clearTimeout(press.timer);
   press = null;
+  flagCue.hidden = true;
+}
+
+function showFlagCue({ x, y }, flagged) {
+  const below = y < 90;
+  flagCue.dataset.below = String(below);
+  flagCue.style.left = Math.min(window.innerWidth - 76, Math.max(76, x)) + 'px';
+  flagCue.style.top = (y + (below ? 48 : -48)) + 'px';
+  byId('flagCueIcon').textContent = flagged ? '⚑' : '×';
+  byId('flagCueText').textContent = flagged ? 'Flag placed' : 'Flag removed';
+  flagCue.hidden = false;
 }
 
 function reset() {
@@ -274,10 +301,15 @@ board.addEventListener('pointerdown', event => {
   suppressedIndex = -1;
   const index = Number(button.dataset.index);
   button.setPointerCapture(event.pointerId);
-  press = {
-    index, pointerId: event.pointerId, x: event.clientX, y: event.clientY,
-    startedAt: event.timeStamp
-  };
+  const current = { index, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+  current.timer = setTimeout(() => {
+    if (press !== current) return;
+    suppressedIndex = index;
+    if (cells[index].open || state === 'won' || state === 'lost') return;
+    activate(index, 'flag');
+    showFlagCue(current, cells[index].flag);
+  }, flagHoldMs);
+  press = current;
 });
 board.addEventListener('pointermove', event => {
   if (press?.pointerId !== event.pointerId) return;
@@ -286,20 +318,7 @@ board.addEventListener('pointermove', event => {
     stopPress();
   }
 });
-board.addEventListener('pointerup', event => {
-  if (press?.pointerId !== event.pointerId) return;
-  const { index, startedAt, x, y } = press;
-  stopPress();
-  if (Math.hypot(event.clientX - x, event.clientY - y) > 9) {
-    suppressedIndex = index;
-    return;
-  }
-  if (event.timeStamp - startedAt >= flagHoldMs) {
-    suppressedIndex = index;
-    activate(index, 'flag');
-  }
-});
-for (const type of ['pointercancel', 'lostpointercapture']) {
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   board.addEventListener(type, event => {
     if (press?.pointerId === event.pointerId) stopPress();
   });
