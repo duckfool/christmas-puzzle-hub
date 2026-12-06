@@ -17,7 +17,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 5%, #294361, #101c30 65%); }
-main { width: min(100% - 24px, 520px); margin: auto; padding: 18px 0 40px; }
+main { width: min(100% - 24px, 1336px); margin: auto; padding: 18px 0 40px; }
 nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: .78rem; color: var(--ice); }
 nav a { color: inherit; }
 nav span { font-weight: 700; letter-spacing: .065em; }
@@ -34,7 +34,10 @@ button { font: inherit; touch-action: manipulation; }
   padding: 6px 12px; min-height: 42px; border: 1px solid var(--edge); border-radius: 7px;
   background: #253e56; color: #eaf5fc; cursor: pointer;
 }
-#board { display: grid; gap: 3px; grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.field-scroll { overflow: auto; max-height: min(67dvh, 696px); padding: 3px; border-radius: 7px; background: #102238; }
+#board { display: grid; gap: 3px; width: max-content; grid-template-columns: repeat(var(--columns), 40px); }
+.scroll-hint { display: none; margin: 0 0 8px; color: var(--muted); font-size: .82rem; }
+@media (max-width: 1350px), (max-height: 1030px) { .scroll-hint { display: block; } }
 .cell {
   aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center;
   color: #20394e; font-size: clamp(.85rem, 4.6vw, 1.28rem); font-weight: 850;
@@ -68,28 +71,34 @@ button { font: inherit; touch-action: manipulation; }
     <p class="instructions">Clear the safe squares. Each number tells you how many mines touch that square, including diagonals.</p>
   </header>
   <section class="game" aria-label="Minesweeper puzzle">
-    <div class="meters"><span>Mines left <strong id="remaining">10</strong></span><span>Time <strong id="time">0s</strong></span></div>
+    <div class="meters"><span>Mines left <strong id="remaining">99</strong></span><span>Time <strong id="time">0s</strong></span></div>
     <div class="controls">
       <p>Tap to reveal. Hold to flag.</p>
       <button type="button" id="reset">New field</button>
     </div>
-    <div id="board" role="group" aria-label="9 by 9 minefield"></div>
+    <p class="scroll-hint">Swipe or scroll to see more of the field.</p>
+    <div class="field-scroll" id="fieldScroll">
+      <div id="board" role="group"></div>
+    </div>
     <p id="status" role="status">Pick a square to start. Your first reveal is safe.</p>
   </section>
 </main>
 <script>
 'use strict';
 
-const size = 9;
-const mineCount = 10;
+const columns = 30;
+const rows = 16;
+const mineCount = 99;
 const byId = id => document.getElementById(id);
 const board = byId('board');
-const neighbors = Array.from({ length: size * size }, (_, index) => {
-  const row = Math.floor(index / size), column = index % size;
+board.style.setProperty('--columns', columns);
+board.setAttribute('aria-label', columns + ' columns by ' + rows + ' rows, ' + mineCount + ' mines');
+const neighbors = Array.from({ length: columns * rows }, (_, index) => {
+  const row = Math.floor(index / columns), column = index % columns;
   const adjacent = [];
-  for (let y = Math.max(0, row - 1); y <= Math.min(size - 1, row + 1); y++) {
-    for (let x = Math.max(0, column - 1); x <= Math.min(size - 1, column + 1); x++) {
-      if (y !== row || x !== column) adjacent.push(y * size + x);
+  for (let y = Math.max(0, row - 1); y <= Math.min(rows - 1, row + 1); y++) {
+    for (let x = Math.max(0, column - 1); x <= Math.min(columns - 1, column + 1); x++) {
+      if (y !== row || x !== column) adjacent.push(y * columns + x);
     }
   }
   return adjacent;
@@ -112,6 +121,7 @@ function reset() {
   flags = cleared = 0;
   hit = -1;
   byId('time').textContent = '0s';
+  byId('fieldScroll').scrollTo(0, 0);
   byId('status').textContent = 'Pick a square to start. Your first reveal is safe.';
   render();
 }
@@ -201,7 +211,7 @@ function render() {
     button.textContent = badFlag ? '×' : cell.flag ? '⚑' : showMine ? '✹' : cell.open && cell.count ? cell.count : '';
     const description = badFlag ? 'Incorrect flag' : showMine ? 'Mine' : cell.flag ? 'Flagged' :
       cell.open ? (cell.count ? cell.count + ' adjacent mines' : 'Clear') : 'Covered';
-    button.setAttribute('aria-label', 'Row ' + (Math.floor(i / size) + 1) + ', column ' + (i % size + 1) + '. ' + description);
+    button.setAttribute('aria-label', 'Row ' + (Math.floor(i / columns) + 1) + ', column ' + (i % columns + 1) + '. ' + description);
   });
 }
 
@@ -264,7 +274,7 @@ board.addEventListener('keydown', event => {
   const button = event.target.closest('.cell');
   if (!button) return;
   const i = Number(button.dataset.index);
-  const row = Math.floor(i / size), column = i % size;
+  const row = Math.floor(i / columns), column = i % columns;
   const directions = { ArrowUp: [row - 1, column], ArrowDown: [row + 1, column],
     ArrowLeft: [row, column - 1], ArrowRight: [row, column + 1] };
   if (event.key.toLowerCase() === 'f') {
@@ -273,7 +283,7 @@ board.addEventListener('keydown', event => {
   } else if (Object.hasOwn(directions, event.key)) {
     event.preventDefault();
     const [y, x] = directions[event.key];
-    if (y >= 0 && y < size && x >= 0 && x < size) board.children[y * size + x].focus();
+    if (y >= 0 && y < rows && x >= 0 && x < columns) board.children[y * columns + x].focus();
   }
 });
 byId('reset').addEventListener('click', reset);
