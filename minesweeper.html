@@ -61,6 +61,20 @@ button { font: inherit; touch-action: manipulation; }
 .cell[data-hit="true"] { background: #a44b5e; }
 .cell[data-wrong="true"] { background: #f8c9bc; color: #77283b; }
 .cell[data-flag="true"] { color: #81324b; }
+.flag-mark {
+  line-height: 1;
+  pointer-events: none;
+  animation: flag-drop 210ms ease-out both;
+}
+@keyframes flag-drop {
+  0% { opacity: 0; transform: translateY(-70%); }
+  68% { opacity: 1; transform: translateY(5%); }
+  84% { transform: translateY(-10%); }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flag-mark { animation: none; }
+}
 .cell[data-mine="true"][data-flag="true"] { color: #ffd4e6; }
 :focus-visible { outline: 2px solid #ffe5a9; outline-offset: 1px; z-index: 1; }
 #status { margin: 11px 0 0; min-height: 1.5em; color: #dfeffc; font-size: .9rem; }
@@ -215,7 +229,19 @@ function render() {
     button.dataset.hit = String(i === hit);
     button.dataset.wrong = String(badFlag);
     button.dataset.flag = String(cell.flag);
-    button.textContent = badFlag ? '×' : cell.flag ? '⚑' : showMine ? '✹' : cell.open && cell.count ? cell.count : '';
+    const symbol = badFlag ? '×' : cell.flag ? '⚑' : showMine ? '✹' : cell.open && cell.count ? String(cell.count) : '';
+    if (button.textContent !== symbol) {
+      button.textContent = '';
+      if (symbol === '⚑') {
+        const flag = document.createElement('span');
+        flag.className = 'flag-mark';
+        flag.setAttribute('aria-hidden', 'true');
+        flag.textContent = symbol;
+        button.append(flag);
+      } else {
+        button.textContent = symbol;
+      }
+    }
     const description = badFlag ? 'Incorrect flag' : showMine ? 'Mine' : cell.flag ? 'Flagged' :
       cell.open ? (cell.count ? cell.count + ' adjacent mines' : 'Clear') : 'Covered';
     button.setAttribute('aria-label', 'Row ' + (Math.floor(i / columns) + 1) + ', column ' + (i % columns + 1) + '. ' + description);
