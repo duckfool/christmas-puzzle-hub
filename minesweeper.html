@@ -34,7 +34,7 @@ button { font: inherit; touch-action: manipulation; }
   padding: 6px 12px; min-height: 42px; border: 1px solid var(--edge); border-radius: 7px;
   background: #253e56; color: #eaf5fc; cursor: pointer;
 }
-.field-scroll { overflow: auto; max-height: min(67dvh, 696px); padding: 3px; border-radius: 7px; background: #102238; touch-action: pan-x pan-y; }
+.field-scroll { overflow: auto; overflow-anchor: none; max-height: min(67dvh, 696px); padding: 3px; border-radius: 7px; background: #102238; touch-action: pan-x pan-y; }
 #board {
   --cell-size: 40px;
   --cell-gap: 3px;
@@ -342,13 +342,12 @@ field.addEventListener('touchstart', event => {
   const start = touchFrame(event.touches);
   if (!start.distance) return;
   const box = board.getBoundingClientRect();
-  const viewport = field.getBoundingClientRect();
   pinch = {
     zoom, distance: start.distance,
     anchorX: (start.x - box.left) / zoom,
     anchorY: (start.y - box.top) / zoom,
-    insetX: box.left - viewport.left + field.scrollLeft,
-    insetY: box.top - viewport.top + field.scrollTop
+    scrollX: field.scrollLeft,
+    scrollY: field.scrollTop
   };
 }, { passive: false });
 
@@ -356,12 +355,13 @@ field.addEventListener('touchmove', event => {
   if (!pinch || event.touches.length < 2) return;
   event.preventDefault();
   const current = touchFrame(event.touches);
-  const viewport = field.getBoundingClientRect();
-  zoom = Math.min(2.2, Math.max(.34, pinch.zoom * current.distance / pinch.distance));
+  const nextZoom = Math.min(2.2, Math.max(.34, pinch.zoom * current.distance / pinch.distance));
+  if (Math.abs(nextZoom - zoom) < .008) return;
+  zoom = nextZoom;
   board.style.setProperty('--cell-size', 40 * zoom + 'px');
   board.style.setProperty('--cell-gap', 3 * zoom + 'px');
-  field.scrollLeft = pinch.insetX + pinch.anchorX * zoom - (current.x - viewport.left);
-  field.scrollTop = pinch.insetY + pinch.anchorY * zoom - (current.y - viewport.top);
+  field.scrollLeft = pinch.scrollX + pinch.anchorX * (zoom - pinch.zoom);
+  field.scrollTop = pinch.scrollY + pinch.anchorY * (zoom - pinch.zoom);
 }, { passive: false });
 
 for (const type of ['touchend', 'touchcancel']) {
