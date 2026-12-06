@@ -110,11 +110,17 @@ button { font: inherit; touch-action: manipulation; }
       <div id="board" role="group"></div>
     </div>
     <p id="status" role="status">Pick a square to start. Your first reveal is safe.</p>
+    <div id="snowfieldReward" hidden>
+      <p id="snowfieldRewardStatus" role="status"></p>
+      <button type="button" id="retrySnowfieldReward" hidden>Retry unlock</button>
+      <a href="home.html#crafting" id="openSnowfieldCrafting" hidden>Go to crafting</a>
+    </div>
   </section>
 </main>
 <div class="flag-cue" id="flagCue" aria-hidden="true" hidden>
   <span class="flag-mark" id="flagCueIcon"></span><span id="flagCueText"></span>
 </div>
+<script src="crafting-access.js"></script>
 <script>
 'use strict';
 
@@ -202,6 +208,7 @@ function finish(outcome) {
     flags = mineCount;
     cells.forEach(cell => { if (cell.mine) cell.flag = true; });
     byId('status').textContent = 'Snowfield cleared! You found every safe square.';
+    window.unlockSnowfieldCrafting();
   } else {
     byId('status').textContent = 'That square was a mine. Choose New field to try again.';
   }
