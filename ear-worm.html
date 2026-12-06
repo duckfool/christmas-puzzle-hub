@@ -172,13 +172,17 @@
     <div id="victory" hidden>
       <h2 id="victoryTitle" tabindex="-1">Ear Worm solved!</h2>
       <p id="lastSong"></p>
+      <p id="sheetMusicStatus" role="status"></p>
       <div class="actions">
         <a href="home.html" class="button primary">Return to Puzzle Hub</a>
         <button type="button" id="again">Play again</button>
+        <a href="documents.html#sheet_music" id="sheetMusicLink" class="button" hidden>Open Sheet Music</a>
+        <button id="retrySheetMusic" type="button" hidden>Retry Sheet Music unlock</button>
       </div>
     </div>
   </section>
 </main>
+<script src="inventory-documents.js?v=1"></script>
 <script src="puzzle-progress.js?v=2"></script>
 <script src="development-mode.js?v=1" data-managed-preview></script>
 <script>
@@ -440,11 +444,66 @@ byId('listenButton').addEventListener('click', () => {
 });
 byId('undo').addEventListener('click', () => { answer.pop(); say(''); render(); });
 byId('clear').addEventListener('click', () => { answer = []; say(''); render(); });
+let unlockingSheetMusic = false;
+const docs = window.PerplexDocuments;
+
+async function sheetMusicUnlocked() {
+  const { items } = await docs.get('/player-inventory');
+  return Array.isArray(items) && items.some(item => item.item_id === docs.sheetMusicId && Number(item.quantity) > 0);
+}
+
+async function unlockSheetMusic() {
+  if (unlockingSheetMusic || byId('victory').hidden || new URLSearchParams(location.search).has('preview') ||
+      sessionStorage.getItem('perplex-mas-admin-token')) return;
+  const username = docs.player();
+  const status = byId('sheetMusicStatus');
+  const retry = byId('retrySheetMusic');
+  if (!username || username === 'admin') {
+    status.textContent = 'Sign in from the Puzzle Hub to earn Sheet Music.';
+    return;
+  }
+  unlockingSheetMusic = true;
+  retry.hidden = true;
+  status.textContent = 'Unlocking Sheet Music…';
+  try {
+    const { puzzles } = await docs.get('/player-puzzles?username=' + encodeURIComponent(username));
+    if (!Array.isArray(puzzles)) throw Error('Invalid puzzle list');
+    if (!puzzles.some(puzzle => puzzle.puzzle_id === 'earworm')) {
+      status.textContent = 'Sheet Music is a reward for completing your assigned Ear Worm puzzle.';
+      return;
+    }
+    if (!await sheetMusicUnlocked()) {
+      const response = await fetch(docs.api + '/redeem-discovery', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ qr_token: '120a2ad1ec7bfdd1737e36d263b6a06ac57c44bc94c0c367916ad2f6641bb4e4' })
+      });
+      if (!await sheetMusicUnlocked()) throw Error(response.ok ? 'Unable to verify Sheet Music' : 'Unable to unlock Sheet Music');
+    }
+    status.textContent = 'Sheet Music unlocked for the group.';
+    byId('sheetMusicLink').hidden = false;
+  } catch {
+    status.textContent = 'Sheet Music could not be unlocked.';
+    retry.hidden = false;
+  } finally {
+    unlockingSheetMusic = false;
+  }
+}
+
+byId('retrySheetMusic').addEventListener('click', () => { void unlockSheetMusic(); });
+
 function showVictory() {
   byId('lastSong').textContent = 'Final song · ' + challenges[challenges.length - 1].title;
   byId('playArea').hidden = true;
   byId('victory').hidden = false;
   byId('victoryTitle').focus();
+  byId('sheetMusicLink').hidden = true;
+  byId('retrySheetMusic').hidden = true;
+  if (preview || sessionStorage.getItem('perplex-mas-admin-token')) {
+    byId('sheetMusicStatus').textContent = 'Preview reward · Sheet Music';
+    return;
+  }
+  void unlockSheetMusic();
 }
 
 byId('submit').addEventListener('click', () => {

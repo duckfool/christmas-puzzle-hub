@@ -1,0 +1,81 @@
+(() => {
+  'use strict';
+
+  const docs = window.PerplexDocuments;
+  const list = document.getElementById('documentList');
+  const status = document.getElementById('documentStatus');
+  const retry = document.getElementById('retryDocuments');
+  const scores = [
+    ['Jingle Bells', 'Jingle_Bells'],
+    ['Zelda’s Lullaby', 'Zeldas_Lullaby'],
+    ['Menu Theme', 'Plants_vs_Zombies'],
+    ['Ground Theme', 'Super_Mario_Bros'],
+    ['Megalovania', 'Megalovania'],
+    ['One Beer', 'One_Beer']
+  ];
+  let requestId = 0;
+
+  function link(text, url) {
+    const anchor = document.createElement('a');
+    anchor.textContent = text;
+    anchor.href = url;
+    return anchor;
+  }
+
+  function card(item) {
+    const article = document.createElement('article');
+    article.id = item.item_id;
+    const title = document.createElement('h2');
+    title.textContent = item.name || 'Document';
+    article.append(title);
+    const { description, url } = docs.metadata(item);
+    if (description) {
+      const copy = document.createElement('p');
+      copy.textContent = description;
+      article.append(copy);
+    }
+    const target = docs.documentUrl(url);
+    if (target) {
+      article.append(link('Open document', target));
+    } else if (!url && item.item_id === docs.sheetMusicId) {
+      const files = document.createElement('ul');
+      for (const [name, file] of scores) {
+        const entry = document.createElement('li');
+        entry.append(link(name + ' (PDF)', 'assets/documents/' + file + '_Sheet_Music.pdf'));
+        files.append(entry);
+      }
+      article.append(files);
+    }
+    return article;
+  }
+
+  async function loadDocuments() {
+    const request = ++requestId;
+    const username = docs.player();
+    retry.hidden = true;
+    if (!username) {
+      list.replaceChildren();
+      status.textContent = 'Sign in from the Puzzle Hub to see your group’s documents.';
+      return;
+    }
+    try {
+      const { items } = await docs.get('/player-inventory');
+      if (!Array.isArray(items)) throw Error('Invalid inventory response');
+      const documents = await docs.visibleDocuments(items, username);
+      if (request !== requestId || docs.player() !== username) return;
+      list.replaceChildren(...documents.map(card));
+      status.textContent = documents.length ? '' : 'Your group hasn’t unlocked any documents you can view yet.';
+      const focus = document.getElementById(location.hash.slice(1));
+      if (focus?.parentNode === list) focus.scrollIntoView();
+    } catch {
+      if (request !== requestId) return;
+      status.textContent = 'Could not load group documents.';
+      retry.hidden = false;
+    }
+  }
+
+  retry.addEventListener('click', loadDocuments);
+  window.addEventListener('pageshow', event => { if (event.persisted) void loadDocuments(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void loadDocuments(); });
+  void loadDocuments();
+})();

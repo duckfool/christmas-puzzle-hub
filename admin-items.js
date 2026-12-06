@@ -11,12 +11,23 @@ const KEY='perplex-mas-admin-token';
 let inventoryById=new Map();
 const $=id=>document.getElementById(id);
 const msg=$('itemManagerStatus'),grid=$('itemCatalog');
+const docs=window.PerplexDocuments;
+function updateDocumentFields(){
+ const input=$('itemDocumentUrl');
+ const isDocument=$('itemSection').value==='document';
+ $('itemDocumentLink').hidden=!isDocument;
+ input.disabled=!isDocument;
+ input.setCustomValidity('');
+}
+$('itemSection').addEventListener('change',updateDocumentFields);
+$('itemDocumentUrl').addEventListener('input',event=>event.target.setCustomValidity(''));
 function auth(){return {'Authorization':'Bearer '+sessionStorage.getItem(KEY)}}
 function card(item){
  const el=document.createElement('article');el.className='card';
  const title=document.createElement('h3');title.textContent=item.name;
- const desc=document.createElement('p');desc.textContent=item.description||'No description';
- const meta=document.createElement('p');meta.textContent='Maximum ×'+item.max_quantity+' · '+(item.stackable?'Stackable':'Not stackable')+' · '+(item.craftable?'Crafting material':'Not crafting material');
+ const metadata=docs.metadata(item);
+ const desc=document.createElement('p');desc.textContent=metadata.description||'No description';
+ const meta=document.createElement('p');meta.textContent=(metadata.section==='document'?'Documents':'Items')+' · Maximum ×'+item.max_quantity+' · '+(item.stackable?'Stackable':'Not stackable')+' · '+(item.craftable?'Crafting material':'Not crafting material');
  const edit=document.createElement('button');edit.type='button';edit.textContent='Edit item';edit.addEventListener('click',()=>openEdit(item));
  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove item';remove.style.background='#e5a7a0';remove.addEventListener('click',()=>removeItem(item,remove));
  const qty=inventoryById.get(item.item_id);
@@ -58,14 +69,17 @@ function openEdit(item){
  $('itemCreateForm').hidden=false;$('addItemButton').hidden=true;
  $('itemFormHeading').textContent='Edit item';$('saveItemButton').textContent='Save changes';
  $('itemId').value=item.item_id;$('itemId').readOnly=true;$('itemId').dataset.edited='true';
- $('itemName').value=item.name;$('itemDescription').value=item.description||'';
+ const {section,description,url}=docs.metadata(item);
+ $('itemName').value=item.name;$('itemDescription').value=description;
+ $('itemSection').value=section;$('itemDocumentUrl').value=url;
+ updateDocumentFields();
  $('itemImageUrl').value=item.image_url||'';$('itemQuantity').value=item.max_quantity;
  $('itemStackable').checked=Boolean(item.stackable);$('itemCraftable').checked=Boolean(item.craftable);
  $('itemCreateForm').dataset.mode='edit';
  $('itemCreateForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function resetForm(){
- $('itemCreateForm').reset();$('itemCreateForm').hidden=true;$('addItemButton').hidden=false;
+ $('itemCreateForm').reset();updateDocumentFields();$('itemCreateForm').hidden=true;$('addItemButton').hidden=false;
  $('itemCreateForm').dataset.mode='create';$('itemId').readOnly=false;
  delete $('itemId').dataset.edited;$('itemFormHeading').textContent='Create an item';
  $('saveItemButton').textContent='Save item';
@@ -96,9 +110,24 @@ $('itemName').addEventListener('input',()=>{
 });
 $('itemId').addEventListener('input',()=>{$('itemId').dataset.edited='true'});
 $('itemCreateForm').addEventListener('submit',async e=>{
- e.preventDefault();const button=$('saveItemButton');button.disabled=true;msg.textContent='Saving item...';
+ e.preventDefault();
+ const id=$('itemId').value.trim();
+ const section=$('itemSection').value;
+ const link=$('itemDocumentUrl');
+ const url=section==='document'?link.value.trim():'';
+ if(url&&!docs.documentUrl(url)){
+  link.setCustomValidity('Enter an HTTPS address or a page on the Puzzle Hub.');
+  link.reportValidity();
+  return;
+ }
+ const description=docs.encodeDescription($('itemDescription').value.trim(),section,url,id);
+ if(description.length>2000){
+  msg.textContent='The description and document link are too long. Shorten one and try again.';
+  return;
+ }
+ const button=$('saveItemButton');button.disabled=true;msg.textContent='Saving item...';
  const editing=$('itemCreateForm').dataset.mode==='edit';
- const item={item_id:$('itemId').value.trim(),name:$('itemName').value.trim(),description:$('itemDescription').value.trim(),image_url:$('itemImageUrl').value.trim(),max_quantity:Number($('itemQuantity').value),stackable:$('itemStackable').checked,craftable:$('itemCraftable').checked};
+ const item={item_id:id,name:$('itemName').value.trim(),description,image_url:$('itemImageUrl').value.trim(),max_quantity:Number($('itemQuantity').value),stackable:$('itemStackable').checked,craftable:$('itemCraftable').checked};
  try{
   const res=await adminFetch(API,{method:editing?'PUT':'POST',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify(item)});
   const data=await res.json();if(!res.ok)throw Error(data.error||'Could not save item');

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documents | Perplex-Mas</title>
+<style>
+:root { color-scheme: dark; font-family: system-ui,sans-serif; color: #f7edda; background: #10271e; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #264936, #10271e 67%); }
+main { width: min(690px, calc(100% - 36px)); margin: auto; padding: 24px 0 48px; }
+a { color: #ffe3a0; }
+nav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .82rem; }
+nav span { color: #ffe3a0; font-weight: 700; letter-spacing: .07em; }
+h1 { font-size: clamp(2.7rem, 9vw, 4.2rem); color: #ffe3a0; margin: 30px 0 12px; }
+h2, p { margin: 0; }
+p { color: #cdd9cd; line-height: 1.5; }
+#documentStatus { margin: 12px 0; }
+#documentList { display: grid; gap: 12px; }
+article { padding: 18px; border: 1px solid #73937d; border-radius: 12px; background: #17372a; scroll-margin: 18px; }
+article p { margin-top: 6px; }
+article a, button { display: inline-flex; align-items: center; min-height: 44px; }
+article a:focus-visible, button:focus-visible { outline: 2px solid #ffe3a0; outline-offset: 3px; }
+button { font: inherit; color: #20382c; background: #ffe3a0; border: 0; border-radius: 8px; padding: 6px 13px; cursor: pointer; }
+ul { padding-inline-start: 24px; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="Puzzle navigation"><a href="home.html">← Puzzle Hub</a><span>10 HOURS OF PERPLEX-MAS</span></nav>
+  <h1>Documents</h1>
+  <p id="documentStatus" role="status">Loading group documents…</p>
+  <button id="retryDocuments" type="button" hidden>Try again</button>
+  <div id="documentList"></div>
+</main>
+<script src="inventory-documents.js?v=1"></script>
+<script src="documents.js?v=1"></script>
+</body>
+</html>

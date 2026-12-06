@@ -1,44 +1,82 @@
 
 const INVENTORY_API='https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
 'use strict';
-// Player inventory is read-only. Admin quantity changes use the protected API.
+const docs=window.PerplexDocuments;
+let inventoryRequest=0;
+
+function showInventorySection(section){
+ for(const name of ['Items','Documents']){
+  const selected=name===section;
+  const button=document.getElementById('selectInventory'+name);
+  button.setAttribute('aria-pressed',String(selected));
+  button.classList.toggle('secondary',!selected);
+  document.getElementById('inventory'+name).hidden=!selected;
+ }
+}
+
+function renderInventory(container, entries, isDocument){
+ container.replaceChildren();
+ if(!entries.length){
+  const empty=document.createElement('div');
+  empty.className='inventory-empty';
+  const title=document.createElement('strong');
+  title.textContent=isDocument?'No documents available yet':'Your items section is empty';
+  empty.append(title);
+  container.append(empty);
+  return;
+ }
+ const list=document.createElement('div');
+ list.style.cssText='display:grid;gap:12px';
+ for(const item of entries){
+  const card=document.createElement('article');
+  card.className='card';
+  card.style.minHeight='0';
+  const title=document.createElement('h3');
+  title.textContent=String(item.name||item.item_id||'Item')+(isDocument?'':' ×'+item.quantity);
+  const desc=document.createElement('p');
+  desc.textContent=docs.metadata(item).description||'Discovered by your group';
+  if(item.image_url && /^https:\/\//i.test(item.image_url)){
+   const img=document.createElement('img');
+   img.src=item.image_url;img.alt=String(item.name||'Item');img.loading='lazy';
+   img.style.cssText='max-width:100%;max-height:160px;object-fit:contain';
+   card.append(img);
+  }
+  card.append(title,desc);
+  if(isDocument){
+   const link=document.createElement('a');
+   link.className='action secondary';
+   link.href='documents.html#'+encodeURIComponent(item.item_id);
+   link.textContent='Open in Documents';
+   card.append(link);
+  }
+  list.append(card);
+ }
+ container.append(list);
+}
+
 async function loadSharedInventory(){
- const items=document.getElementById('inventoryItems');
+ const request=++inventoryRequest;
+ const username=docs.player();
  const status=document.getElementById('inventoryMessage');
  try{
-  const response=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/player-inventory',{cache:'no-store'});
-  if(!response.ok)throw Error('HTTP '+response.status);
-  const data=await response.json();
-  if(!Array.isArray(data.items))throw Error('Unexpected inventory response');
-  items.replaceChildren();
-  if(!data.items.length){
-   const empty=document.createElement('div');empty.className='inventory-empty';
-   const title=document.createElement('strong');title.textContent='Your inventory is empty';
-   const note=document.createElement('span');note.textContent='Discover items throughout Perplex-Mas to fill your inventory.';
-   empty.append(title,note);items.append(empty);
-  }else{
-   const list=document.createElement('div');list.style.display='grid';list.style.gap='12px';
-   for(const item of data.items){
-    const quantity=Number(item.quantity);
-    if(!Number.isSafeInteger(quantity)||quantity<=0)continue;
-    const card=document.createElement('article');card.className='card';card.style.minHeight='0';
-    const title=document.createElement('h3');title.textContent=String(item.name||item.item_id||'Item')+' ×'+quantity;
-    const desc=document.createElement('p');desc.textContent=String(item.description||'Discovered by your group');
-    if(item.image_url && /^https:\/\//i.test(item.image_url)){
-     const img=document.createElement('img');img.src=item.image_url;img.alt=String(item.name||'Item');
-     img.loading='lazy';img.style.cssText='max-width:100%;max-height:160px;object-fit:contain';
-     card.append(img);
-    }
-    card.append(title,desc);list.append(card);
-   }
-   items.append(list);
-  }
+  const {items}=await docs.get('/player-inventory');
+  if(!Array.isArray(items))throw Error('Unexpected inventory response');
+  const documents=await docs.visibleDocuments(items,username);
+  if(request!==inventoryRequest||docs.player()!==username)return;
+  const physical=items.filter(item=>Number.isSafeInteger(Number(item.quantity)) &&
+    Number(item.quantity)>0 && docs.metadata(item).section==='item');
+  renderInventory(document.getElementById('inventoryItems'),physical,false);
+  renderInventory(document.getElementById('inventoryDocuments'),documents,true);
   status.textContent='Group inventory synchronized.';
   document.dispatchEvent(new Event('perplex-inventory-updated'));
  }catch(error){
+  if(request!==inventoryRequest)return;
   status.textContent='Unable to load group inventory. Please try again.';
   console.error(error);
  }
+}
+for(const section of ['Items','Documents']){
+ document.getElementById('selectInventory'+section).addEventListener('click',()=>showInventorySection(section));
 }
 document.getElementById('inventoryLaunch').addEventListener('click',loadSharedInventory);
 const QR_TOKEN_PATTERN=/^[A-Za-z0-9_-]{32,128}$/;

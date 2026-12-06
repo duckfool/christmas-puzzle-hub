@@ -8,6 +8,8 @@
 <h2 id="itemFormHeading">Create an item</h2>
 <label>Name <input id="itemName" maxlength="100" required></label>
 <label>Item ID <input id="itemId" maxlength="64" pattern="[a-z0-9_]+" required></label>
+<label>Inventory section <select id="itemSection"><option value="item">Items</option><option value="document">Documents</option></select></label>
+<label id="itemDocumentLink" hidden>Document link <input id="itemDocumentUrl" type="text" maxlength="2000" placeholder="https://... or a page on the hub"></label>
 <label>Description <input id="itemDescription" maxlength="2000"></label>
 <label>Image URL <input id="itemImageUrl" type="url" maxlength="2000" placeholder="https://..."></label>
 <label>Maximum quantity <input id="itemQuantity" type="number" min="1" max="999" value="1" required></label>
@@ -47,4 +49,4 @@
 <p id="discoveryStatus" role="status"></p>
 <div id="discoveryList"></div>
 </section><p id="itemManagerStatus" role="status">Loading saved items...</p><div id="itemCatalog" class="grid"></div>
-</section><script src="admin-items.js?v=5"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="admin-discoveries.js?v=12"></script><script src="admin-recipes.js?v=1"></script><script src="crafting-table.js?v=1"></script><script src="crafting-preview.js?v=1"></script><script src="admin-puzzles.js?v=5"></script><script src="admin-auth.js?v=3"></script></body></html>
+</section><script src="inventory-documents.js?v=1"></script><script src="admin-items.js?v=6"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="admin-discoveries.js?v=12"></script><script src="admin-recipes.js?v=1"></script><script src="crafting-table.js?v=1"></script><script src="crafting-preview.js?v=1"></script><script src="admin-puzzles.js?v=5"></script><script src="admin-auth.js?v=3"></script></body></html>
