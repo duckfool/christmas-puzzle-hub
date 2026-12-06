@@ -14,6 +14,49 @@ function showInventorySection(section){
  }
 }
 
+function itemImage(item, decorative){
+ const frame=document.createElement('span');
+ frame.className='inventory-item-image';
+ const placeholder=()=>{
+  frame.textContent='◇';
+  if(!decorative){
+   frame.setAttribute('role','img');
+   frame.setAttribute('aria-label','Item image unavailable');
+  }
+ };
+ if(decorative)frame.setAttribute('aria-hidden','true');
+ if(!item.image_url||!/^https:\/\//i.test(item.image_url)){
+  placeholder();
+  return frame;
+ }
+ const img=document.createElement('img');
+ img.alt=decorative?'':String(item.name||'Item');
+ img.loading=decorative?'lazy':'eager';
+ img.addEventListener('error',placeholder,{once:true});
+ img.src=item.image_url;
+ frame.append(img);
+ return frame;
+}
+
+function showItemDetail(item){
+ const detail=document.getElementById('inventoryItemDetail');
+ document.getElementById('inventoryItemName').textContent=item.name||item.item_id||'Item';
+ document.getElementById('inventoryItemImage').replaceChildren(itemImage(item,false));
+ document.getElementById('inventoryItemQuantity').textContent='Quantity: '+item.quantity;
+ document.getElementById('inventoryItemDescription').textContent=docs.metadata(item).description||'Discovered by your group';
+ detail.showModal();
+}
+
+function itemTile(item){
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='inventory-tile';
+ button.setAttribute('aria-label','View '+(item.name||item.item_id||'item'));
+ button.append(itemImage(item,true));
+ button.addEventListener('click',()=>showItemDetail(item));
+ return button;
+}
+
 function renderInventory(container, entries, isDocument){
  container.replaceChildren();
  if(!entries.length){
@@ -26,13 +69,19 @@ function renderInventory(container, entries, isDocument){
   return;
  }
  const list=document.createElement('div');
+ if(!isDocument){
+  list.className='inventory-item-grid';
+  list.append(...entries.map(itemTile));
+  container.append(list);
+  return;
+ }
  list.style.cssText='display:grid;gap:12px';
  for(const item of entries){
   const card=document.createElement('article');
   card.className='card';
   card.style.minHeight='0';
   const title=document.createElement('h3');
-  title.textContent=String(item.name||item.item_id||'Item')+(isDocument?'':' ×'+item.quantity);
+  title.textContent=String(item.name||item.item_id||'Document');
   const desc=document.createElement('p');
   desc.textContent=docs.metadata(item).description||'Discovered by your group';
   if(item.image_url && /^https:\/\//i.test(item.image_url)){
@@ -42,13 +91,11 @@ function renderInventory(container, entries, isDocument){
    card.append(img);
   }
   card.append(title,desc);
-  if(isDocument){
-   const link=document.createElement('a');
-   link.className='action secondary';
-   link.href='documents.html#'+encodeURIComponent(item.item_id);
-   link.textContent='Open in Documents';
-   card.append(link);
-  }
+  const link=document.createElement('a');
+  link.className='action secondary';
+  link.href='documents.html#'+encodeURIComponent(item.item_id);
+  link.textContent='Open in Documents';
+  card.append(link);
   list.append(card);
  }
  container.append(list);
