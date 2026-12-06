@@ -38,22 +38,28 @@ function itemImage(item, decorative){
  return frame;
 }
 
-function showItemDetail(item){
+function showItemDetail(item, isDocument){
  const detail=document.getElementById('inventoryItemDetail');
  document.getElementById('inventoryItemName').textContent=item.name||item.item_id||'Item';
  document.getElementById('inventoryItemImage').replaceChildren(itemImage(item,false));
- document.getElementById('inventoryItemQuantity').textContent='Quantity: '+item.quantity;
+ const quantity=document.getElementById('inventoryItemQuantity');
+ quantity.hidden=isDocument;
+ quantity.textContent=isDocument?'':'Quantity: '+item.quantity;
+ const link=document.getElementById('inventoryItemDocumentLink');
+ link.hidden=!isDocument;
+ if(isDocument)link.href='documents.html#'+encodeURIComponent(item.item_id);
+ else link.removeAttribute('href');
  document.getElementById('inventoryItemDescription').textContent=docs.metadata(item).description||'Discovered by your group';
  detail.showModal();
 }
 
-function itemTile(item){
+function itemTile(item, isDocument){
  const button=document.createElement('button');
  button.type='button';
  button.className='inventory-tile';
  button.setAttribute('aria-label','View '+(item.name||item.item_id||'item'));
  button.append(itemImage(item,true));
- button.addEventListener('click',()=>showItemDetail(item));
+ button.addEventListener('click',()=>showItemDetail(item,isDocument));
  return button;
 }
 
@@ -69,35 +75,8 @@ function renderInventory(container, entries, isDocument){
   return;
  }
  const list=document.createElement('div');
- if(!isDocument){
-  list.className='inventory-item-grid';
-  list.append(...entries.map(itemTile));
-  container.append(list);
-  return;
- }
- list.style.cssText='display:grid;gap:12px';
- for(const item of entries){
-  const card=document.createElement('article');
-  card.className='card';
-  card.style.minHeight='0';
-  const title=document.createElement('h3');
-  title.textContent=String(item.name||item.item_id||'Document');
-  const desc=document.createElement('p');
-  desc.textContent=docs.metadata(item).description||'Discovered by your group';
-  if(item.image_url && /^https:\/\//i.test(item.image_url)){
-   const img=document.createElement('img');
-   img.src=item.image_url;img.alt=String(item.name||'Item');img.loading='lazy';
-   img.style.cssText='max-width:100%;max-height:160px;object-fit:contain';
-   card.append(img);
-  }
-  card.append(title,desc);
-  const link=document.createElement('a');
-  link.className='action secondary';
-  link.href='documents.html#'+encodeURIComponent(item.item_id);
-  link.textContent='Open in Documents';
-  card.append(link);
-  list.append(card);
- }
+ list.className='inventory-item-grid';
+ list.append(...entries.map(item=>itemTile(item,isDocument)));
  container.append(list);
 }
 

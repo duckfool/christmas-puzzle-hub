@@ -35,6 +35,7 @@
 #inventoryItemImage{width:min(100%,210px);height:min(39dvh,210px);margin:14px auto}
 #inventoryItemImage .inventory-item-image{font-size:3rem}
 #inventoryItemQuantity{color:#ead7a4;margin:10px 0 5px}
+#inventoryItemDocumentLink{margin-top:12px}
 </style></head><body><section id="loginScreen" class="login-screen"><div class="login-box"><div style="font-size:50px">🎄</div><div class="event-title"><span class="event-prefix">10 Hours of</span><span class="event-name">Perplex-Mas</span></div><h1>Player Sign In</h1><p>Enter your assigned username and password to access your personal puzzle hub.</p><form id="loginForm"><input id="loginUser" placeholder="Username" autocomplete="username" required><input id="loginPass" type="password" placeholder="Password" autocomplete="current-password" required><button class="action">Enter the Hub</button></form><p class="error" id="loginError" aria-live="polite"></p></div></section><div class="wrap" id="hubWrap" hidden><header><div class="brand">🎄 Perplex-Mas</div><button type="button" id="inventoryLaunch" class="inventory-launch">🎒 Inventory</button><button type="button" id="refreshHub" class="refresh-hub" title="Reload the latest hub page">↻ Refresh</button><div><span class="profile">👤 <span id="playerLabel">Player</span></span> <button class="logout" id="logoutButton">Sign out</button></div></header>
 <section class="hero"><div class="eyebrow">Your puzzle headquarters</div><h1>10 Hours of<br>Perplex-Mas</h1><p>Welcome to your personal hub. Find your assigned challenges, follow your progress, and uncover what comes next.</p></section>
 <a id="documentsDock" class="manual-dock" href="documents.html" aria-label="Open Documents" title="Open Documents"><span aria-hidden="true">📄</span></a>
@@ -54,6 +55,7 @@
   <div id="inventoryItemImage"></div>
   <p id="inventoryItemQuantity"></p>
   <p id="inventoryItemDescription"></p>
+  <a id="inventoryItemDocumentLink" class="action" hidden>Open in Documents</a>
 </dialog>
 <script>
 'use strict';
@@ -89,4 +91,4 @@ function showLogin(){current=null;$('hubWrap').hidden=true;$('loginScreen').hidd
 $('loginForm').onsubmit=e=>{e.preventDefault();const u=$('loginUser').value.trim().toLowerCase(),p=$('loginPass').value;const account=[...ACCOUNTS,ADMIN].find(a=>a.username===u&&a.password===p);if(!account){$('loginError').textContent='Incorrect username or password.';return}try{sessionStorage.setItem('christmas-event-user',u)}catch(e){}showHub(u)};
 $('logoutButton').onclick=()=>{try{sessionStorage.removeItem('christmas-event-user')}catch(e){}showLogin()};
 try{const saved=sessionStorage.getItem('christmas-event-user');if([...ACCOUNTS,ADMIN].some(a=>a.username===saved))showHub(saved);else showLogin()}catch(e){showLogin()}
-</script><script src="inventory-documents.js?v=1"></script><script src="inventory-ui.js?v=5"></script><script src="qr-scanner.js?v=16"></script><script src="admin-link.js?v=1"></script><script src="puzzle-library.js?v=1"></script></body></html>
+</script><script src="inventory-documents.js?v=1"></script><script src="inventory-ui.js?v=6"></script><script src="qr-scanner.js?v=16"></script><script src="admin-link.js?v=1"></script><script src="puzzle-library.js?v=1"></script></body></html>
