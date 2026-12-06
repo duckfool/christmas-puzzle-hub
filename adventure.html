@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Missing Star | Perplex-Mas</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #f6eedb;
+    --muted: #c2c7ba;
+    --gold: #f3d597;
+    --edge: #52675c;
+    --panel: #122721;
+    font-family: system-ui, sans-serif;
+    color: var(--ink);
+    background: #101e1a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background: radial-gradient(ellipse at top, #314a3f, #101e1a 66%);
+  }
+  main { width: min(664px, calc(100% - 32px)); padding: 22px 0 48px; margin: auto; }
+  nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px 18px;
+    flex-wrap: wrap;
+    font-size: .8rem;
+    color: var(--gold);
+  }
+  nav a { color: inherit; }
+  nav span { font-weight: 700; letter-spacing: .09em; }
+  header { margin: clamp(35px, 9vw, 68px) 0 24px; }
+  h1, h2, p { margin: 0; }
+  h1, h2 { font-family: Georgia, serif; font-weight: 500; }
+  h1 {
+    font-size: clamp(2.65rem, 10vw, 4.8rem);
+    line-height: .95;
+    letter-spacing: -.045em;
+    color: var(--gold);
+  }
+  h2 { font-size: clamp(1.65rem, 5vw, 2.1rem); }
+  .scene, .notebook { border: 1px solid var(--edge); background: var(--panel); border-radius: 16px; }
+  .scene { padding: clamp(16px, 5vw, 34px); }
+  .story { max-width: 54ch; margin: 13px 0 22px; line-height: 1.58; color: var(--muted); }
+  #choices { display: grid; gap: 10px; }
+  button { font: inherit; cursor: pointer; touch-action: manipulation; }
+  .choice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 52px;
+    text-align: left;
+    padding: 11px 15px;
+    background: #203a31;
+    border: 1px solid #647c6e;
+    color: var(--ink);
+    border-radius: 8px;
+    font-weight: 650;
+  }
+  .choice span { flex: 0 0 auto; color: var(--gold); }
+  .choice:hover { background: #304c3f; }
+  .scene:has(.clue:not([hidden])) { border-color: #9b8053; }
+  .clue {
+    margin: 0 0 16px;
+    padding: 13px 16px;
+    border-left: 3px solid var(--gold);
+    background: #31331e;
+  }
+  .clue-label, .notebook strong { display: block; color: var(--gold); }
+  #clue-text { display: block; margin-top: 3px; line-height: 1.45; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .controls button {
+    min-height: 44px;
+    border: 1px solid var(--edge);
+    padding: 7px 12px;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 8px;
+  }
+  .controls button:hover { color: var(--ink); background: #203a31; }
+  .notebook { margin-top: 16px; padding: 0 16px; }
+  .notebook summary { padding: 14px 0; cursor: pointer; color: var(--gold); }
+  .notebook ul { list-style: none; margin: 0; padding: 0; }
+  .notebook li { border-top: 1px solid var(--edge); padding: 10px 0 12px; color: var(--muted); }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="Puzzle navigation">
+    <a href="home.html">← Puzzle Hub</a>
+    <span>10 HOURS OF PERPLEX-MAS</span>
+  </nav>
+  <header><h1>The Missing Star</h1></header>
+  <section class="scene" aria-labelledby="scene-title">
+    <h2 id="scene-title" tabindex="-1"></h2>
+    <p class="story" id="story"></p>
+    <p class="clue" id="clue" hidden>
+      <strong class="clue-label">Clue found</strong>
+      <span id="clue-text"></span>
+    </p>
+    <div id="choices" aria-label="Choose what to do"></div>
+    <div class="controls" id="controls" hidden>
+      <button id="back" type="button">Back one choice</button>
+      <button id="restart" type="button">Start over</button>
+    </div>
+  </section>
+  <details class="notebook" id="notebook" hidden>
+    <summary id="notebook-label"></summary>
+    <ul id="clue-list"></ul>
+  </details>
+</main>
+<script>
+'use strict';
+
+const scenes = {
+  square: {
+    title: 'The empty treetop',
+    story: 'At eleven, the star vanishes from the tree in the square. The lamplighter hands you a note the star left behind. “If you want to know where I went, follow something that should have stopped by now.”',
+    choices: [
+      ['Follow the music into the shuttered toy shop', 'shop'],
+      ['Follow the footsteps behind the clock tower', 'tower'],
+      ['Follow the lantern drifting toward the frozen canal', 'canal']
+    ]
+  },
+  shop: {
+    title: 'Music after closing',
+    story: 'The shop window is dark, but two tunes overlap inside. One comes from a music box that skips every fourth beat. The other comes from a toy drummer who taps faster each time you look away.',
+    choices: [
+      ['Lift the lid of the music box', 'music-box'],
+      ['Tap the drummer’s rhythm back to him', 'drummer']
+    ]
+  },
+  tower: {
+    title: 'The clock with no hands',
+    story: 'The footprints end on the landing. A service ladder leads up to a bell that rings without moving. Across the landing, a narrow door marked 11:59 opens a little wider with every chime.',
+    choices: [
+      ['Climb the ladder to inspect the bell', 'bell'],
+      ['Slip through the door marked 11:59', 'clock-room']
+    ]
+  },
+  canal: {
+    title: 'The lantern on the ice',
+    story: 'The lantern stops at a fork in the towpath. Its reflection keeps moving toward a stone arch, while the lantern itself casts light into a boathouse with its shutters drawn.',
+    choices: [
+      ['Follow the reflection under the arch', 'arch'],
+      ['Enter the boathouse', 'boathouse']
+    ]
+  },
+  'music-box': {
+    title: 'The missing beat',
+    story: 'The tune stops. In the gap you hear a click, and a tiny drawer springs open. Inside is a strip of paper with a single instruction.',
+    clue: 'Look beneath the tallest candle.'
+  },
+  drummer: {
+    title: 'The drummer’s reply',
+    story: 'The drummer listens to your last tap, then salutes. He slides one drumstick out of his sleeve. A message is carved into the wood.',
+    clue: 'The smallest gift carries the biggest hint.'
+  },
+  bell: {
+    title: 'Inside the silent bell',
+    story: 'The ringing comes from a second bell hidden inside the first. Someone has etched a sentence into the inside rim.',
+    clue: 'Read the blue ribbon from right to left.'
+  },
+  'clock-room': {
+    title: 'One minute to midnight',
+    story: 'Behind the door, a watchmaker sits beside a stopped clock. He turns its face toward you. The hands have been replaced with a handwritten message.',
+    clue: 'Start with the number the clock skips.'
+  },
+  arch: {
+    title: 'The other side of the ice',
+    story: 'Under the arch the reflected lantern lights an inscription just below the waterline. You can read it only in the ice.',
+    clue: 'The answer is on the back of the snowflake.'
+  },
+  boathouse: {
+    title: 'A passenger after dark',
+    story: 'Inside, a little ferry is tied to a bench. The lantern lands on the ferry’s only seat and lights up a ticket tucked into the cushion.',
+    clue: 'Check the pocket of the last stocking.'
+  }
+};
+
+const path = ['square'];
+const discovered = new Set();
+const title = document.querySelector('#scene-title');
+const story = document.querySelector('#story');
+const choices = document.querySelector('#choices');
+const clue = document.querySelector('#clue');
+const clueText = document.querySelector('#clue-text');
+const controls = document.querySelector('#controls');
+const notebook = document.querySelector('#notebook');
+const notebookLabel = document.querySelector('#notebook-label');
+const clueList = document.querySelector('#clue-list');
+
+function choose(destination) {
+  path.push(destination);
+  render(true);
+}
+
+function renderNotebook() {
+  notebookLabel.textContent = 'Clue notebook · ' + discovered.size;
+  clueList.replaceChildren(...Array.from(discovered, id => {
+    const item = document.createElement('li');
+    const heading = document.createElement('strong');
+    heading.textContent = scenes[id].title;
+    item.append(heading, scenes[id].clue);
+    return item;
+  }));
+  notebook.hidden = discovered.size === 0;
+}
+
+function render(moveFocus = false) {
+  const id = path.at(-1);
+  const scene = scenes[id];
+  title.textContent = scene.title;
+  story.textContent = scene.story;
+  clueText.textContent = scene.clue ?? '';
+  clue.hidden = !scene.clue;
+  controls.hidden = path.length < 2;
+  choices.replaceChildren(...(scene.choices ?? []).map(([label, destination]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'choice';
+    const arrow = document.createElement('span');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '→';
+    button.append(label, arrow);
+    button.addEventListener('click', () => choose(destination));
+    return button;
+  }));
+  if (scene.clue) discovered.add(id);
+  renderNotebook();
+  if (moveFocus) title.focus();
+}
+
+document.querySelector('#back').addEventListener('click', () => {
+  if (path.length > 1) path.pop();
+  render(true);
+});
+document.querySelector('#restart').addEventListener('click', () => {
+  path.length = 1;
+  render(true);
+});
+
+render();
+</script>
+</body>
+</html>
