@@ -34,13 +34,18 @@ button { font: inherit; touch-action: manipulation; }
   padding: 6px 12px; min-height: 42px; border: 1px solid var(--edge); border-radius: 7px;
   background: #253e56; color: #eaf5fc; cursor: pointer;
 }
-.field-scroll { overflow: auto; max-height: min(67dvh, 696px); padding: 3px; border-radius: 7px; background: #102238; }
-#board { display: grid; gap: 3px; width: max-content; grid-template-columns: repeat(var(--columns), 40px); }
+.field-scroll { overflow: auto; max-height: min(67dvh, 696px); padding: 3px; border-radius: 7px; background: #102238; touch-action: pan-x pan-y; }
+#board {
+  --cell-size: 40px;
+  --cell-gap: 3px;
+  display: grid; gap: var(--cell-gap); width: max-content;
+  grid-template-columns: repeat(var(--columns), var(--cell-size));
+}
 .scroll-hint { display: none; margin: 0 0 8px; color: var(--muted); font-size: .82rem; }
 @media (max-width: 1350px), (max-height: 1030px) { .scroll-hint { display: block; } }
 .cell {
   aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center;
-  color: #20394e; font-size: clamp(.85rem, 4.6vw, 1.28rem); font-weight: 850;
+  color: #20394e; font-size: calc(var(--cell-size) * .46); font-weight: 850;
   border: 1px solid #b8daee; border-radius: 5px; background: linear-gradient(145deg, #def1fa, #9fc4de);
   box-shadow: inset 0 -3px #5277954d; cursor: pointer; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -76,7 +81,7 @@ button { font: inherit; touch-action: manipulation; }
       <p>Tap to reveal. Hold to flag.</p>
       <button type="button" id="reset">New field</button>
     </div>
-    <p class="scroll-hint">Swipe or scroll to see more of the field.</p>
+    <p class="scroll-hint">Swipe to move around the field. Pinch with two fingers to zoom.</p>
     <div class="field-scroll" id="fieldScroll">
       <div id="board" role="group"></div>
     </div>
@@ -91,6 +96,7 @@ const rows = 16;
 const mineCount = 99;
 const byId = id => document.getElementById(id);
 const board = byId('board');
+const field = byId('fieldScroll');
 board.style.setProperty('--columns', columns);
 board.setAttribute('aria-label', columns + ' columns by ' + rows + ' rows, ' + mineCount + ' mines');
 const neighbors = Array.from({ length: columns * rows }, (_, index) => {
@@ -105,6 +111,7 @@ const neighbors = Array.from({ length: columns * rows }, (_, index) => {
 });
 let cells, state, flags, cleared, hit, startedAt, timer;
 let press, suppressedIndex = -1;
+let zoom = 1, pinch;
 
 function stopPress() {
   if (!press) return;
@@ -121,7 +128,7 @@ function reset() {
   flags = cleared = 0;
   hit = -1;
   byId('time').textContent = '0s';
-  byId('fieldScroll').scrollTo(0, 0);
+  field.scrollTo(0, 0);
   byId('status').textContent = 'Pick a square to start. Your first reveal is safe.';
   render();
 }
@@ -237,7 +244,7 @@ for (let i = 0; i < neighbors.length; i++) {
 
 board.addEventListener('pointerdown', event => {
   const button = event.target.closest('.cell');
-  if (!button || !event.isPrimary || event.button !== 0 || state === 'won' || state === 'lost') return;
+  if (!button || pinch || !event.isPrimary || event.button !== 0 || state === 'won' || state === 'lost') return;
   stopPress();
   suppressedIndex = -1;
   const index = Number(button.dataset.index);
@@ -247,7 +254,7 @@ board.addEventListener('pointerdown', event => {
     if (press !== current) return;
     suppressedIndex = index;
     activate(index, 'flag');
-  }, 450);
+  }, 250);
   press = current;
 });
 board.addEventListener('pointermove', event => {
@@ -261,6 +268,54 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   board.addEventListener(type, event => {
     if (press?.pointerId === event.pointerId) stopPress();
   });
+}
+
+function touchFrame(touches) {
+  const a = touches[0], b = touches[1];
+  return {
+    distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+    x: (a.clientX + b.clientX) / 2,
+    y: (a.clientY + b.clientY) / 2
+  };
+}
+
+field.addEventListener('touchstart', event => {
+  if (event.touches.length < 2) return;
+  event.preventDefault();
+  if (press) suppressedIndex = press.index;
+  stopPress();
+  if (pinch) return;
+  const start = touchFrame(event.touches);
+  if (!start.distance) return;
+  const box = board.getBoundingClientRect();
+  const viewport = field.getBoundingClientRect();
+  pinch = {
+    zoom, distance: start.distance,
+    anchorX: (start.x - box.left) / zoom,
+    anchorY: (start.y - box.top) / zoom,
+    insetX: box.left - viewport.left + field.scrollLeft,
+    insetY: box.top - viewport.top + field.scrollTop
+  };
+}, { passive: false });
+
+field.addEventListener('touchmove', event => {
+  if (!pinch || event.touches.length < 2) return;
+  event.preventDefault();
+  const current = touchFrame(event.touches);
+  const viewport = field.getBoundingClientRect();
+  zoom = Math.min(2.2, Math.max(.34, pinch.zoom * current.distance / pinch.distance));
+  board.style.setProperty('--cell-size', 40 * zoom + 'px');
+  board.style.setProperty('--cell-gap', 3 * zoom + 'px');
+  field.scrollLeft = pinch.insetX + pinch.anchorX * zoom - (current.x - viewport.left);
+  field.scrollTop = pinch.insetY + pinch.anchorY * zoom - (current.y - viewport.top);
+}, { passive: false });
+
+for (const type of ['touchend', 'touchcancel']) {
+  field.addEventListener(type, event => {
+    if (!pinch) return;
+    if (event.cancelable) event.preventDefault();
+    if (event.touches.length < 2 || type === 'touchcancel') pinch = null;
+  }, { passive: false });
 }
 
 board.addEventListener('focusin', event => {
