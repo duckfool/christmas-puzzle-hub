@@ -88,6 +88,28 @@ button { font: inherit; touch-action: manipulation; }
 .cell[data-mine="true"][data-flag="true"] { color: #ffd4e6; }
 :focus-visible { outline: 2px solid #ffe5a9; outline-offset: 1px; z-index: 1; }
 #status { margin: 11px 0 0; min-height: 1.5em; color: #dfeffc; font-size: .9rem; }
+.snowfield-reward {
+  width: min(420px, calc(100% - 24px)); max-height: calc(100% - 24px);
+  padding: clamp(20px, 6vw, 34px); text-align: center;
+  border: 1px solid #7ba2bf; border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 16%, #2c4963, #152437 70%);
+  color: #eaf5fc; box-shadow: 0 18px 64px #090f20a8;
+}
+.snowfield-reward::backdrop { background: #081320c7; }
+.snowfield-reward h2 { margin: 0; font: 500 clamp(1.9rem, 9vw, 2.9rem)/1.05 Georgia, serif; }
+.snowfield-reward img { display: block; width: min(150px, 45vw); height: auto; margin: 18px auto; image-rendering: pixelated; }
+.snowfield-reward-status { margin: 0 0 8px; color: #ffe5a9; font-size: 1.25rem; font-weight: 750; }
+.snowfield-reward-detail { margin: 0 0 18px; color: var(--muted); line-height: 1.45; }
+.snowfield-reward form { margin: 0; }
+.reward-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.reward-button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 7px 14px; border: 1px solid #7ba2bf; border-radius: 8px;
+  color: #eaf5fc; background: #253e56; cursor: pointer; text-decoration: none;
+}
+.reward-button[hidden] { display: none; }
+.reward-button--primary { background: #ffe5a9; color: #202737; border-color: #ffe5a9; font-weight: 750; }
+#viewSnowfieldReward { margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -110,17 +132,26 @@ button { font: inherit; touch-action: manipulation; }
       <div id="board" role="group"></div>
     </div>
     <p id="status" role="status">Pick a square to start. Your first reveal is safe.</p>
-    <div id="snowfieldReward" hidden>
-      <p id="snowfieldRewardStatus" role="status"></p>
-      <button type="button" id="retrySnowfieldReward" hidden>Retry unlock</button>
-      <a href="home.html#crafting" id="openSnowfieldCrafting" hidden>Go to crafting</a>
-    </div>
+    <button type="button" class="reward-button" id="viewSnowfieldReward" hidden>View win screen</button>
   </section>
 </main>
+<dialog class="snowfield-reward" id="snowfieldReward" aria-labelledby="snowfieldRewardTitle">
+  <h2 id="snowfieldRewardTitle" tabindex="-1" autofocus>Snowfield cleared!</h2>
+  <img src="images/snowfield-crafting-table.png" width="300" height="300" alt="Crafting table">
+  <div role="status" aria-atomic="true">
+    <p class="snowfield-reward-status" id="snowfieldRewardStatus"></p>
+    <p class="snowfield-reward-detail" id="snowfieldRewardDetail" hidden></p>
+  </div>
+  <div class="reward-actions">
+    <a href="home.html#crafting" class="reward-button reward-button--primary" id="openSnowfieldCrafting" hidden>Open crafting</a>
+    <button type="button" class="reward-button reward-button--primary" id="retrySnowfieldReward" hidden>Retry unlock</button>
+    <form method="dialog"><button class="reward-button">View field</button></form>
+  </div>
+</dialog>
 <div class="flag-cue" id="flagCue" aria-hidden="true" hidden>
   <span class="flag-mark" id="flagCueIcon"></span><span id="flagCueText"></span>
 </div>
-<script src="crafting-access.js"></script>
+<script src="crafting-access.js?v=2"></script>
 <script>
 'use strict';
 
@@ -175,6 +206,7 @@ function reset() {
   hit = -1;
   byId('time').textContent = '0s';
   field.scrollTo(0, 0);
+  byId('viewSnowfieldReward').hidden = true;
   byId('status').textContent = 'Pick a square to start. Your first reveal is safe.';
   render();
 }
@@ -404,6 +436,9 @@ board.addEventListener('keydown', event => {
 });
 byId('reset').addEventListener('click', reset);
 reset();
+if (new URLSearchParams(location.search).get('preview') === 'win') {
+  window.unlockSnowfieldCrafting();
+}
 </script>
 </body>
 </html>

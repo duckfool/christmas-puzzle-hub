@@ -16,33 +16,58 @@
   const reward = byId('snowfieldReward');
   if (reward) {
     const status = byId('snowfieldRewardStatus');
+    const detail = byId('snowfieldRewardDetail');
     const retry = byId('retrySnowfieldReward');
     const link = byId('openSnowfieldCrafting');
+    const view = byId('viewSnowfieldReward');
+    const preview = new URLSearchParams(location.search).has('preview');
     let pending = false;
-    window.unlockSnowfieldCrafting = retry.onclick = async () => {
-      if (pending || !link.hidden || new URLSearchParams(location.search).has('preview')) return;
-      reward.hidden = false;
+
+    function showReward() {
+      view.hidden = false;
+      if (!reward.open) reward.showModal();
+    }
+
+    function showStatus(title, message = '') {
+      status.textContent = title;
+      detail.textContent = message;
+      detail.hidden = !message;
+    }
+
+    async function unlock() {
+      if (pending || !link.hidden) return;
       retry.hidden = true;
-      status.textContent = 'Unlocking crafting for everyone…';
+      if (preview) {
+        showStatus('Crafting unlocked!', 'Preview only. The group’s crafting access hasn’t changed.');
+        return;
+      }
       const username = sessionStorage.getItem('christmas-event-user');
       if (!username || username === 'admin' || sessionStorage.getItem('perplex-mas-admin-token')) {
-        status.textContent = 'Sign in as a player before starting Snowfield to unlock crafting for the group.';
+        showStatus('Player sign-in required', 'Sign in as an assigned player before playing to unlock crafting for the group.');
         return;
       }
       pending = true;
+      showStatus('Unlocking crafting…');
       try {
         const completion = await request('/puzzle-complete', 'POST', { username, puzzle_id: 'snowfield' });
         if (completion.success !== true) throw new Error('Completion was not confirmed.');
         const { unlocked } = await request('/crafting-access');
         if (unlocked !== true) throw new Error('Unlock was not confirmed.');
-        status.textContent = 'Crafting is unlocked for everyone!';
+        showStatus('Crafting unlocked!', 'Everyone can now craft from the Puzzle Hub.');
         link.hidden = false;
       } catch {
-        status.textContent = 'Couldn’t unlock crafting. Your Snowfield win is still on screen.';
+        showStatus('Crafting unlock couldn’t be confirmed.', 'Try again to finish saving the group unlock.');
         retry.hidden = false;
       } finally {
         pending = false;
       }
+    }
+
+    view.onclick = showReward;
+    retry.onclick = unlock;
+    window.unlockSnowfieldCrafting = () => {
+      showReward();
+      return unlock();
     };
   }
 
