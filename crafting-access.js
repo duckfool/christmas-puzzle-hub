@@ -83,6 +83,29 @@
     let openFromLink = location.hash === '#crafting';
     let checking = false;
     let session = 0;
+    let retryAfter = 0;
+    let retryTimer;
+    const cacheKey = 'perplex-crafting-unlocked-at';
+    const cacheLifetime = 5 * 60 * 1000;
+
+    function restoreShortcut() {
+      if (hub.hidden || !launcher.hidden) return;
+      try {
+        const confirmedAt = Number(sessionStorage.getItem(cacheKey));
+        if (confirmedAt > 0 && Date.now() - confirmedAt < cacheLifetime) launcher.hidden = false;
+      } catch {
+        // The live status still works when session storage is unavailable.
+      }
+    }
+
+    function rememberUnlock(unlocked) {
+      try {
+        if (unlocked) sessionStorage.setItem(cacheKey, String(Date.now()));
+        else sessionStorage.removeItem(cacheKey);
+      } catch {
+        // Session storage is only used during refresh.
+      }
+    }
 
     function openTable() {
       if (launcher.hidden || hub.hidden || dialog.open) return;
@@ -108,33 +131,51 @@
     }
 
     async function checkUnlock() {
-      if (hub.hidden || document.hidden || checking) return;
+      if (hub.hidden || document.hidden || checking || Date.now() < retryAfter) return;
       const activeSession = session;
       checking = true;
       try {
         const { unlocked } = await request('/crafting-access');
         if (activeSession !== session || hub.hidden) return;
-        if (unlocked === true) {
+        if (typeof unlocked !== 'boolean') return;
+        clearTimeout(retryTimer);
+        retryTimer = undefined;
+        rememberUnlock(unlocked);
+        if (unlocked) {
           launcher.hidden = false;
           if (openFromLink) openTable();
         } else {
           lockCrafting();
         }
-      } catch {
-        // Retry on the next check.
+      } catch (error) {
+        if (activeSession !== session || hub.hidden) return;
+        const seconds = Number(error.retryAfter);
+        if (error.status === 429) {
+          retryAfter = Date.now() + (seconds > 0 ? seconds * 1000 : 60000);
+        } else if (retryTimer === undefined) {
+          retryTimer = setTimeout(checkUnlock, 3000);
+        }
       } finally {
         if (activeSession === session) checking = false;
       }
     }
 
+    function checkOnEntry() {
+      restoreShortcut();
+      return checkUnlock();
+    }
+
     launcher.onclick = openTable;
-    byId('loginForm').addEventListener('submit', checkUnlock);
+    byId('loginForm').addEventListener('submit', checkOnEntry);
     byId('logoutButton').addEventListener('click', () => {
       session++;
       checking = false;
+      clearTimeout(retryTimer);
+      retryTimer = undefined;
       lockCrafting();
     });
-    window.addEventListener('pageshow', checkUnlock);
+    window.addEventListener('pageshow', checkOnEntry);
+    checkOnEntry();
     window.addEventListener('hashchange', () => {
       openFromLink = location.hash === '#crafting';
       if (openFromLink && !launcher.hidden) openTable();
