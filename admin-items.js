@@ -9,6 +9,8 @@ const API='https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/items
 const INVENTORY_API='https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/inventory';
 const KEY='perplex-mas-admin-token';
 let inventoryById=new Map();
+let catalog, catalogRequest;
+let catalogSession=0;
 const $=id=>document.getElementById(id);
 const msg=$('itemManagerStatus'),grid=$('itemCatalog');
 const docs=window.PerplexDocuments;
@@ -22,6 +24,26 @@ function updateDocumentFields(){
 $('itemIsDocument').addEventListener('change',updateDocumentFields);
 $('itemDocumentUrl').addEventListener('input',event=>event.target.setCustomValidity(''));
 function auth(){return {'Authorization':'Bearer '+sessionStorage.getItem(KEY)}}
+window.loadPerplexAdminCatalog = function(force = false){
+ if(!sessionStorage.getItem(KEY))return Promise.reject(new Error('Administrator verification required'));
+ if(catalogRequest)return catalogRequest;
+ if(catalog && !force)return Promise.resolve(catalog);
+ const session=catalogSession;
+ catalogRequest=(async()=>{
+  const res=await adminFetch(API,{headers:auth(),cache:'no-store'});
+  const data=await res.json();
+  if(!res.ok)throw Object.assign(new Error(data.error||'Unable to load items'),{status:res.status});
+  if(session!==catalogSession)throw new Error('Administrator session changed');
+  catalog=data.items||[];
+  return catalog;
+ })().finally(()=>{if(session===catalogSession)catalogRequest=undefined});
+ return catalogRequest;
+};
+$('adminSignOut').addEventListener('click',()=>{
+ catalogSession++;
+ catalog=undefined;
+ catalogRequest=undefined;
+});
 function card(item){
  const el=document.createElement('article');el.className='card';
  const title=document.createElement('h3');title.textContent=item.name;
@@ -87,8 +109,7 @@ function resetForm(){
 async function refresh(){
  msg.textContent='Loading items...';
  try{
-  const res=await adminFetch(API,{headers:auth(),cache:'no-store'});const data=await res.json();
-  if(!res.ok)throw Error(data.error||'Unable to load items');
+  const items=await window.loadPerplexAdminCatalog(true);
   let inventoryError='';
   try{
    const invRes=await adminFetch(INVENTORY_API,{headers:auth(),cache:'no-store'});
@@ -97,8 +118,8 @@ async function refresh(){
    inventoryById=new Map((invData.items||[]).map(x=>[x.item_id,Number(x.quantity)]));
   }catch(e){inventoryById=new Map();inventoryError=' — quantities unavailable: '+e.message}
   grid.replaceChildren();
-  for(const item of data.items||[])grid.append(card(item));
-  msg.textContent=(data.items||[]).length+' saved item types'+inventoryError;
+  for(const item of items)grid.append(card(item));
+  msg.textContent=items.length+' saved item types'+inventoryError;
  }catch(e){msg.textContent=e.message}
 }
 $('addItemButton').addEventListener('click',()=>{resetForm();$('itemCreateForm').hidden=false;$('addItemButton').hidden=true});
