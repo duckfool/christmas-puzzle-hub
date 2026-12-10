@@ -71,16 +71,23 @@
     };
   }
 
-  const section = byId('crafting');
-  if (section) {
+  const dialog = byId('crafting');
+  if (dialog) {
     const launcher = byId('openGroupCrafting');
     const table = byId('groupCraftingTable');
+    const hub = byId('hubWrap');
+    let openFromLink = location.hash === '#crafting';
+    let checking = false;
+    let session = 0;
 
     function openTable() {
-      launcher.setAttribute('aria-expanded', String(table.hidden));
-      table.hidden = !table.hidden;
-      if (table.hidden || table.hasChildNodes()) return;
-      window.mountPerplexCrafting(table, {
+      if (launcher.hidden || hub.hidden || dialog.open) return;
+      openFromLink = false;
+      dialog.showModal();
+      if (table.hasChildNodes()) return;
+      const mount = document.createElement('div');
+      table.append(mount);
+      window.mountPerplexCrafting(mount, {
         request,
         async loadItems() {
           const data = await request('/player-crafting-inventory');
@@ -90,25 +97,46 @@
       });
     }
 
+    function lockCrafting() {
+      launcher.hidden = true;
+      if (dialog.open) dialog.close();
+      table.replaceChildren();
+    }
+
     async function checkUnlock() {
-      if (!section.hidden) return;
+      if (hub.hidden || document.hidden || checking) return;
+      const activeSession = session;
+      checking = true;
       try {
         const { unlocked } = await request('/crafting-access');
-        if (unlocked !== true || !section.hidden) return;
-        section.hidden = false;
-        if (location.hash === '#crafting' && table.hidden) {
-          openTable();
-          section.scrollIntoView();
+        if (activeSession !== session || hub.hidden) return;
+        if (unlocked === true) {
+          launcher.hidden = false;
+          if (openFromLink) openTable();
+        } else {
+          lockCrafting();
         }
       } catch {
-        // A later visit or return to the tab can retry.
+        // Retry on the next check.
+      } finally {
+        if (activeSession === session) checking = false;
       }
     }
 
     launcher.onclick = openTable;
-    window.addEventListener('pageshow', checkUnlock);
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) checkUnlock();
+    byId('loginForm').addEventListener('submit', checkUnlock);
+    byId('logoutButton').addEventListener('click', () => {
+      session++;
+      checking = false;
+      lockCrafting();
     });
+    window.addEventListener('pageshow', checkUnlock);
+    window.addEventListener('hashchange', () => {
+      openFromLink = location.hash === '#crafting';
+      if (openFromLink && !launcher.hidden) openTable();
+      else if (openFromLink) checkUnlock();
+    });
+    document.addEventListener('visibilitychange', checkUnlock);
+    window.setInterval(checkUnlock, 30000);
   }
 })();
