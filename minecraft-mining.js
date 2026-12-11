@@ -200,7 +200,7 @@
         : mined.size === buttons.length ? 'Stage 1 cleared. Both stones were mined.'
           : pickaxe ? 'Hold a stone to mine it.'
             : pickaxeIds.size ? 'Choose a pickaxe from Group Inventory.'
-              : 'Group Inventory has no pickaxe. Craft one in the Puzzle Hub, then refresh.';
+              : 'Equip any pickaxe to start mining.';
     } catch (error) {
       status.textContent = error.message || 'Group Inventory couldn’t load.';
     } finally {
@@ -336,3 +336,4 @@
   byId('back-stage').onclick = () => showStage(1);
   refresh();
 })();
+

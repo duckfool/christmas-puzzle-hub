@@ -97,7 +97,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 }
 .mine-craft-dialog::backdrop { background: #0b100bd9; }
 .mine-craft-dialog form { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.mine-craft-dialog form p { color: var(--muted); font-size: .84rem; margin: 0 0 10px; }
+.mine-craft-dialog p { color: var(--muted); font-size: .84rem; margin: 0 0 10px; }
 .mine-craft-dialog form button { min-height: 44px; padding: 5px 12px; }
 @media (prefers-reduced-motion: reduce) {
   .stone-fragment { display: none; }
@@ -116,8 +116,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
     <details class="mining-inventory" open>
       <summary>Group Inventory</summary>
       <div class="inventory-grid" id="inventory-grid"></div>
-      <button id="check" type="button">Refresh inventory</button>
-      <button id="mine-craft-open" type="button" aria-controls="mine-crafting" aria-haspopup="dialog" hidden>Open Crafting</button>
     </details>
     <div class="toolbar">
       <div class="tool"><img id="tool-image" width="24" height="24" alt="" hidden><span id="tool-name">No pickaxe equipped</span></div>
@@ -137,6 +135,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
     </div>
     <div class="meter" id="mining-meter" aria-hidden="true"><span id="progress"></span></div>
     <p id="status" role="status">Loading the mine…</p>
+    <button id="check" type="button">Refresh inventory</button>
+    <button id="mine-craft-open" type="button" aria-controls="mine-crafting" aria-haspopup="dialog" hidden>Open Crafting</button>
     <button id="advance" type="button" hidden>Advance to Stage 2 →</button>
     <button id="back-stage" type="button" hidden>← Back to Stage 1</button>
   </section>
@@ -148,6 +148,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 <script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
-<script src="minecraft-mining.js?v=11"></script>
+<script src="minecraft-mining.js?v=12"></script>
 </body>
 </html>
+
