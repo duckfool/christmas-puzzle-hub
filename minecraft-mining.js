@@ -9,10 +9,7 @@
   const progress = byId('progress');
   const check = byId('check');
   const holdTime = 2500;
-  const crackFrameTime = 180;
-  // The supplied GIF has ten frames at 180 ms per frame.
   const crackFrameCount = 10;
-  const crackLeadIn = holdTime - crackFrameCount * crackFrameTime;
   const crackSprite = new Image();
   crackSprite.src = 'images/mining-cracks.png';
   const fragments = [
@@ -119,9 +116,8 @@
   function drawCracks(canvas, fraction) {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const elapsed = fraction * holdTime - crackLeadIn;
-    if (elapsed >= 0 && crackSprite.naturalWidth > 0) {
-      const frameIndex = Math.min(crackFrameCount - 1, Math.floor(elapsed / crackFrameTime));
+    if (fraction > 0 && crackSprite.naturalWidth > 0) {
+      const frameIndex = Math.min(crackFrameCount - 1, Math.floor(fraction * crackFrameCount));
       const { width, height } = canvas;
       ctx.drawImage(crackSprite, frameIndex * width, 0, width, height, 0, 0, width, height);
     }
