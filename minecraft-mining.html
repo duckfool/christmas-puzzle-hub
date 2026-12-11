@@ -56,7 +56,7 @@ h1 { font: 600 clamp(2.35rem, 10vw, 4rem)/1 Georgia, serif; letter-spacing: -.04
 .stone-fragment {
   position: absolute; aspect-ratio: 1; z-index: 2; pointer-events: none;
   box-shadow: inset -2px -2px #15151590;
-  animation: scatter-stone .3s steps(5, end) both;
+  animation: scatter-stone .18s steps(3, end) both;
 }
 @keyframes scatter-stone {
   0% { opacity: 1; transform: translate(0, 0); }
@@ -99,6 +99,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
     <button id="check" type="button">Check inventory</button>
   </section>
 </main>
-<script src="minecraft-mining.js?v=4"></script>
+<script src="minecraft-mining.js?v=5"></script>
 </body>
 </html>
