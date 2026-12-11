@@ -9,19 +9,22 @@
   const progress = byId('progress');
   const check = byId('check');
   const holdTime = 2500;
-  const crackPaths = [
-    [[30, 25], [36, 32], [31, 40]],
-    [[36, 32], [45, 24], [51, 25]],
-    [[30, 25], [21, 19], [24, 12]],
-    [[31, 40], [38, 48], [33, 59]],
-    [[36, 32], [47, 39], [54, 36], [64, 43]],
-    [[21, 19], [10, 15], [0, 18]],
-    [[45, 24], [52, 13], [50, 2]],
-    [[31, 40], [19, 43], [14, 53], [0, 58]],
-    [[30, 25], [34, 10], [31, 0]],
-    [[38, 48], [48, 52], [53, 64]],
-    [[19, 43], [13, 32], [4, 29]],
-    [[51, 25], [56, 18], [64, 18]]
+  const crackSteps = [
+    [[7, 7], [7, 8], [8, 8]],
+    [[8, 9], [8, 10], [7, 10]],
+    [[6, 7], [6, 6], [5, 6], [5, 5]],
+    [[8, 7], [9, 7], [9, 6], [10, 6], [10, 5]],
+    [[7, 11], [6, 11], [6, 12], [5, 12], [5, 13]],
+    [[9, 9], [10, 9], [10, 10], [11, 10], [12, 10], [12, 11]],
+    [[4, 5], [4, 4], [3, 4], [2, 4], [2, 3], [1, 3], [0, 3], [5, 4]],
+    [[11, 5], [11, 4], [12, 4], [12, 3], [13, 3], [13, 2], [14, 2], [14, 1]],
+    [[5, 14], [4, 14], [4, 15], [13, 11], [14, 11], [14, 12], [15, 12], [9, 11], [9, 12], [10, 12]],
+    [[6, 8], [5, 8], [5, 9], [4, 9], [3, 9], [3, 10], [2, 10], [1, 10], [1, 11], [0, 11], [6, 3], [6, 2], [7, 2], [7, 1], [8, 1], [8, 0], [10, 13], [11, 13], [11, 14], [11, 15]]
+  ];
+  const fragments = [
+    [30, 30, 12, -140, -95], [48, 26, 9, 30, -155], [60, 30, 13, 115, -95],
+    [23, 53, 9, -170, 30], [44, 50, 16, -45, 110], [65, 56, 10, 125, 75],
+    [30, 66, 11, -70, 120], [58, 69, 8, 80, 165]
   ];
   let mined = new Set();
   let pickaxe;
@@ -68,8 +71,8 @@
     for (const button of buttons) {
       const stone = button.dataset.stone;
       const broken = mined.has(stone);
-      if (broken && !button.classList.contains('broken')) {
-        button.classList.toggle('restored', stone !== animateStone);
+      if (broken && !button.classList.contains('broken') && stone === animateStone) {
+        scatterStone(button);
       }
       button.classList.toggle('broken', broken);
       button.setAttribute('aria-disabled', String(broken || !pickaxe || saving || loading));
@@ -101,18 +104,33 @@
     }
   }
 
+  function scatterStone(button) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const colors = ['#737473', '#989c99', '#555855', '#828483'];
+    for (const [index, [left, top, size, dx, dy]] of fragments.entries()) {
+      const fragment = document.createElement('span');
+      fragment.className = 'stone-fragment';
+      fragment.setAttribute('aria-hidden', 'true');
+      fragment.style.left = left + '%';
+      fragment.style.top = top + '%';
+      fragment.style.width = size + '%';
+      fragment.style.background = colors[index % colors.length];
+      fragment.style.setProperty('--dx', dx + '%');
+      fragment.style.setProperty('--dy', dy + '%');
+      button.append(fragment);
+      setTimeout(() => fragment.remove(), 350);
+    }
+  }
+
   function drawCracks(canvas, fraction) {
     const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, 64, 64);
-    const count = Math.floor(fraction * crackPaths.length);
-    ctx.strokeStyle = '#201b17';
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'bevel';
-    for (const path of crackPaths.slice(0, count)) {
-      ctx.beginPath();
-      path.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-      ctx.stroke();
-    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const count = Math.ceil(fraction * crackSteps.length);
+    const pixels = crackSteps.slice(0, count).flat();
+    ctx.fillStyle = 'rgba(0, 0, 0, .44)';
+    for (const [x, y] of pixels) ctx.fillRect(x + 1, y + 1, 1, 1);
+    ctx.fillStyle = 'rgba(0, 0, 0, .93)';
+    for (const [x, y] of pixels) ctx.fillRect(x, y, 1, 1);
     progress.style.transform = 'scaleX(' + fraction + ')';
   }
 
