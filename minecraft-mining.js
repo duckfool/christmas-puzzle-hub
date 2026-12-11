@@ -119,6 +119,7 @@
   function cancelPress(keepCracks = false) {
     if (!press) return;
     cancelAnimationFrame(press.frame);
+    clearTimeout(press.timer);
     if (!keepCracks) drawCracks(press.canvas, 0);
     press = undefined;
   }
@@ -143,22 +144,32 @@
     }
   }
 
+  function finishPress() {
+    if (!press) return;
+    const { button, canvas } = press;
+    drawCracks(canvas, 1);
+    cancelPress(true);
+    mine(button.dataset.stone, canvas);
+  }
+
+  function release(key) {
+    if (!press || press.key !== key) return;
+    if (performance.now() - press.started >= holdTime) finishPress();
+    else cancelPress();
+  }
+
   function begin(button, key) {
     if (press || saving || loading || !pickaxe || mined.has(button.dataset.stone)) return;
     const started = performance.now();
     const canvas = button.querySelector('canvas');
-    press = { button, canvas, key };
+    press = { button, canvas, key, started };
     function animate(now) {
-      const fraction = Math.min(1, (now - started) / holdTime);
+      const fraction = Math.min(1, Math.max(0, (now - started) / holdTime));
       drawCracks(canvas, fraction);
-      if (fraction < 1) {
-        press.frame = requestAnimationFrame(animate);
-        return;
-      }
-      cancelPress(true);
-      mine(button.dataset.stone, canvas);
+      if (fraction < 1) press.frame = requestAnimationFrame(animate);
     }
     press.frame = requestAnimationFrame(animate);
+    press.timer = setTimeout(finishPress, holdTime);
   }
 
   for (const button of buttons) {
@@ -168,7 +179,8 @@
       begin(button, event.pointerId);
       if (press?.key === event.pointerId) button.setPointerCapture(event.pointerId);
     });
-    for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    button.addEventListener('pointerup', event => release(event.pointerId));
+    for (const eventName of ['pointercancel', 'lostpointercapture']) {
       button.addEventListener(eventName, event => {
         if (press?.key === event.pointerId) cancelPress();
       });
@@ -178,9 +190,7 @@
       event.preventDefault();
       if (!event.repeat) begin(button, event.key);
     });
-    button.addEventListener('keyup', event => {
-      if (press?.key === event.key) cancelPress();
-    });
+    button.addEventListener('keyup', event => release(event.key));
     button.addEventListener('blur', () => {
       if (press?.button === button && typeof press.key === 'string') cancelPress();
     });
