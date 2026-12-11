@@ -1,7 +1,16 @@
 (() => {
   'use strict';
 
-  const endpoint = 'https://perplex-mas-inventory-api.duckfoolomw.workers.dev/mining-stage';
+  const api = 'https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
+  const inventoryGrid = document.getElementById('inventory-grid');
+  const samplePickaxes = ['Wooden', 'Stone', 'Iron', 'Diamond'].map(material => ({
+    item_id: material.toLowerCase() + '_pickaxe', name: material + ' Pickaxe', quantity: 1
+  }));
+  const sampleItems = [
+    ...samplePickaxes,
+    { item_id: 'wooden_plank', name: 'Wooden Plank', quantity: 3 },
+    { item_id: 'stick', name: 'Stick', quantity: 2 }
+  ];
   const previewMode = new URLSearchParams(location.search).get('preview');
   const buttons = [...document.querySelectorAll('.stone')];
   const byId = id => document.getElementById(id);
@@ -21,6 +30,8 @@
   ];
   let mined = new Set();
   let pickaxe;
+  let pickaxeIds = new Set();
+  let inventory = [];
   let loading = false;
   let saving = false;
   let press;
@@ -36,19 +47,72 @@
     if (previewMode) {
       return {
         mined: stone ? [...mined, stone] : previewMode === 'win' ? ['left', 'right'] : [...mined],
-        pickaxes: [{ name: 'Preview Pickaxe' }],
+        pickaxes: samplePickaxes,
         awarded: Boolean(stone)
       };
     }
 
-    const response = await fetch(endpoint, {
+    const response = await fetch(api + '/mining-stage', {
       cache: 'no-store',
-      ...(stone && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stone }) })
+      ...(stone && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stone, pickaxe: pickaxe.item_id }) })
     });
     const data = await response.json();
     if (response.status === 404) throw new Error('Live mining is waiting for its inventory connection.');
     if (!response.ok) throw new Error(data.error || 'Mining couldn’t load. Try again.');
     return data;
+  }
+
+  function renderInventory() {
+    const activeItem = document.activeElement?.dataset.itemId;
+    inventoryGrid.replaceChildren();
+    if (!inventory.length) {
+      const message = document.createElement('p');
+      message.className = 'inventory-empty';
+      message.textContent = 'No items available.';
+      inventoryGrid.append(message);
+      return;
+    }
+
+    for (const item of inventory) {
+      const usable = pickaxeIds.has(item.item_id);
+      const tile = document.createElement(usable ? 'button' : 'div');
+      tile.className = 'inventory-slot';
+      if (usable) {
+        tile.type = 'button';
+        tile.dataset.itemId = item.item_id;
+        tile.setAttribute('aria-pressed', String(pickaxe?.item_id === item.item_id));
+        tile.disabled = saving || loading;
+        tile.onclick = () => {
+          if (saving || loading) return;
+          if (press) cancelPress();
+          pickaxe = item;
+          render();
+          if (stage === 1 && mined.size < buttons.length) status.textContent = 'Hold a stone to mine it.';
+        };
+      } else {
+        tile.classList.add('unusable');
+      }
+
+      const image = item.image_url;
+      const icon = document.createElement(image && /^https:\/\//i.test(image) ? 'img' : 'span');
+      icon.className = 'inventory-icon';
+      if (icon.tagName === 'IMG') {
+        icon.alt = '';
+        icon.src = image;
+      } else {
+        icon.setAttribute('aria-hidden', 'true');
+        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨' };
+        icon.textContent = usable ? '⛏️' : symbols[item.item_id] || '▪';
+      }
+      const name = document.createElement('span');
+      name.textContent = item.name;
+      const count = document.createElement('span');
+      count.className = 'inventory-count';
+      count.textContent = '×' + item.quantity;
+      tile.append(icon, name, count);
+      inventoryGrid.append(tile);
+      if (usable && item.item_id === activeItem && !tile.disabled) tile.focus();
+    }
   }
 
   function render(animateStone) {
@@ -74,12 +138,33 @@
     }
     advance.hidden = stage !== 1 || left > 0 || saving;
     check.disabled = loading || saving;
+    renderInventory();
   }
 
   function update(data, animateStone) {
     mined = new Set(data.mined);
-    pickaxe = data.pickaxes[0];
+    pickaxeIds = new Set(data.pickaxes.map(item => item.item_id));
+    pickaxe = inventory.find(item => item.item_id === pickaxe?.item_id && pickaxeIds.has(item.item_id));
     render(animateStone);
+  }
+
+  async function loadInventory(pickaxes) {
+    if (previewMode) {
+      const stone = mined.size ? [{ item_id: 'cobblestone', name: 'Cobblestone', quantity: mined.size }] : [];
+      return [...sampleItems, ...stone];
+    }
+    try {
+      const response = await fetch(api + '/player-inventory', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Inventory unavailable');
+      const { items } = await response.json();
+      return items.filter(item => Number(item.quantity) > 0 &&
+        window.PerplexDocuments?.metadata(item).section !== 'document');
+    } catch {
+      const allowed = new Map(pickaxes.map(item => [item.item_id, item]));
+      const previous = inventory.filter(item => !item.item_id.endsWith('_pickaxe') || allowed.has(item.item_id));
+      const shown = new Set(previous.map(item => item.item_id));
+      return [...previous, ...pickaxes.filter(item => !shown.has(item.item_id)).map(item => ({ ...item, quantity: 1 }))];
+    }
   }
 
   function showStage(next) {
@@ -90,7 +175,7 @@
     byId('front-wall').hidden = second;
     byId('rear-wall').setAttribute('aria-hidden', String(!second));
     byId('stage-title').textContent = second ? 'Stage 2 · Bedrock' : 'Stage 1 · Stone';
-    byId('mining-toolbar').hidden = second;
+    byId('remaining').hidden = second;
     byId('mining-meter').hidden = second;
     byId('back-stage').hidden = !second;
     check.hidden = second || Boolean(previewMode);
@@ -105,10 +190,14 @@
     loading = true;
     render();
     try {
-      update(await request());
+      const data = await request();
+      mined = new Set(data.mined);
+      inventory = await loadInventory(data.pickaxes);
+      update(data);
       status.textContent = mined.size === buttons.length ? 'Stage 1 cleared. Both stones were mined.'
         : pickaxe ? 'Hold a stone to mine it.'
-          : 'Craft any pickaxe in the Puzzle Hub, then check inventory.';
+          : pickaxeIds.size ? 'Choose a pickaxe from Group Inventory.'
+            : 'Craft any pickaxe in the Puzzle Hub, then refresh inventory.';
     } catch (error) {
       status.textContent = error.message;
     } finally {
@@ -160,7 +249,9 @@
     status.textContent = 'Breaking stone…';
     try {
       const data = await request(stone);
+      mined = new Set(data.mined);
       update(data, stone);
+      inventory = await loadInventory(data.pickaxes);
       const complete = mined.size === buttons.length;
       const gain = data.awarded ? 'Cobblestone +1. ' : 'That stone was already mined. ';
       status.textContent = gain + (complete ? 'Stage 1 cleared!' : 'One stone left.');

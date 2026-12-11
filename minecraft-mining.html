@@ -27,7 +27,20 @@ h1 { font: 600 clamp(2.35rem, 10vw, 4rem)/1 Georgia, serif; letter-spacing: -.04
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: .87rem; }
 .tool { display: flex; align-items: center; min-width: 0; gap: 7px; }
 .tool img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
-.toolbar[hidden] { display: none; }
+.mining-inventory { margin: 0 0 12px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #171d14; }
+.mining-inventory summary { cursor: pointer; color: var(--gold); padding: 4px; font-weight: 750; }
+.inventory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 68px), 1fr)); gap: 5px; margin-top: 8px; }
+.inventory-slot {
+  display: grid; align-content: center; justify-items: center; gap: 3px; min-width: 0; min-height: 60px;
+  border: 1px solid #657154; border-radius: 5px; padding: 4px; color: inherit;
+  background: #343e2c; text-align: center; font: inherit; font-size: .72rem; overflow-wrap: anywhere;
+}
+button.inventory-slot { cursor: pointer; }
+.inventory-slot[aria-pressed="true"] { border-color: var(--gold); background: #514729; box-shadow: inset 0 0 0 1px var(--gold); }
+.inventory-slot.unusable { color: var(--muted); background: #232a1f; }
+.inventory-icon { width: 25px; height: 25px; line-height: 25px; object-fit: contain; image-rendering: pixelated; font-size: 1rem; }
+.inventory-count { font-size: .68rem; color: var(--muted); }
+.inventory-empty { grid-column: 1 / -1; margin: 0; padding: 4px; color: var(--muted); font-size: .8rem; }
 .toolbar strong { color: var(--gold); white-space: nowrap; }
 .stage-title { margin: 0 0 10px; font-size: 1rem; color: var(--gold); }
 .hall { display: grid; background: #151912; padding: 5px; border: 2px solid #444b36; }
@@ -88,11 +101,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
   <nav aria-label="Puzzle navigation"><a id="back" href="home.html">← Puzzle Hub</a><span>10 HOURS OF PERPLEX-MAS</span></nav>
   <p id="preview" hidden>Development Mode · Group Inventory is unaffected</p>
   <h1>Mining Expedition</h1>
-  <p class="instructions">Hold each stone for 2.5 seconds with any pickaxe from Group Inventory. Bedrock is unbreakable.</p>
+  <p class="instructions">Equip a pickaxe from Group Inventory, then hold each stone for 2.5 seconds. Bedrock is unbreakable.</p>
   <section class="panel" aria-labelledby="stage-title">
     <h2 class="stage-title" id="stage-title" tabindex="-1">Stage 1 · Stone</h2>
-    <div class="toolbar" id="mining-toolbar">
-      <div class="tool"><img id="tool-image" width="24" height="24" alt="" hidden><span id="tool-name">Checking for a pickaxe…</span></div>
+    <details class="mining-inventory" open>
+      <summary>Group Inventory</summary>
+      <div class="inventory-grid" id="inventory-grid"></div>
+    </details>
+    <div class="toolbar">
+      <div class="tool"><img id="tool-image" width="24" height="24" alt="" hidden><span id="tool-name">No pickaxe equipped</span></div>
       <strong id="remaining">2 stone left</strong>
     </div>
     <div class="hall" id="hall" data-stage="1">
@@ -109,11 +126,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
     </div>
     <div class="meter" id="mining-meter" aria-hidden="true"><span id="progress"></span></div>
     <p id="status" role="status">Loading the mine…</p>
-    <button id="check" type="button">Check inventory</button>
+    <button id="check" type="button">Refresh inventory</button>
     <button id="advance" type="button" hidden>Advance to Stage 2 →</button>
     <button id="back-stage" type="button" hidden>← Back to Stage 1</button>
   </section>
 </main>
-<script src="minecraft-mining.js?v=8"></script>
+<script src="inventory-documents.js?v=1"></script>
+<script src="minecraft-mining.js?v=9"></script>
 </body>
 </html>
