@@ -127,9 +127,14 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const count = Math.ceil(fraction * crackSteps.length);
     const pixels = crackSteps.slice(0, count).flat();
-    ctx.fillStyle = 'rgba(0, 0, 0, .44)';
-    for (const [x, y] of pixels) ctx.fillRect(x + 1, y + 1, 1, 1);
-    ctx.fillStyle = 'rgba(0, 0, 0, .93)';
+    ctx.fillStyle = 'rgba(0, 0, 0, .52)';
+    for (const [x, y] of pixels) {
+      // Broaden the steps as they reach the edge, using adjacent whole pixels.
+      if (count >= 3 || (x === 7 && y === 8)) ctx.fillRect(x + 1, y + 1, 1, 1);
+      if (count >= 7 && (x + y) % 3 !== 0) ctx.fillRect(x - 1, y + 1, 1, 1);
+      if (count >= 9 && (x + y) % 2 === 0) ctx.fillRect(x + 1, y - 1, 1, 1);
+    }
+    ctx.fillStyle = 'rgba(0, 0, 0, .96)';
     for (const [x, y] of pixels) ctx.fillRect(x, y, 1, 1);
     progress.style.transform = 'scaleX(' + fraction + ')';
   }
