@@ -17,6 +17,25 @@
     return data;
   }
 
+  function mountGroupTable(root, onCraft = () => {}) {
+    window.mountPerplexCrafting(root, {
+      request,
+      async loadItems() {
+        const data = await request('/player-crafting-inventory');
+        return data.items;
+      },
+      onCraft
+    });
+  }
+
+  window.PerplexGroupCrafting = {
+    async isUnlocked() {
+      const data = await request('/crafting-access');
+      return data.unlocked === true;
+    },
+    mount: mountGroupTable
+  };
+
   const reward = byId('snowfieldReward');
   if (reward) {
     const status = byId('snowfieldRewardStatus');
@@ -114,14 +133,7 @@
       if (table.hasChildNodes()) return;
       const mount = document.createElement('div');
       table.append(mount);
-      window.mountPerplexCrafting(mount, {
-        request,
-        async loadItems() {
-          const data = await request('/player-crafting-inventory');
-          return data.items;
-        },
-        onCraft() { document.dispatchEvent(new Event('perplex-inventory-updated')); }
-      });
+      mountGroupTable(mount, () => document.dispatchEvent(new Event('perplex-inventory-updated')));
     }
 
     function lockCrafting() {

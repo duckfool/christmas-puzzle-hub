@@ -11,6 +11,9 @@
   const progress = byId('progress');
   const check = byId('check');
   const advance = byId('advance');
+  const craftOpen = byId('mine-craft-open');
+  const craftDialog = byId('mine-crafting');
+  const crafting = window.PerplexGroupCrafting;
   let stage = 1;
   const holdTime = 2500;
   const crackFrameCount = 10;
@@ -166,10 +169,30 @@
     byId('stage-title').focus();
   }
 
+  async function refreshCraftingAccess() {
+    try {
+      const unlocked = await crafting.isUnlocked();
+      craftOpen.hidden = !unlocked;
+      if (!unlocked && craftDialog.open) craftDialog.close();
+    } catch {
+      // A network failure does not change the last confirmed unlock.
+    }
+  }
+
+  function openCrafting() {
+    if (craftOpen.hidden || craftDialog.open) return;
+    cancelPress();
+    const mount = document.createElement('div');
+    byId('mine-craft-table').replaceChildren(mount);
+    craftDialog.showModal();
+    crafting.mount(mount, refresh);
+  }
+
   async function refresh() {
     if (press || saving || loading) return;
     loading = true;
     render();
+    refreshCraftingAccess();
     try {
       await loadInventory();
       update(await request());
@@ -308,6 +331,7 @@
     else refresh();
   });
   check.onclick = refresh;
+  craftOpen.onclick = openCrafting;
   advance.onclick = () => showStage(2);
   byId('back-stage').onclick = () => showStage(1);
   refresh();
