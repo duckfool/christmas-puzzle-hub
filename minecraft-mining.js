@@ -10,24 +10,11 @@
   const check = byId('check');
   const holdTime = 2500;
   const crackFrameTime = 180;
-  const crackSteps = [
-    [[7, 7], [7, 8], [8, 8]],
-    [[8, 9], [8, 10], [7, 10]],
-    [[6, 7], [6, 6], [5, 6], [5, 5]],
-    [[8, 7], [9, 7], [9, 6], [10, 6], [10, 5]],
-    [[7, 11], [6, 11], [6, 12], [5, 12], [5, 13]],
-    [[9, 9], [10, 9], [10, 10], [11, 10], [12, 10], [12, 11]],
-    [[4, 5], [4, 4], [3, 4], [2, 4], [2, 3], [1, 3], [0, 3], [5, 4]],
-    [[11, 5], [11, 4], [12, 4], [12, 3], [13, 3], [13, 2], [14, 2], [14, 1]],
-    [[5, 14], [4, 14], [4, 15], [13, 11], [14, 11], [14, 12], [15, 12], [9, 11], [9, 12], [10, 12]],
-    [[6, 8], [5, 8], [5, 9], [4, 9], [3, 9], [3, 10], [2, 10], [1, 10], [1, 11], [0, 11], [6, 3], [6, 2], [7, 2], [7, 1], [8, 1], [8, 0], [10, 13], [11, 13], [11, 14], [11, 15]]
-  ];
-  const crackCoverage = [
-    [2, 2], [6, 4], [11, 7], [16, 12], [23, 18],
-    [31, 24], [40, 30], [56, 44], [73, 56], [83, 62]
-  ];
-  const crackFrames = buildCrackFrames();
-  const crackLeadIn = holdTime - crackFrames.length * crackFrameTime;
+  // The supplied GIF has ten frames at 180 ms per frame.
+  const crackFrameCount = 10;
+  const crackLeadIn = holdTime - crackFrameCount * crackFrameTime;
+  const crackSprite = new Image();
+  crackSprite.src = 'images/mining-cracks.png';
   const fragments = [
     [30, 30, 12, -140, -95], [48, 26, 9, 30, -155], [60, 30, 13, 115, -95],
     [23, 53, 9, -170, 30], [44, 50, 16, -45, 110], [65, 56, 10, 125, 75],
@@ -129,51 +116,14 @@
     }
   }
 
-  function fillAdjacent(layer, size, seeds) {
-    const queue = [...seeds].reverse();
-    for (let i = 0; i < queue.length && layer.size < size; i++) {
-      const pixel = queue[i];
-      const x = pixel % 16;
-      const y = Math.floor(pixel / 16);
-      for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
-        const nx = x + dx;
-        const ny = y + dy;
-        const next = ny * 16 + nx;
-        if (nx < 0 || nx >= 16 || ny < 0 || ny >= 16 || layer.has(next)) continue;
-        layer.add(next);
-        queue.push(next);
-        if (layer.size === size) break;
-      }
-    }
-  }
-
-  function buildCrackFrames() {
-    const strong = new Set();
-    const visible = new Set();
-    return crackCoverage.map(([darkCount, softCount], frame) => {
-      for (const [x, y] of crackSteps.slice(0, frame + 1).flat()) {
-        if (strong.size === darkCount) break;
-        strong.add(y * 16 + x);
-      }
-      fillAdjacent(strong, darkCount, strong);
-      for (const pixel of strong) visible.add(pixel);
-      fillAdjacent(visible, darkCount + softCount, strong);
-      return { strong: [...strong], soft: [...visible].filter(pixel => !strong.has(pixel)) };
-    });
-  }
-
   function drawCracks(canvas, fraction) {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (fraction > 0) {
-      const elapsed = fraction * holdTime;
-      const frameIndex = Math.min(crackFrames.length - 1,
-        Math.max(0, Math.floor((elapsed - crackLeadIn) / crackFrameTime)));
-      const { strong, soft } = crackFrames[frameIndex];
-      ctx.fillStyle = 'rgba(0, 0, 0, .58)';
-      for (const pixel of soft) ctx.fillRect(pixel % 16, Math.floor(pixel / 16), 1, 1);
-      ctx.fillStyle = 'rgba(0, 0, 0, .96)';
-      for (const pixel of strong) ctx.fillRect(pixel % 16, Math.floor(pixel / 16), 1, 1);
+    const elapsed = fraction * holdTime - crackLeadIn;
+    if (elapsed >= 0 && crackSprite.naturalWidth > 0) {
+      const frameIndex = Math.min(crackFrameCount - 1, Math.floor(elapsed / crackFrameTime));
+      const { width, height } = canvas;
+      ctx.drawImage(crackSprite, frameIndex * width, 0, width, height, 0, 0, width, height);
     }
     progress.style.transform = 'scaleX(' + fraction + ')';
   }
