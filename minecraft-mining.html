@@ -87,10 +87,16 @@ button.inventory-slot { cursor: pointer; }
 #status { margin: 0; min-height: 1.55em; line-height: 1.4; color: var(--muted); }
 #status.complete { color: var(--gold); font-weight: 700; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; z-index: 1; }
-#check, #advance, #back-stage, #mine-craft-open { margin: 12px 0 0; padding: 9px 11px; min-height: 44px; border: 1px solid #808b69; border-radius: 7px; background: #364431; color: inherit; font: inherit; cursor: pointer; }
+#check, #advance, #back-stage { margin: 12px 0 0; padding: 9px 11px; min-height: 44px; border: 1px solid #808b69; border-radius: 7px; background: #364431; color: inherit; font: inherit; cursor: pointer; }
 #advance { background: var(--gold); border-color: var(--gold); color: #271e0c; font-weight: 750; }
 #check:disabled { opacity: .7; cursor: default; }
-#mine-craft-open { background: var(--gold); border-color: var(--gold); color: #271e0c; font-weight: 750; }
+#mine-craft-open {
+  display: inline-grid; place-items: center; vertical-align: middle; margin: 12px 0 0;
+  width: 54px; height: 54px; padding: 0; border: 1px solid #d1aa61; border-radius: 10px;
+  background: #f6e8ca; box-shadow: 0 3px 12px #0007; cursor: pointer;
+}
+#mine-craft-open[hidden] { display: none; }
+#mine-craft-open img { width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }
 .mine-craft-dialog {
   width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto;
   padding: 14px; color: inherit; background: #252b20; border: 1px solid #808b69; border-radius: 12px;
@@ -136,7 +142,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
     <div class="meter" id="mining-meter" aria-hidden="true"><span id="progress"></span></div>
     <p id="status" role="status">Loading the mine…</p>
     <button id="check" type="button">Refresh inventory</button>
-    <button id="mine-craft-open" type="button" aria-controls="mine-crafting" aria-haspopup="dialog" hidden>Open Crafting</button>
+    <button id="mine-craft-open" type="button" aria-label="Open Crafting" title="Open Crafting" aria-controls="mine-crafting" aria-haspopup="dialog" hidden>
+      <img src="images/snowfield-crafting-table.png" width="36" height="36" alt="">
+    </button>
     <button id="advance" type="button" hidden>Advance to Stage 2 →</button>
     <button id="back-stage" type="button" hidden>← Back to Stage 1</button>
   </section>
