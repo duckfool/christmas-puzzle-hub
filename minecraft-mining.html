@@ -27,8 +27,17 @@ h1 { font: 600 clamp(2.35rem, 10vw, 4rem)/1 Georgia, serif; letter-spacing: -.04
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: .87rem; }
 .tool { display: flex; align-items: center; min-width: 0; gap: 7px; }
 .tool img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
-.mining-inventory { margin: 0 0 12px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #171d14; }
-.mining-inventory summary { cursor: pointer; color: var(--gold); padding: 4px; font-weight: 750; }
+.inventory-panel {
+  display: grid; margin-top: 12px; padding: 8px; border: 1px solid var(--border);
+  border-radius: 8px; background: #171d14;
+}
+.mining-inventory, .inventory-actions { grid-area: 1 / 1; }
+.mining-inventory summary {
+  min-height: 54px; padding: 14px 116px 14px 4px; cursor: pointer;
+  color: var(--gold); font-weight: 750;
+}
+.inventory-actions { display: flex; align-items: center; gap: 6px; align-self: start; justify-self: end; }
+.inventory-actions button { display: grid; place-items: center; padding: 0; cursor: pointer; }
 .inventory-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 68px), 1fr)); gap: 5px; margin-top: 8px; }
 .inventory-slot {
   display: grid; align-content: center; justify-items: center; gap: 3px; min-width: 0; min-height: 60px;
@@ -87,13 +96,16 @@ button.inventory-slot { cursor: pointer; }
 #status { margin: 0; min-height: 1.55em; line-height: 1.4; color: var(--muted); }
 #status.complete { color: var(--gold); font-weight: 700; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; z-index: 1; }
-#check, #advance, #back-stage { margin: 12px 0 0; padding: 9px 11px; min-height: 44px; border: 1px solid #808b69; border-radius: 7px; background: #364431; color: inherit; font: inherit; cursor: pointer; }
+#advance, #back-stage { margin: 12px 0 0; padding: 9px 11px; min-height: 44px; border: 1px solid #808b69; border-radius: 7px; background: #364431; color: inherit; font: inherit; cursor: pointer; }
 #advance { background: var(--gold); border-color: var(--gold); color: #271e0c; font-weight: 750; }
+#check {
+  width: 44px; height: 44px; border: 1px solid #808b69; border-radius: 8px;
+  color: var(--gold); background: #364431;
+}
 #check:disabled { opacity: .7; cursor: default; }
 #mine-craft-open {
-  display: inline-grid; place-items: center; vertical-align: middle; margin: 12px 0 0;
-  width: 54px; height: 54px; padding: 0; border: 1px solid #d1aa61; border-radius: 10px;
-  background: #f6e8ca; box-shadow: 0 3px 12px #0007; cursor: pointer;
+  width: 54px; height: 54px; border: 1px solid #d1aa61; border-radius: 10px;
+  background: #f6e8ca; box-shadow: 0 3px 12px #0007;
 }
 #mine-craft-open[hidden] { display: none; }
 #mine-craft-open img { width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }
@@ -119,10 +131,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
   <p class="instructions">Equip a pickaxe from Group Inventory, then hold each stone for 2.5 seconds. Bedrock is unbreakable.</p>
   <section class="panel" aria-labelledby="stage-title">
     <h2 class="stage-title" id="stage-title" tabindex="-1">Stage 1 · Stone</h2>
-    <details class="mining-inventory" open>
-      <summary>Group Inventory</summary>
-      <div class="inventory-grid" id="inventory-grid"></div>
-    </details>
     <div class="toolbar">
       <div class="tool"><img id="tool-image" width="24" height="24" alt="" hidden><span id="tool-name">No pickaxe equipped</span></div>
       <strong id="remaining">2 stone left</strong>
@@ -141,12 +149,24 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
     </div>
     <div class="meter" id="mining-meter" aria-hidden="true"><span id="progress"></span></div>
     <p id="status" role="status">Loading the mine…</p>
-    <button id="check" type="button">Refresh inventory</button>
-    <button id="mine-craft-open" type="button" aria-label="Open Crafting" title="Open Crafting" aria-controls="mine-crafting" aria-haspopup="dialog" hidden>
-      <img src="images/snowfield-crafting-table.png" width="36" height="36" alt="">
-    </button>
     <button id="advance" type="button" hidden>Advance to Stage 2 →</button>
     <button id="back-stage" type="button" hidden>← Back to Stage 1</button>
+    <div class="inventory-panel">
+      <details class="mining-inventory" open>
+        <summary>Group Inventory</summary>
+        <div class="inventory-grid" id="inventory-grid"></div>
+      </details>
+      <div class="inventory-actions">
+        <button id="check" type="button" aria-label="Refresh inventory" title="Refresh inventory">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 4v6h-6m6 0a8 8 0 1 0 .1 5"/>
+          </svg>
+        </button>
+        <button id="mine-craft-open" type="button" aria-label="Open Crafting" title="Open Crafting" aria-controls="mine-crafting" aria-haspopup="dialog" hidden>
+          <img src="images/snowfield-crafting-table.png" width="36" height="36" alt="">
+        </button>
+      </div>
+    </div>
   </section>
 </main>
 <dialog class="mine-craft-dialog" id="mine-crafting" aria-label="Crafting">
