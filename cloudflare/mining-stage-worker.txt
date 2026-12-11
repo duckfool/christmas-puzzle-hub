@@ -1,0 +1,87 @@
+// Paste inside fetch(request, env), immediately above the /craft handler.
+if (url.pathname === "/mining-stage") {
+  if (request.method !== "GET" && request.method !== "POST") {
+    return reply({ error: "Method not allowed" }, 405);
+  }
+
+  const pickaxeIds = ["wooden_pickaxe", "stone_pickaxe", "iron_pickaxe", "diamond_pickaxe"];
+  const pickaxeSlots = pickaxeIds.map(() => "?").join(", ");
+  const stoneIds = ["left", "right"];
+  const body = request.method === "POST" ? await request.json().catch(() => null) : null;
+  if (request.method === "POST" && !stoneIds.includes(body?.stone)) {
+    return reply({ error: "Unknown stone block." }, 400);
+  }
+
+  try {
+    await env.DB.batch([
+      env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS mining_stage_stones (
+          stage INTEGER NOT NULL,
+          stone TEXT NOT NULL,
+          mined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (stage, stone)
+        )
+      `),
+      env.DB.prepare(`
+        CREATE TRIGGER IF NOT EXISTS mining_stage_one_award
+        AFTER INSERT ON mining_stage_stones
+        WHEN NEW.stage = 1
+        BEGIN
+          SELECT CASE WHEN NOT EXISTS (
+            SELECT 1 FROM item_inventory
+            WHERE item_id IN ('wooden_pickaxe', 'stone_pickaxe', 'iron_pickaxe', 'diamond_pickaxe')
+              AND quantity > 0
+          ) THEN RAISE(ABORT, 'mining_pickaxe_required') END;
+
+          SELECT CASE WHEN NOT EXISTS (
+            SELECT 1 FROM item_definitions AS d
+            LEFT JOIN item_inventory AS i ON i.item_id = d.item_id
+            WHERE d.item_id = 'cobblestone'
+              AND COALESCE(i.quantity, 0) < d.max_quantity
+          ) THEN RAISE(ABORT, 'mining_cobblestone_unavailable') END;
+
+          INSERT INTO item_inventory (item_id, quantity, updated_at)
+          VALUES ('cobblestone', 1, CURRENT_TIMESTAMP)
+          ON CONFLICT (item_id) DO UPDATE SET
+            quantity = item_inventory.quantity + 1,
+            updated_at = CURRENT_TIMESTAMP;
+        END
+      `)
+    ]);
+
+    const statements = [];
+    if (body) {
+      statements.push(env.DB.prepare(`
+        INSERT INTO mining_stage_stones (stage, stone)
+        VALUES (1, ?)
+        ON CONFLICT (stage, stone) DO NOTHING
+      `).bind(body.stone));
+    }
+    statements.push(
+      env.DB.prepare("SELECT stone FROM mining_stage_stones WHERE stage = 1"),
+      env.DB.prepare(`
+        SELECT d.item_id, d.name, d.image_url
+        FROM item_inventory AS i JOIN item_definitions AS d ON d.item_id = i.item_id
+        WHERE i.item_id IN (${pickaxeSlots}) AND i.quantity > 0
+        ORDER BY d.name
+      `).bind(...pickaxeIds)
+    );
+    const results = await env.DB.batch(statements);
+    const [stones, pickaxes] = results.slice(-2);
+    return reply({
+      mined: stones.results.map(row => row.stone),
+      pickaxes: pickaxes.results,
+      awarded: Boolean(body && results[0].meta.changes)
+    });
+  } catch (error) {
+    const message = String(error);
+    if (message.includes("mining_pickaxe_required")) {
+      return reply({ error: "Your group needs a pickaxe to mine stone." }, 409);
+    }
+    if (message.includes("mining_cobblestone_unavailable")) {
+      return reply({ error: "There’s no room for more Cobblestone in Group Inventory." }, 409);
+    }
+    console.error("Mining stage request failed", error);
+    return reply({ error: "Mining couldn’t load. Try again in a moment." }, 500);
+  }
+}

@@ -18,6 +18,13 @@ const snowfield = {
  icon: '❄️',
  page_url: 'minesweeper.html'
 };
+const mining = {
+ puzzle_id: 'minecraftmining',
+ title: 'Mining Expedition',
+ description: 'Use a pickaxe from Group Inventory to mine the stone blocks.',
+ icon: '⛏️',
+ page_url: 'minecraft-mining.html'
+};
 async function api(path,body){const token=sessionStorage.getItem('perplex-mas-admin-token');if(!token)throw Error('Admin verification required');const r=await fetch(base+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store'});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data}
 function node(tag,value,parent){const e=document.createElement(tag);if(value)e.textContent=value;if(parent)parent.append(e);return e}
 function button(parent,label,fn){const b=node('button',label,parent);b.type='button';b.onclick=fn;return b}
@@ -36,7 +43,7 @@ function launch(p,mode){const u=new URL(p.page_url,location.href);if(u.origin!==
 async function loadLibrary(){
  const library=await api('puzzle-library');
  const registeredIds=new Set(library.puzzles.map(puzzle=>puzzle.puzzle_id));
- const missing=[earWorm,snowfield].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
+ const missing=[earWorm,snowfield,mining].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
  for(const puzzle of missing)await api('puzzle-library',puzzle);
  return missing.length?api('puzzle-library'):library;
 }

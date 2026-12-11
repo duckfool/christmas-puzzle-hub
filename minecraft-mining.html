@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mining Expedition | 10 Hours of Perplex-Mas</title>
+<style>
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #10140f;
+  color: #f8f2df;
+  --muted: #c2c8ab;
+  --gold: #e6c782;
+  --border: #545b42;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #303927, #10140f 72%); }
+main { width: min(100% - 28px, 560px); margin: auto; padding: 20px 0 36px; }
+nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .76rem; }
+a { color: var(--gold); }
+nav span { text-align: right; font-weight: 750; letter-spacing: .06em; }
+#preview { margin: 16px 0 0; color: var(--gold); font-size: .8rem; }
+h1 { font: 600 clamp(2.35rem, 10vw, 4rem)/1 Georgia, serif; letter-spacing: -.04em; margin: 21px 0 8px; }
+.instructions { color: var(--muted); line-height: 1.5; margin: 0 0 18px; }
+.panel { background: #252b20; border: 1px solid var(--border); padding: clamp(10px, 3vw, 18px); border-radius: 12px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: .87rem; }
+.tool { display: flex; align-items: center; min-width: 0; gap: 7px; }
+.tool img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+.toolbar strong { color: var(--gold); white-space: nowrap; }
+.wall {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px; padding: 5px; background: #151912; border: 2px solid #444b36;
+}
+.block {
+  position: relative; display: block; min-width: 0; aspect-ratio: 1;
+  background-size: 100% 100%; image-rendering: pixelated;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.bedrock { background-image: url('images/mining-bedrock.jpeg'); }
+.stone {
+  width: 100%; padding: 0; border: 0; appearance: none; border-radius: 0;
+  background: #777 url('images/mining-stone.png') center / 100% 100%;
+  box-shadow: inset 0 0 0 2px #d6d1bc4d; cursor: pointer; touch-action: none;
+}
+.stone[aria-disabled="true"] { cursor: default; }
+.stone.broken {
+  background: radial-gradient(ellipse at 65% 65%, #171b14, #070a06);
+  box-shadow: inset 0 0 10px 3px #060905; pointer-events: none;
+}
+.stone.broken::after {
+  content: ""; position: absolute; inset: 0; opacity: 0;
+  background: url('images/mining-stone.png') center / 100% 100%; image-rendering: pixelated;
+  animation: crumble .35s ease-out;
+}
+.stone.restored::after { animation: none; }
+@keyframes crumble { from { opacity: 1; transform: scale(.92); } to { opacity: 0; transform: scale(.55) translateY(20%); } }
+.cracks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stone.broken .cracks { display: none; }
+.meter { height: 6px; overflow: hidden; border-radius: 5px; background: #151912; margin: 12px 0 8px; }
+.meter span { display: block; height: 100%; background: var(--gold); transform-origin: left; transform: scaleX(0); }
+#status { margin: 0; min-height: 1.55em; line-height: 1.4; color: var(--muted); }
+#status.complete { color: var(--gold); font-weight: 700; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; z-index: 1; }
+#check { margin: 12px 0 0; padding: 9px 11px; min-height: 44px; border: 1px solid #808b69; border-radius: 7px; background: #364431; color: inherit; font: inherit; cursor: pointer; }
+#check:disabled { opacity: .7; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .stone.broken::after { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="Puzzle navigation"><a id="back" href="home.html">← Puzzle Hub</a><span>10 HOURS OF PERPLEX-MAS</span></nav>
+  <p id="preview" hidden>Development Mode · Group Inventory is unaffected</p>
+  <h1>Mining Expedition</h1>
+  <p class="instructions">Hold each stone for 2.5 seconds with any pickaxe from Group Inventory. Bedrock is unbreakable.</p>
+  <section class="panel" aria-label="Stage 1 · Stone">
+    <div class="toolbar">
+      <div class="tool"><img id="tool-image" width="24" height="24" alt="" hidden><span id="tool-name">Checking for a pickaxe…</span></div>
+      <strong id="remaining">2 stone left</strong>
+    </div>
+    <div class="wall" aria-label="Two stone blocks surrounded by bedrock">
+      <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
+      <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
+      <div class="block bedrock" aria-hidden="true"></div>
+      <button class="block stone" type="button" data-stone="left" aria-label="Mine left stone" aria-disabled="true"><canvas class="cracks" width="64" height="64" aria-hidden="true"></canvas></button>
+      <button class="block stone" type="button" data-stone="right" aria-label="Mine right stone" aria-disabled="true"><canvas class="cracks" width="64" height="64" aria-hidden="true"></canvas></button>
+      <div class="block bedrock" aria-hidden="true"></div>
+      <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
+      <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
+    </div>
+    <div class="meter" aria-hidden="true"><span id="progress"></span></div>
+    <p id="status" role="status">Loading the mine…</p>
+    <button id="check" type="button">Check inventory</button>
+  </section>
+</main>
+<script src="minecraft-mining.js?v=1"></script>
+</body>
+</html>

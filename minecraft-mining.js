@@ -1,0 +1,195 @@
+(() => {
+  'use strict';
+
+  const endpoint = 'https://perplex-mas-inventory-api.duckfoolomw.workers.dev/mining-stage';
+  const previewMode = new URLSearchParams(location.search).get('preview');
+  const buttons = [...document.querySelectorAll('.stone')];
+  const byId = id => document.getElementById(id);
+  const status = byId('status');
+  const progress = byId('progress');
+  const check = byId('check');
+  const holdTime = 2500;
+  const crackPaths = [
+    [[30, 25], [36, 32], [31, 40]],
+    [[36, 32], [45, 24], [51, 25]],
+    [[30, 25], [21, 19], [24, 12]],
+    [[31, 40], [38, 48], [33, 59]],
+    [[36, 32], [47, 39], [54, 36], [64, 43]],
+    [[21, 19], [10, 15], [0, 18]],
+    [[45, 24], [52, 13], [50, 2]],
+    [[31, 40], [19, 43], [14, 53], [0, 58]],
+    [[30, 25], [34, 10], [31, 0]],
+    [[38, 48], [48, 52], [53, 64]],
+    [[19, 43], [13, 32], [4, 29]],
+    [[51, 25], [56, 18], [64, 18]]
+  ];
+  let mined = new Set();
+  let pickaxe;
+  let loading = false;
+  let saving = false;
+  let press;
+
+  if (previewMode) {
+    byId('preview').hidden = false;
+    byId('back').href = 'admin.html';
+    byId('back').textContent = '← Admin Manager';
+    check.hidden = true;
+  }
+
+  async function request(stone) {
+    if (previewMode) {
+      return {
+        mined: stone ? [...mined, stone] : previewMode === 'win' ? ['left', 'right'] : [...mined],
+        pickaxes: [{ name: 'Preview Pickaxe' }],
+        awarded: Boolean(stone)
+      };
+    }
+
+    const response = await fetch(endpoint, {
+      cache: 'no-store',
+      ...(stone && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stone }) })
+    });
+    const data = await response.json();
+    if (response.status === 404) throw new Error('Live mining is waiting for its inventory connection.');
+    if (!response.ok) throw new Error(data.error || 'Mining couldn’t load. Try again.');
+    return data;
+  }
+
+  function render(animateStone) {
+    const left = buttons.length - mined.size;
+    const icon = byId('tool-image');
+    const image = pickaxe?.image_url;
+    icon.hidden = !(image && /^https:\/\//i.test(image));
+    if (!icon.hidden) icon.src = image;
+    else icon.removeAttribute('src');
+    byId('tool-name').textContent = pickaxe?.name || 'No pickaxe equipped';
+    byId('remaining').textContent = left + ' stone left';
+    status.classList.toggle('complete', left === 0);
+    for (const button of buttons) {
+      const stone = button.dataset.stone;
+      const broken = mined.has(stone);
+      if (broken && !button.classList.contains('broken')) {
+        button.classList.toggle('restored', stone !== animateStone);
+      }
+      button.classList.toggle('broken', broken);
+      button.setAttribute('aria-disabled', String(broken || !pickaxe || saving || loading));
+      button.setAttribute('aria-label', broken ? stone + ' stone mined' : 'Mine ' + stone + ' stone');
+    }
+    check.disabled = loading || saving;
+  }
+
+  function update(data, animateStone) {
+    mined = new Set(data.mined);
+    pickaxe = data.pickaxes[0];
+    render(animateStone);
+  }
+
+  async function refresh() {
+    if (press || saving || loading) return;
+    loading = true;
+    render();
+    try {
+      update(await request());
+      status.textContent = mined.size === buttons.length ? 'Stage 1 cleared. Both stones were mined.'
+        : pickaxe ? 'Hold a stone to mine it.'
+          : 'Craft any pickaxe in the Puzzle Hub, then check inventory.';
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      loading = false;
+      render();
+    }
+  }
+
+  function drawCracks(canvas, fraction) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 64, 64);
+    const count = Math.floor(fraction * crackPaths.length);
+    ctx.strokeStyle = '#201b17';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'bevel';
+    for (const path of crackPaths.slice(0, count)) {
+      ctx.beginPath();
+      path.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.stroke();
+    }
+    progress.style.transform = 'scaleX(' + fraction + ')';
+  }
+
+  function cancelPress(keepCracks = false) {
+    if (!press) return;
+    cancelAnimationFrame(press.frame);
+    if (!keepCracks) drawCracks(press.canvas, 0);
+    press = undefined;
+  }
+
+  async function mine(stone, canvas) {
+    saving = true;
+    render();
+    status.textContent = 'Breaking stone…';
+    try {
+      const data = await request(stone);
+      update(data, stone);
+      const complete = mined.size === buttons.length;
+      const gain = data.awarded ? 'Cobblestone +1. ' : 'That stone was already mined. ';
+      status.textContent = gain + (complete ? 'Stage 1 cleared!' : 'One stone left.');
+      if (!previewMode && data.awarded) document.dispatchEvent(new Event('perplex-inventory-updated'));
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      saving = false;
+      drawCracks(canvas, 0);
+      render();
+    }
+  }
+
+  function begin(button, key) {
+    if (press || saving || loading || !pickaxe || mined.has(button.dataset.stone)) return;
+    const started = performance.now();
+    const canvas = button.querySelector('canvas');
+    press = { button, canvas, key };
+    function animate(now) {
+      const fraction = Math.min(1, (now - started) / holdTime);
+      drawCracks(canvas, fraction);
+      if (fraction < 1) {
+        press.frame = requestAnimationFrame(animate);
+        return;
+      }
+      cancelPress(true);
+      mine(button.dataset.stone, canvas);
+    }
+    press.frame = requestAnimationFrame(animate);
+  }
+
+  for (const button of buttons) {
+    button.addEventListener('contextmenu', event => event.preventDefault());
+    button.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      begin(button, event.pointerId);
+      if (press?.key === event.pointerId) button.setPointerCapture(event.pointerId);
+    });
+    for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      button.addEventListener(eventName, event => {
+        if (press?.key === event.pointerId) cancelPress();
+      });
+    }
+    button.addEventListener('keydown', event => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      if (!event.repeat) begin(button, event.key);
+    });
+    button.addEventListener('keyup', event => {
+      if (press?.key === event.key) cancelPress();
+    });
+    button.addEventListener('blur', () => {
+      if (press?.button === button && typeof press.key === 'string') cancelPress();
+    });
+  }
+  window.addEventListener('blur', () => cancelPress());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelPress();
+    else if (!previewMode) refresh();
+  });
+  check.onclick = refresh;
+  refresh();
+})();
