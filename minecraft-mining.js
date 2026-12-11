@@ -196,6 +196,7 @@
     try {
       await loadInventory();
       update(await request());
+      if (stage === 2 && mined.size < buttons.length) showStage(1);
       status.textContent = stage === 2 ? 'The next wall is all bedrock.'
         : mined.size === buttons.length ? 'Stage 1 cleared. Both stones were mined.'
           : pickaxe ? 'Hold a stone to mine it.'
@@ -257,7 +258,7 @@
       const gain = data.awarded ? (previewMode ? 'Preview drop: Cobblestone +1. ' : 'Cobblestone +1. ')
         : 'That stone was already mined. ';
       status.textContent = gain + (complete ? 'Stage 1 cleared!' : 'One stone left.');
-      if (!previewMode && data.awarded) {
+      if (!previewMode) {
         try {
           await loadInventory();
         } catch {

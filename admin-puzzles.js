@@ -38,6 +38,23 @@ function restorationManager(parent){
  async function refreshCards(){info.textContent='Loading restorations…';const data=await api('solitwist/status');cards.replaceChildren();for(const [id,name] of Object.entries(names)){const row=node('div','',cards);row.style.cssText='margin:8px 0';const restored=data.restorations.find(x=>x.item_id===id);node('strong',name,row);node('p',restored?'Restored by '+(players[restored.restored_by]||restored.restored_by)+' · '+restored.restored_at:'Not restored',row);if(restored)button(row,'Reset card',()=>reset(id));}if(data.restorations.length)button(cards,'Reset All Cards',()=>reset('all'));info.textContent=data.restorations.length+' / 4 cards restored.';}
  button(panel,'Refresh restorations',()=>refreshCards().catch(e=>info.textContent=e.message));panel.addEventListener('toggle',()=>{if(panel.open)refreshCards().catch(e=>info.textContent=e.message);});
 }
+function miningReset(parent) {
+ const feedback = node('p', '', parent);
+ feedback.setAttribute('role', 'status');
+ const reset = button(parent, 'Reset Mining Expedition', async () => {
+  if (!confirm('Restore both stone blocks for the group? Earned Cobblestone will stay in Group Inventory.')) return;
+  reset.disabled = true;
+  feedback.textContent = 'Resetting the mine…';
+  try {
+   await api('mining-stage/reset', {});
+   feedback.textContent = 'The mine has been reset.';
+  } catch (error) {
+   feedback.textContent = error.message;
+  } finally {
+   reset.disabled = false;
+  }
+ });
+}
 function editor(parent,p={}){const form=node('form','',parent);form.style.cssText='display:grid;gap:8px;margin:12px 0';const fields={};for(const [key,label] of [['puzzle_id','Puzzle ID'],['title','Title'],['description','Description'],['icon','Icon'],['page_url','HTML page']]){const l=node('label',label,form);const i=node('input','',l);i.value=p[key]||'';i.required=['puzzle_id','title','page_url'].includes(key);i.style.width='100%';if(key==='puzzle_id'&&p.puzzle_id)i.readOnly=true;fields[key]=i}const b=node('button',p.puzzle_id?'Save details':'Register puzzle',form);b.type='submit';form.onsubmit=e=>{e.preventDefault();change('puzzle-library',Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value])))}}
 function launch(p,mode){const u=new URL(p.page_url,location.href);if(u.origin!==location.origin||!u.pathname.startsWith(new URL('.',location.href).pathname))return;u.searchParams.set('preview',mode);location.href=u.href}
 async function loadLibrary(){
@@ -50,6 +67,8 @@ async function loadLibrary(){
 async function load(){if(busy)return;busy=true;refresh.disabled=true;status.textContent='Loading library…';list.replaceChildren();try{const [lib,pr]=await Promise.all([loadLibrary(),api('puzzle-progress')]);const add=node('details','',list);node('summary','+ Register new puzzle',add);editor(add);for(const p of lib.puzzles){const row=node('section','',list);row.className='discovery-row';row.style.cssText='display:block;margin:12px 0';node('h3',p.icon+' '+p.title,row);node('p',p.page_url,row);const s=node('select','',row);for(const [v,label] of [['development','In Development'],['ready','Ready'],['released','Released']]){const o=node('option',label,s);o.value=v} s.value=p.status;s.onchange=()=>change('puzzle-status',{puzzle_id:p.puzzle_id,status:s.value});button(row,'Play in Development Mode',()=>launch(p,'play'));button(row,'Go to Win Screen',()=>launch(p,'win'));if(p.puzzle_id==='solitaire'){
  button(row,'Preview Final Victory',()=>launch(p,'final-win'));
  restorationManager(row);
-}const edit=node('details','',row);node('summary','Edit puzzle details',edit);editor(edit,p);const assignments=node('details','',row);const assigned=lib.assignments.filter(a=>a.puzzle_id===p.puzzle_id);node('summary','Player assignments ('+assigned.length+')',assignments);for(const [username,name] of Object.entries(players)){const line=node('div','',assignments);line.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0';const label=node('label','',line);const cb=node('input','',label);cb.type='checkbox';cb.checked=assigned.some(a=>a.username===username);label.append(document.createTextNode(' '+name));cb.onchange=()=>change('puzzle-assignments',{puzzle_id:p.puzzle_id,username,assigned:cb.checked});if(cb.checked){const done=pr.progress.some(x=>x.username===username&&x.puzzle_id===p.puzzle_id&&Number(x.completed)===1);node('span',done?'Completed':'Incomplete',line);button(line,done?'Mark incomplete':'Mark complete',()=>change('puzzle-progress',{username,puzzle_id:p.puzzle_id,completed:!done}))}}}status.textContent='Puzzle library loaded from Cloudflare.'}catch(e){status.textContent=e.message}finally{busy=false;refresh.disabled=false}}
+}
+if(p.puzzle_id==='minecraftmining') miningReset(row);
+const edit=node('details','',row);node('summary','Edit puzzle details',edit);editor(edit,p);const assignments=node('details','',row);const assigned=lib.assignments.filter(a=>a.puzzle_id===p.puzzle_id);node('summary','Player assignments ('+assigned.length+')',assignments);for(const [username,name] of Object.entries(players)){const line=node('div','',assignments);line.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0';const label=node('label','',line);const cb=node('input','',label);cb.type='checkbox';cb.checked=assigned.some(a=>a.username===username);label.append(document.createTextNode(' '+name));cb.onchange=()=>change('puzzle-assignments',{puzzle_id:p.puzzle_id,username,assigned:cb.checked});if(cb.checked){const done=pr.progress.some(x=>x.username===username&&x.puzzle_id===p.puzzle_id&&Number(x.completed)===1);node('span',done?'Completed':'Incomplete',line);button(line,done?'Mark incomplete':'Mark complete',()=>change('puzzle-progress',{username,puzzle_id:p.puzzle_id,completed:!done}))}}}status.textContent='Puzzle library loaded from Cloudflare.'}catch(e){status.textContent=e.message}finally{busy=false;refresh.disabled=false}}
 refresh.onclick=load;document.addEventListener('perplex-admin-ready',load);
 })();

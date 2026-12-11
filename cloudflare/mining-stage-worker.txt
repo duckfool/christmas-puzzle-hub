@@ -1,14 +1,19 @@
 // Paste inside fetch(request, env), immediately above the /craft handler.
-if (url.pathname === "/mining-stage") {
-  if (request.method !== "GET" && request.method !== "POST") {
+if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/reset") {
+  const resetting = url.pathname === "/admin/mining-stage/reset";
+  if (resetting && !(await isAdmin(request))) {
+    return reply({ error: "Admin verification required." }, 403);
+  }
+  if (resetting ? request.method !== "POST" : request.method !== "GET" && request.method !== "POST") {
     return reply({ error: "Method not allowed" }, 405);
   }
 
   const pickaxeIds = ["wooden_pickaxe", "stone_pickaxe", "iron_pickaxe", "diamond_pickaxe"];
   const pickaxeSlots = pickaxeIds.map(() => "?").join(", ");
   const stoneIds = ["left", "right"];
-  const body = request.method === "POST" ? await request.json().catch(() => null) : null;
-  if (request.method === "POST" && !stoneIds.includes(body?.stone)) {
+  const mining = !resetting && request.method === "POST";
+  const body = mining ? await request.json().catch(() => null) : null;
+  if (mining && !stoneIds.includes(body?.stone)) {
     return reply({ error: "Unknown stone block." }, 400);
   }
 
@@ -48,6 +53,11 @@ if (url.pathname === "/mining-stage") {
         END
       `)
     ]);
+
+    if (resetting) {
+      const result = await env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage = 1").run();
+      return reply({ reset: true, restored: result.meta.changes });
+    }
 
     const statements = [];
     if (body) {
