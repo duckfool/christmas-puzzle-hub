@@ -27,11 +27,16 @@ h1 { font: 600 clamp(2.35rem, 10vw, 4rem)/1 Georgia, serif; letter-spacing: -.04
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: .87rem; }
 .tool { display: flex; align-items: center; min-width: 0; gap: 7px; }
 .tool img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+.toolbar[hidden] { display: none; }
 .toolbar strong { color: var(--gold); white-space: nowrap; }
-.wall {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2px; padding: 5px; background: #151912; border: 2px solid #444b36;
-}
+.stage-title { margin: 0 0 10px; font-size: 1rem; color: var(--gold); }
+.hall { display: grid; background: #151912; padding: 5px; border: 2px solid #444b36; }
+.wall { display: grid; grid-area: 1 / 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+.front-wall { z-index: 1; }
+.front-wall[hidden] { display: none; }
+.rear-wall { filter: brightness(.56); }
+.hall[data-stage="2"] .rear-wall { filter: none; animation: advance .24s ease-out; }
+@keyframes advance { from { transform: scale(.93); } to { transform: scale(1); } }
 .block {
   position: relative; display: block; min-width: 0; aspect-ratio: 1;
   background-size: 100% 100%; image-rendering: pixelated;
@@ -45,8 +50,9 @@ h1 { font: 600 clamp(2.35rem, 10vw, 4rem)/1 Georgia, serif; letter-spacing: -.04
 }
 .stone[aria-disabled="true"] { cursor: default; }
 .stone.broken {
-  background: radial-gradient(ellipse at 65% 65%, #171b14, #070a06);
-  box-shadow: inset 0 0 10px 3px #060905; pointer-events: none;
+  background: transparent;
+  box-shadow: inset 0 0 0 3px #141710, inset 0 0 18px 7px #0a0c09b3;
+  pointer-events: none;
 }
 .cracks {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -68,9 +74,13 @@ h1 { font: 600 clamp(2.35rem, 10vw, 4rem)/1 Georgia, serif; letter-spacing: -.04
 #status { margin: 0; min-height: 1.55em; line-height: 1.4; color: var(--muted); }
 #status.complete { color: var(--gold); font-weight: 700; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; z-index: 1; }
-#check { margin: 12px 0 0; padding: 9px 11px; min-height: 44px; border: 1px solid #808b69; border-radius: 7px; background: #364431; color: inherit; font: inherit; cursor: pointer; }
+#check, #advance, #back-stage { margin: 12px 0 0; padding: 9px 11px; min-height: 44px; border: 1px solid #808b69; border-radius: 7px; background: #364431; color: inherit; font: inherit; cursor: pointer; }
+#advance { background: var(--gold); border-color: var(--gold); color: #271e0c; font-weight: 750; }
 #check:disabled { opacity: .7; cursor: default; }
-@media (prefers-reduced-motion: reduce) { .stone-fragment { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .stone-fragment { display: none; }
+  .hall[data-stage="2"] .rear-wall { animation: none; }
+}
 </style>
 </head>
 <body>
@@ -79,26 +89,31 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
   <p id="preview" hidden>Development Mode · Group Inventory is unaffected</p>
   <h1>Mining Expedition</h1>
   <p class="instructions">Hold each stone for 2.5 seconds with any pickaxe from Group Inventory. Bedrock is unbreakable.</p>
-  <section class="panel" aria-label="Stage 1 · Stone">
-    <div class="toolbar">
+  <section class="panel" aria-labelledby="stage-title">
+    <h2 class="stage-title" id="stage-title" tabindex="-1">Stage 1 · Stone</h2>
+    <div class="toolbar" id="mining-toolbar">
       <div class="tool"><img id="tool-image" width="24" height="24" alt="" hidden><span id="tool-name">Checking for a pickaxe…</span></div>
       <strong id="remaining">2 stone left</strong>
     </div>
-    <div class="wall" aria-label="Two stone blocks surrounded by bedrock">
-      <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
-      <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
-      <div class="block bedrock" aria-hidden="true"></div>
-      <button class="block stone" type="button" data-stone="left" aria-label="Mine left stone" aria-disabled="true"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
-      <button class="block stone" type="button" data-stone="right" aria-label="Mine right stone" aria-disabled="true"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
-      <div class="block bedrock" aria-hidden="true"></div>
-      <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
-      <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
+    <div class="hall" id="hall" data-stage="1">
+      <div class="wall rear-wall" id="rear-wall" role="img" aria-label="Three-by-three wall of bedrock" aria-hidden="true">
+        <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
+        <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
+        <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
+      </div>
+      <div class="wall front-wall" id="front-wall" role="group" aria-label="Stage 1 wall with center and bottom-center stone">
+        <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
+        <div class="block bedrock" aria-hidden="true"></div><button class="block stone" type="button" data-stone="left" data-position="center" aria-label="Mine center stone" aria-disabled="true"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block bedrock" aria-hidden="true"></div>
+        <div class="block bedrock" aria-hidden="true"></div><button class="block stone" type="button" data-stone="right" data-position="bottom-center" aria-label="Mine bottom-center stone" aria-disabled="true"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block bedrock" aria-hidden="true"></div>
+      </div>
     </div>
-    <div class="meter" aria-hidden="true"><span id="progress"></span></div>
+    <div class="meter" id="mining-meter" aria-hidden="true"><span id="progress"></span></div>
     <p id="status" role="status">Loading the mine…</p>
     <button id="check" type="button">Check inventory</button>
+    <button id="advance" type="button" hidden>Advance to Stage 2 →</button>
+    <button id="back-stage" type="button" hidden>← Back to Stage 1</button>
   </section>
 </main>
-<script src="minecraft-mining.js?v=7"></script>
+<script src="minecraft-mining.js?v=8"></script>
 </body>
 </html>

@@ -8,6 +8,8 @@
   const status = byId('status');
   const progress = byId('progress');
   const check = byId('check');
+  const advance = byId('advance');
+  let stage = 1;
   const holdTime = 2500;
   const crackFrameCount = 10;
   const crackSprite = new Image();
@@ -67,8 +69,10 @@
       }
       button.classList.toggle('broken', broken);
       button.setAttribute('aria-disabled', String(broken || !pickaxe || saving || loading));
-      button.setAttribute('aria-label', broken ? stone + ' stone mined' : 'Mine ' + stone + ' stone');
+      const position = button.dataset.position;
+      button.setAttribute('aria-label', broken ? position + ' stone mined, bedrock behind it' : 'Mine ' + position + ' stone');
     }
+    advance.hidden = stage !== 1 || left > 0 || saving;
     check.disabled = loading || saving;
   }
 
@@ -78,8 +82,26 @@
     render(animateStone);
   }
 
+  function showStage(next) {
+    if (next === 2 && (mined.size !== buttons.length || saving)) return;
+    stage = next;
+    const second = stage === 2;
+    byId('hall').dataset.stage = String(stage);
+    byId('front-wall').hidden = second;
+    byId('rear-wall').setAttribute('aria-hidden', String(!second));
+    byId('stage-title').textContent = second ? 'Stage 2 · Bedrock' : 'Stage 1 · Stone';
+    byId('mining-toolbar').hidden = second;
+    byId('mining-meter').hidden = second;
+    byId('back-stage').hidden = !second;
+    check.hidden = second || Boolean(previewMode);
+    render();
+    if (second) status.textContent = 'The next wall is all bedrock.';
+    else status.textContent = 'Stage 1 cleared.';
+    byId('stage-title').focus();
+  }
+
   async function refresh() {
-    if (press || saving || loading) return;
+    if (stage !== 1 || press || saving || loading) return;
     loading = true;
     render();
     try {
@@ -167,7 +189,7 @@
   }
 
   function begin(button, key) {
-    if (press || saving || loading || !pickaxe || mined.has(button.dataset.stone)) return;
+    if (stage !== 1 || press || saving || loading || !pickaxe || mined.has(button.dataset.stone)) return;
     const started = performance.now();
     const canvas = button.querySelector('canvas');
     press = { button, canvas, key, started };
@@ -209,5 +231,7 @@
     else if (!previewMode) refresh();
   });
   check.onclick = refresh;
+  advance.onclick = () => showStage(2);
+  byId('back-stage').onclick = () => showStage(1);
   refresh();
 })();
