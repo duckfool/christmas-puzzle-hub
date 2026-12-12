@@ -48,6 +48,7 @@
   let restoreRoom = Number.isInteger(savedProgress.room) && rooms[savedProgress.room] ? savedProgress.room : 1;
   let stage = 1;
   const holdTime = 2500;
+  const obsidianHoldTime = 10000;
   const crackFrameCount = 10;
   const crackSprite = new Image();
   crackSprite.src = 'images/mining-cracks.png';
@@ -238,7 +239,7 @@
           : 'The portal frame is incomplete. Equip Obsidian to fill its empty slots.';
       }
       if (portalOpen) return 'Tap the portal to enter the Nether.';
-      if (frameConnected && equippedTool?.item_id === 'diamond_pickaxe') return 'Hold an Obsidian block to mine it.';
+      if (frameConnected && equippedTool?.item_id === 'diamond_pickaxe') return 'Hold an Obsidian block for 10 seconds to mine it.';
       if (!portalConnected) return 'Portal ignition is waiting for the Worker update.';
       return equippedTool?.item_id === ignitionTool
         ? 'Tap the bottom opening to ignite the portal.'
@@ -536,7 +537,7 @@
 
   function release(key) {
     if (!press || press.key !== key) return;
-    if (performance.now() - press.started >= holdTime) finishPress();
+    if (performance.now() - press.started >= press.duration) finishPress();
     else cancelPress();
   }
 
@@ -554,14 +555,15 @@
     }
     const started = performance.now();
     const canvas = button.querySelector('canvas');
-    press = { button, canvas, key, started };
+    const duration = slot ? obsidianHoldTime : holdTime;
+    press = { button, canvas, key, started, duration };
     function animate(now) {
-      const fraction = Math.min(1, Math.max(0, (now - started) / holdTime));
+      const fraction = Math.min(1, Math.max(0, (now - started) / duration));
       drawCracks(canvas, fraction);
       if (fraction < 1) press.frame = requestAnimationFrame(animate);
     }
     press.frame = requestAnimationFrame(animate);
-    press.timer = setTimeout(finishPress, holdTime);
+    press.timer = setTimeout(finishPress, duration);
   }
 
   for (const button of obsidianButtons) {
