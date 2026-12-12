@@ -204,6 +204,7 @@
           if (saving || loading) return;
           if (press) cancelPress();
           equippedTool = item;
+          if (supportedPickaxes.has(item.item_id)) prepareMiningAudio().catch(() => {});
           render();
           status.textContent = roomStatus();
         };
@@ -475,14 +476,27 @@
     return miningSounds.get(path);
   }
 
+  async function prepareMiningAudio() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    if (!miningAudio) {
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      } catch {
+        // The browser can still use its default audio session.
+      }
+      miningAudio = new AudioContext();
+    }
+    // Selecting a pickaxe gives touch browsers a tap to unlock audio before a hold.
+    const resumed = miningAudio.state === 'running' ? undefined : miningAudio.resume();
+    blockBreakBuffer = loadMiningSound('images/mining-block-break.mp3');
+    const [buffer] = await Promise.all([loadMiningSound('images/mining-block-hold.wav'), resumed]);
+    return buffer;
+  }
+
   async function startMiningSound(activePress) {
     try {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) return;
-      miningAudio ??= new AudioContext();
-      const resumed = miningAudio.state === 'running' ? undefined : miningAudio.resume();
-      blockBreakBuffer = loadMiningSound('images/mining-block-break.mp3');
-      const [buffer] = await Promise.all([loadMiningSound('images/mining-block-hold.wav'), resumed]);
+      const buffer = await prepareMiningAudio();
       if (!buffer || press !== activePress || miningAudio.state !== 'running') return;
 
       const sound = miningAudio.createBufferSource();
