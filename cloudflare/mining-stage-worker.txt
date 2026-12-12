@@ -40,14 +40,26 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   const mining = !resetting && request.method === "POST";
   const body = mining ? await request.json().catch(() => null) : null;
   const stage = body?.stage ?? 1;
-  const igniting = mining && stage === 4;
+  const frameAction = mining && stage === 4;
+  const igniting = frameAction && body.action === "ignite";
+  const breakingFrame = frameAction && body.action === "break_obsidian";
+  const placingFrame = frameAction && body.action === "place_obsidian";
   if (mining && ![1, 2, 3, 4, 5].includes(stage)) {
     return reply({ error: "Unknown mining room." }, 400);
   }
-  if (igniting && body.action !== "ignite") {
+  if (frameAction && !igniting && !breakingFrame && !placingFrame) {
     return reply({ error: "Unknown portal action." }, 400);
   }
-  if (mining && !igniting && !stoneIds.includes(body?.stone)) {
+  if ((breakingFrame || placingFrame) && !["1", "2", "3", "4", "6", "7", "9"].includes(body.slot)) {
+    return reply({ error: "Obsidian can only be placed in an original frame slot." }, 400);
+  }
+  if (breakingFrame && body.tool !== "diamond_pickaxe") {
+    return reply({ error: "Equip a Diamond Pickaxe to mine Obsidian." }, 409);
+  }
+  if (placingFrame && body.tool !== "obsidian") {
+    return reply({ error: "Equip Obsidian to restore the frame." }, 409);
+  }
+  if (mining && !frameAction && !stoneIds.includes(body?.stone)) {
     return reply({ error: "Unknown stone block." }, 400);
   }
 
@@ -91,6 +103,53 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
             updated_at = CURRENT_TIMESTAMP;
         END
       `),
+      env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS mining_obsidian_slots (
+          slot TEXT PRIMARY KEY,
+          missing INTEGER NOT NULL DEFAULT 0 CHECK (missing IN (0, 1))
+        )
+      `),
+      env.DB.prepare(`
+        CREATE TRIGGER IF NOT EXISTS mining_obsidian_frame_change
+        AFTER UPDATE OF missing ON mining_obsidian_slots
+        WHEN NEW.missing <> OLD.missing
+        BEGIN
+          SELECT CASE WHEN (
+            SELECT COUNT(*) FROM mining_stage_stones
+            WHERE stage = 3 AND stone IN ('left', 'right')
+          ) <> 2 THEN RAISE(ABORT, 'mining_frame_locked') END;
+
+          SELECT CASE WHEN NEW.missing = 1 AND NOT EXISTS (
+            SELECT 1 FROM item_inventory WHERE item_id = 'diamond_pickaxe' AND quantity > 0
+          ) THEN RAISE(ABORT, 'mining_frame_pickaxe_required') END;
+
+          SELECT CASE WHEN NEW.missing = 1 AND NOT EXISTS (
+            SELECT 1 FROM item_definitions AS d
+            LEFT JOIN item_inventory AS i ON i.item_id = d.item_id
+            WHERE d.item_id = 'obsidian' AND COALESCE(i.quantity, 0) < d.max_quantity
+          ) THEN RAISE(ABORT, 'mining_frame_capacity') END;
+
+          SELECT CASE WHEN NEW.missing = 0 AND NOT EXISTS (
+            SELECT 1 FROM item_inventory WHERE item_id = 'obsidian' AND quantity > 0
+          ) THEN RAISE(ABORT, 'mining_frame_material_required') END;
+
+          INSERT INTO item_inventory (item_id, quantity, updated_at)
+          SELECT 'obsidian', 1, CURRENT_TIMESTAMP WHERE NEW.missing = 1
+          ON CONFLICT (item_id) DO UPDATE SET
+            quantity = item_inventory.quantity + 1,
+            updated_at = CURRENT_TIMESTAMP;
+
+          DELETE FROM item_inventory
+          WHERE NEW.missing = 0 AND item_id = 'obsidian' AND quantity = 1;
+
+          UPDATE item_inventory
+          SET quantity = quantity - 1, updated_at = CURRENT_TIMESTAMP
+          WHERE NEW.missing = 0 AND item_id = 'obsidian' AND quantity > 1;
+
+          DELETE FROM mining_stage_stones
+          WHERE NEW.missing = 1 AND stage = 4 AND stone = 'portal';
+        END
+      `),
       ...Object.entries(oreRooms).map(([number, room]) => env.DB.prepare(`
         CREATE TRIGGER IF NOT EXISTS ${room.trigger}
         AFTER INSERT ON mining_stage_stones
@@ -119,8 +178,11 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     ]);
 
     if (resetting) {
-      const result = await env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4, 5)").run();
-      return reply({ reset: true, restored: result.meta.changes });
+      const [stones, frame] = await env.DB.batch([
+        env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4, 5)"),
+        env.DB.prepare("DELETE FROM mining_obsidian_slots WHERE missing = 1")
+      ]);
+      return reply({ reset: true, restored: stones.meta.changes + frame.meta.changes });
     }
 
     const statements = [];
@@ -135,8 +197,22 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
         AND EXISTS (
           SELECT 1 FROM item_inventory WHERE item_id = 'flint_and_steel' AND quantity > 0
         )
+        AND NOT EXISTS (SELECT 1 FROM mining_obsidian_slots WHERE missing = 1)
         ON CONFLICT (stage, stone) DO NOTHING
       `));
+    } else if (breakingFrame || placingFrame) {
+      if (breakingFrame) {
+        statements.push(env.DB.prepare(`
+          INSERT INTO mining_obsidian_slots (slot)
+          VALUES (?)
+          ON CONFLICT (slot) DO NOTHING
+        `).bind(body.slot));
+      }
+      statements.push(env.DB.prepare(`
+        UPDATE mining_obsidian_slots
+        SET missing = ?
+        WHERE slot = ? AND missing <> ?
+      `).bind(breakingFrame ? 1 : 0, body.slot, breakingFrame ? 1 : 0));
     } else if (mining) {
       statements.push(env.DB.prepare(`
         INSERT INTO mining_stage_stones (stage, stone)
@@ -149,6 +225,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     }
     statements.push(
       env.DB.prepare("SELECT stage, stone FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4, 5)"),
+      env.DB.prepare("SELECT slot FROM mining_obsidian_slots WHERE missing = 1"),
       env.DB.prepare(`
         SELECT d.item_id, d.name, d.image_url
         FROM item_inventory AS i JOIN item_definitions AS d ON d.item_id = i.item_id
@@ -157,15 +234,17 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       `).bind(...pickaxeIds)
     );
     const results = await env.DB.batch(statements);
-    const [stones, pickaxes] = results.slice(-2);
-    const portalOpen = stones.results.some(row => row.stage === 4 && row.stone === 'portal');
+    const [stones, frame, pickaxes] = results.slice(-3);
+    const obsidianMissing = frame.results.map(row => row.slot);
+    const portalOpen = !obsidianMissing.length && stones.results.some(row => row.stage === 4 && row.stone === 'portal');
     if (igniting && !portalOpen) {
+      if (obsidianMissing.length) return reply({ error: "Restore the entire Obsidian frame before lighting the portal." }, 409);
       const diamondBlocks = stones.results.filter(row => row.stage === 3);
       const error = diamondBlocks.length < 2 ? "Clear the Diamond Ore room first."
         : "Group Inventory needs Flint and Steel to ignite the portal.";
       return reply({ error }, 409);
     }
-    const awarded = Boolean(mining && !igniting && results[0].meta.changes);
+    const awarded = Boolean(mining && !frameAction && results[0].meta.changes);
     if (mining && oreRoom && !awarded &&
         !stones.results.some(row => row.stage === stage && row.stone === body.stone)) {
       return reply({ error: "Your equipped pickaxe is no longer in Group Inventory." }, 409);
@@ -175,12 +254,22 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       ironMined: stones.results.filter(row => row.stage === 2).map(row => row.stone),
       diamondMined: stones.results.filter(row => row.stage === 3).map(row => row.stone),
       portalOpen,
+      obsidianMissing,
       debrisMined: stones.results.filter(row => row.stage === 5).map(row => row.stone),
       pickaxes: pickaxes.results,
       awarded
     });
   } catch (error) {
     const message = String(error);
+    const frameErrors = {
+      mining_frame_locked: "Clear the Diamond Ore room first.",
+      mining_frame_pickaxe_required: "A Diamond Pickaxe is required to mine Obsidian.",
+      mining_frame_capacity: "Group Inventory needs an Obsidian item with space for this drop.",
+      mining_frame_material_required: "Group Inventory needs one Obsidian to restore this slot."
+    };
+    for (const [code, error] of Object.entries(frameErrors)) {
+      if (message.includes(code)) return reply({ error }, 409);
+    }
     if (message.includes("mining_pickaxe_required")) {
       return reply({ error: "Your group needs a pickaxe to mine stone." }, 409);
     }

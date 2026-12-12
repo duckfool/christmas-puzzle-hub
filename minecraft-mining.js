@@ -4,11 +4,14 @@
   const api = 'https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
   const inventoryGrid = document.getElementById('inventory-grid');
   const ignitionTool = 'flint_and_steel';
+  const obsidianItem = 'obsidian';
   const portalRoom = 4;
   const supportedPickaxes = new Set(['wooden_pickaxe', 'stone_pickaxe', 'iron_pickaxe', 'diamond_pickaxe']);
   const previewMode = new URLSearchParams(location.search).get('preview');
   const saveKey = 'mining-expedition:' + (previewMode || 'live');
-  const buttons = [...document.querySelectorAll('.stone')];
+  const buttons = [...document.querySelectorAll('[data-stone]')];
+  const obsidianButtons = [...document.querySelectorAll('[data-obsidian]')];
+  const obsidianSlots = new Set(obsidianButtons.map(button => button.dataset.obsidian));
   const rooms = {
     1: { name: 'Stone', drop: 'Cobblestone', state: 'mined' },
     2: {
@@ -71,6 +74,10 @@
   let saving = false;
   let portalOpen = Boolean(previewMode && savedProgress.portalOpen === true);
   let portalConnected = Boolean(previewMode);
+  let frameConnected = Boolean(previewMode);
+  let missingObsidian = new Set(previewMode && Array.isArray(savedProgress.obsidianMissing)
+    ? savedProgress.obsidianMissing.filter(slot => obsidianSlots.has(slot))
+    : []);
   let press;
 
   if (previewMode) {
@@ -91,6 +98,7 @@
     const data = { room: stage };
     if (previewMode) {
       data.portalOpen = portalOpen;
+      data.obsidianMissing = [...missingObsidian];
       data.mined = Object.fromEntries(Object.entries(mined).map(([number, blocks]) => [number, [...blocks]]));
     }
     try {
@@ -104,18 +112,22 @@
     if (previewMode) {
       const state = (number) => previewMode === 'win' && number < portalRoom
         ? ['left', 'right']
-        : [...mined[number], ...(stone && number === stage ? [stone] : [])];
+        : [...mined[number], ...(stone && !action && number === stage ? [stone] : [])];
+      const frame = new Set(missingObsidian);
+      if (action === 'break_obsidian') frame.add(stone);
+      if (action === 'place_obsidian') frame.delete(stone);
       return {
         ...Object.fromEntries(Object.entries(rooms)
           .filter(([, room]) => room.state)
           .map(([number, room]) => [room.state, state(Number(number))])),
         pickaxes: inventory.filter(item => supportedPickaxes.has(item.item_id)),
         awarded: Boolean(stone),
-        portalOpen: portalOpen || action === 'ignite'
+        portalOpen: frame.size === 0 && (portalOpen || action === 'ignite'),
+        obsidianMissing: [...frame]
       };
     }
 
-    const body = action ? { stage, action } : stone ? { stage, stone, pickaxe: equippedTool.item_id } : null;
+    const body = action ? { stage, action, ...(stone && { slot: stone, tool: equippedTool?.item_id }) } : stone ? { stage, stone, pickaxe: equippedTool.item_id } : null;
     const response = await fetch(api + '/mining-stage', {
       cache: 'no-store',
       ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -141,10 +153,22 @@
       : 'The server is limiting mining requests. Try this block again in a moment.';
   }
 
+  function visibleInventory() {
+    if (!previewMode || !missingObsidian.size) return inventory;
+    const owned = inventory.find(item => item.item_id === obsidianItem);
+    const item = { item_id: obsidianItem, name: 'Obsidian', ...owned, quantity: Number(owned?.quantity || 0) + missingObsidian.size };
+    return [...inventory.filter(entry => entry.item_id !== obsidianItem), item];
+  }
+
+  function selectEquippedItem(id) {
+    equippedTool = visibleInventory().find(item => item.item_id === id);
+  }
+
   function renderInventory() {
     const activeItem = document.activeElement?.dataset.itemId;
     inventoryGrid.replaceChildren();
-    if (!inventory.length) {
+    const items = visibleInventory();
+    if (!items.length) {
       const message = document.createElement('p');
       message.className = 'inventory-empty';
       message.textContent = 'No items available.';
@@ -152,8 +176,9 @@
       return;
     }
 
-    for (const item of inventory) {
-      const usable = pickaxeIds.has(item.item_id) || (stage === portalRoom && item.item_id === ignitionTool);
+    for (const item of items) {
+      const usable = pickaxeIds.has(item.item_id) ||
+        (stage === portalRoom && (item.item_id === ignitionTool || item.item_id === obsidianItem));
       const tile = document.createElement(usable ? 'button' : 'div');
       tile.className = 'inventory-slot';
       if (usable) {
@@ -172,8 +197,9 @@
         tile.classList.add('unusable');
       }
 
-      const image = item.image_url;
-      const icon = document.createElement(image && /^https:\/\//i.test(image) ? 'img' : 'span');
+      const image = /^https:\/\//i.test(item.image_url || '') ? item.image_url
+        : (item.item_id === obsidianItem ? 'images/mining-obsidian.png' : '');
+      const icon = document.createElement(image ? 'img' : 'span');
       icon.className = 'inventory-icon';
       if (icon.tagName === 'IMG') {
         icon.alt = '';
@@ -206,7 +232,13 @@
   function roomStatus() {
     const room = rooms[stage];
     if (stage === portalRoom) {
+      if (missingObsidian.size) {
+        return equippedTool?.item_id === obsidianItem
+          ? 'Tap an empty frame slot to place Obsidian.'
+          : 'The portal frame is incomplete. Equip Obsidian to fill its empty slots.';
+      }
       if (portalOpen) return 'Tap the portal to enter the Nether.';
+      if (frameConnected && equippedTool?.item_id === 'diamond_pickaxe') return 'Hold an Obsidian block to mine it.';
       if (!portalConnected) return 'Portal ignition is waiting for the Worker update.';
       return equippedTool?.item_id === ignitionTool
         ? 'Tap the bottom opening to ignite the portal.'
@@ -234,7 +266,7 @@
     portal.disabled = stage !== portalRoom || saving || loading;
     syncPortalAnimation();
     ignition.tabIndex = stage === portalRoom && !portalOpen ? 0 : -1;
-    ignition.disabled = portalOpen || saving || loading;
+    ignition.disabled = portalOpen || saving || loading || missingObsidian.size > 0;
     byId('remaining').textContent = left + (stage === 1 ? (left === 1 ? ' stone left' : ' stones left') : ' ' + (rooms[stage].block ?? rooms[stage].name) + ' left');
     status.classList.toggle('complete', left === 0);
     for (const button of buttons) {
@@ -253,6 +285,16 @@
         ? block + ' mined' + (revealed ? ', ' + revealed + ' revealed' : '')
         : 'Mine ' + block);
     }
+    for (const button of obsidianButtons) {
+      const slot = button.dataset.obsidian;
+      const missing = missingObsidian.has(slot);
+      if (missing && !button.classList.contains('broken') && slot === animateStone) scatterStone(button);
+      button.classList.toggle('broken', missing);
+      const canAct = missing ? equippedTool?.item_id === obsidianItem : equippedTool?.item_id === 'diamond_pickaxe';
+      button.setAttribute('aria-disabled', String(!frameConnected || !canAct || saving || loading));
+      button.tabIndex = stage === portalRoom ? 0 : -1;
+      button.setAttribute('aria-label', (missing ? 'Place Obsidian at ' : 'Mine Obsidian at ') + button.dataset.position);
+    }
     advance.hidden = stage === portalRoom || !rooms[stage + 1] || left > 0 || saving;
     check.disabled = loading || saving;
     renderInventory();
@@ -267,9 +309,11 @@
       else connectedRooms.delete(Number(number));
     }
     portalConnected = typeof data.portalOpen === 'boolean';
-    portalOpen = data.portalOpen === true;
+    frameConnected = Array.isArray(data.obsidianMissing);
+    missingObsidian = new Set(frameConnected ? data.obsidianMissing.filter(slot => obsidianSlots.has(slot)) : []);
+    portalOpen = data.portalOpen === true && missingObsidian.size === 0;
     pickaxeIds = new Set(data.pickaxes.map(item => item.item_id));
-    equippedTool = inventory.find(item => item.item_id === equippedTool?.item_id && (pickaxeIds.has(item.item_id) || item.item_id === ignitionTool));
+    selectEquippedItem(equippedTool?.item_id);
     render(animateStone);
   }
 
@@ -282,7 +326,7 @@
     if (previewMode === 'win' && !inventory.some(item => item.item_id === ignitionTool)) {
       inventory.push({ item_id: ignitionTool, name: 'Flint and Steel (preview)', quantity: 1 });
     }
-    equippedTool = inventory.find(item => item.item_id === selectedId);
+    selectEquippedItem(selectedId);
   }
 
   function lastAvailableRoom() {
@@ -368,7 +412,7 @@
   reducedMotion.addEventListener('change', syncPortalAnimation);
 
   async function ignitePortal() {
-    if (stage !== portalRoom || portalOpen || saving || loading) return;
+    if (stage !== portalRoom || portalOpen || missingObsidian.size || saving || loading) return;
     if (!portalConnected || equippedTool?.item_id !== ignitionTool) {
       status.textContent = roomStatus();
       return;
@@ -454,12 +498,40 @@
     }
   }
 
+  async function changeObsidian(slot, action, canvas) {
+    saving = true;
+    render();
+    const removing = action === 'break_obsidian';
+    try {
+      const data = await request(slot, action);
+      update(data, removing ? slot : undefined);
+      saveProgress();
+      status.textContent = roomStatus();
+      if (!previewMode) {
+        try {
+          await loadInventory();
+          status.textContent = roomStatus();
+        } catch {
+          status.textContent += ' Refresh inventory to see the new count.';
+        }
+        document.dispatchEvent(new Event('perplex-inventory-updated'));
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      saving = false;
+      if (canvas) drawCracks(canvas, 0);
+      render();
+    }
+  }
+
   function finishPress() {
     if (!press) return;
     const { button, canvas } = press;
     drawCracks(canvas, 1);
     cancelPress(true);
-    mine(button.dataset.stone, canvas);
+    if (button.dataset.obsidian) changeObsidian(button.dataset.obsidian, 'break_obsidian', canvas);
+    else mine(button.dataset.stone, canvas);
   }
 
   function release(key) {
@@ -469,9 +541,10 @@
   }
 
   function begin(button, key) {
-    if (Number(button.dataset.stage) !== stage || press || saving || loading ||
-        mined[stage].has(button.dataset.stone)) return;
-    if (!canMine(stage)) {
+    if (Number(button.dataset.stage) !== stage || press || saving || loading) return;
+    const slot = button.dataset.obsidian;
+    if (slot ? missingObsidian.has(slot) : mined[stage].has(button.dataset.stone)) return;
+    if (slot ? !frameConnected || equippedTool?.item_id !== 'diamond_pickaxe' : !canMine(stage)) {
       status.textContent = roomStatus();
       return;
     }
@@ -491,7 +564,16 @@
     press.timer = setTimeout(finishPress, holdTime);
   }
 
-  for (const button of buttons) {
+  for (const button of obsidianButtons) {
+    button.onclick = () => {
+      const slot = button.dataset.obsidian;
+      if (stage !== portalRoom || saving || loading || !frameConnected || !missingObsidian.has(slot)) return;
+      if (equippedTool?.item_id === obsidianItem && Date.now() >= miningRetryAt) changeObsidian(slot, 'place_obsidian');
+      else status.textContent = Date.now() < miningRetryAt ? miningRetryMessage() : roomStatus();
+    };
+  }
+
+  for (const button of [...buttons, ...obsidianButtons]) {
     button.addEventListener('contextmenu', event => event.preventDefault());
     button.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.button !== 0) return;
@@ -506,6 +588,7 @@
     }
     button.addEventListener('keydown', event => {
       if (event.key !== ' ' && event.key !== 'Enter') return;
+      if (missingObsidian.has(button.dataset.obsidian)) return;
       event.preventDefault();
       if (!event.repeat) begin(button, event.key);
     });

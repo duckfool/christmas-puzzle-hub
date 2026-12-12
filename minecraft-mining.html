@@ -67,7 +67,7 @@ button.inventory-slot { cursor: pointer; }
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .bedrock { background-image: url('images/mining-bedrock.jpeg'); }
-.obsidian { background-image: url('images/mining-obsidian.png'); }
+
 .netherrack { background-image: url('images/mining-netherrack.webp'); }
 .opening { background: #151912; }
 button.opening { width: 100%; border: 0; padding: 0; cursor: pointer; }
@@ -89,6 +89,7 @@ button.opening:disabled { cursor: default; }
 .stone.iron-ore { background-image: url('images/mining-iron-ore.jpeg'); }
 .stone.diamond-ore { background-image: url('images/mining-diamond-ore.jpeg'); }
 .stone.ancient-debris { background-image: url('images/mining-ancient-debris.png'); }
+.stone.obsidian-block { background-image: url('images/mining-obsidian.png'); }
 .stone[aria-disabled="true"] { cursor: default; }
 .stone.broken {
   background: transparent;
@@ -101,6 +102,7 @@ button.opening:disabled { cursor: default; }
   position: absolute; inset: 0; width: 100%; height: 100%;
   pointer-events: none; image-rendering: pixelated; transform: scaleX(-1);
 }
+.stone.obsidian-block.broken { background: #151912; pointer-events: auto; }
 .stone.broken .cracks { display: none; }
 .stone-fragment {
   position: absolute; aspect-ratio: 1; z-index: 2; pointer-events: none;
@@ -168,9 +170,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
         <div class="block netherrack" aria-hidden="true"></div><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="right" data-reveal="Bedrock" data-position="bottom-center" aria-label="Mine bottom-center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block netherrack" aria-hidden="true"></div>
       </div>
       <div class="wall room-wall" data-room="4" id="obsidian-wall" role="group" aria-label="Obsidian portal frame" aria-hidden="true" hidden>
-        <div class="block obsidian"></div><div class="block obsidian"></div><div class="block obsidian"></div>
-        <div class="block obsidian"></div><div class="block opening"></div><div class="block obsidian"></div>
-        <div class="block obsidian"></div><button id="ignite-portal" class="block opening" type="button" aria-label="Ignite the bottom opening" tabindex="-1"></button><div class="block obsidian"></div>
+        <button type="button" class="block stone obsidian-block" data-stage="4" data-obsidian="1" data-position="top left" tabindex="-1" aria-label="Mine top left Obsidian"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button type="button" class="block stone obsidian-block" data-stage="4" data-obsidian="2" data-position="top center" tabindex="-1" aria-label="Mine top center Obsidian"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button type="button" class="block stone obsidian-block" data-stage="4" data-obsidian="3" data-position="top right" tabindex="-1" aria-label="Mine top right Obsidian"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
+        <button type="button" class="block stone obsidian-block" data-stage="4" data-obsidian="4" data-position="middle left" tabindex="-1" aria-label="Mine middle left Obsidian"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block opening"></div><button type="button" class="block stone obsidian-block" data-stage="4" data-obsidian="6" data-position="middle right" tabindex="-1" aria-label="Mine middle right Obsidian"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
+        <button type="button" class="block stone obsidian-block" data-stage="4" data-obsidian="7" data-position="bottom left" tabindex="-1" aria-label="Mine bottom left Obsidian"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button id="ignite-portal" class="block opening" type="button" aria-label="Ignite the bottom opening" tabindex="-1"></button><button type="button" class="block stone obsidian-block" data-stage="4" data-obsidian="9" data-position="bottom right" tabindex="-1" aria-label="Mine bottom right Obsidian"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
         <button class="portal-surface" id="portal-surface" type="button" aria-label="Enter the Nether" tabindex="-1" hidden><video src="images/mining-portal-loop.mp4" muted loop playsinline preload="none" aria-hidden="true"></video><video src="images/mining-portal-loop.mp4" muted loop playsinline preload="none" aria-hidden="true"></video></button>
       </div>
       <div class="wall room-wall" data-room="3" hidden id="diamond-wall" role="group" aria-label="Diamond Ore wall" aria-hidden="true">
@@ -218,7 +220,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 <script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
-<script src="minecraft-mining.js?v=24"></script>
+<script src="minecraft-mining.js?v=25"></script>
 </body>
 </html>
 
