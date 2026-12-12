@@ -8,7 +8,8 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     return reply({ error: "Method not allowed" }, 405);
   }
 
-  const pickaxeIds = ["wooden_pickaxe", "stone_pickaxe", "iron_pickaxe", "diamond_pickaxe"];
+  const ironPickaxeIds = ["stone_pickaxe", "iron_pickaxe", "diamond_pickaxe"];
+  const pickaxeIds = ["wooden_pickaxe", ...ironPickaxeIds];
   const pickaxeSlots = pickaxeIds.map(() => "?").join(", ");
   const stoneIds = ["left", "right"];
   const mining = !resetting && request.method === "POST";
@@ -19,6 +20,10 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   }
   if (mining && !stoneIds.includes(body?.stone)) {
     return reply({ error: "Unknown stone block." }, 400);
+  }
+
+  if (mining && stage === 2 && !ironPickaxeIds.includes(body.pickaxe)) {
+    return reply({ error: "Equip a stone, iron, or diamond pickaxe to mine Iron Ore." }, 409);
   }
 
   try {
@@ -97,9 +102,12 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     if (body) {
       statements.push(env.DB.prepare(`
         INSERT INTO mining_stage_stones (stage, stone)
-        VALUES (?, ?)
+        SELECT ?, ?
+        WHERE ? = 1 OR EXISTS (
+          SELECT 1 FROM item_inventory WHERE item_id = ? AND quantity > 0
+        )
         ON CONFLICT (stage, stone) DO NOTHING
-      `).bind(stage, body.stone));
+      `).bind(stage, body.stone, stage, stage === 2 ? body.pickaxe : null));
     }
     statements.push(
       env.DB.prepare("SELECT stage, stone FROM mining_stage_stones WHERE stage IN (1, 2)"),
@@ -112,11 +120,16 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     );
     const results = await env.DB.batch(statements);
     const [stones, pickaxes] = results.slice(-2);
+    const awarded = Boolean(mining && results[0].meta.changes);
+    if (mining && stage === 2 && !awarded &&
+        !stones.results.some(row => row.stage === 2 && row.stone === body.stone)) {
+      return reply({ error: "Your equipped pickaxe is no longer in Group Inventory." }, 409);
+    }
     return reply({
       mined: stones.results.filter(row => row.stage === 1).map(row => row.stone),
       ironMined: stones.results.filter(row => row.stage === 2).map(row => row.stone),
       pickaxes: pickaxes.results,
-      awarded: Boolean(body && results[0].meta.changes)
+      awarded
     });
   } catch (error) {
     const message = String(error);

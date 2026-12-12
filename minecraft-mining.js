@@ -141,9 +141,14 @@
     return buttons.filter(button => Number(button.dataset.stage) === number).length - mined[number].size;
   }
 
+  function canMine(room) {
+    return Boolean(pickaxe && (room === 1 || (ironConnected && pickaxe.item_id !== 'wooden_pickaxe')));
+  }
+
   function roomStatus() {
     if (!remaining()) return 'Room cleared.';
     if (stage === 2 && !ironConnected) return 'Iron Ore mining is waiting for the Worker update.';
+    if (stage === 2 && !canMine(2)) return 'Equip a stone, iron, or diamond pickaxe to mine Iron Ore.';
     if (pickaxe) return 'Hold a block to mine it.';
     return pickaxeIds.size ? 'Choose a pickaxe from Group Inventory.' : 'Equip any pickaxe to start mining.';
   }
@@ -166,7 +171,7 @@
         scatterStone(button);
       }
       button.classList.toggle('broken', broken);
-      button.setAttribute('aria-disabled', String(broken || !pickaxe || saving || loading || (room === 2 && !ironConnected)));
+      button.setAttribute('aria-disabled', String(broken || !canMine(room) || saving || loading));
       button.tabIndex = room === stage && !broken ? 0 : -1;
       const block = button.dataset.position + ' ' + (room === 1 ? 'stone' : 'Iron Ore');
       button.setAttribute('aria-label', broken ? block + ' mined' : 'Mine ' + block);
@@ -328,8 +333,12 @@
   }
 
   function begin(button, key) {
-    if (Number(button.dataset.stage) !== stage || press || saving || loading || !pickaxe ||
-        mined[stage].has(button.dataset.stone) || (stage === 2 && !ironConnected)) return;
+    if (Number(button.dataset.stage) !== stage || press || saving || loading ||
+        mined[stage].has(button.dataset.stone)) return;
+    if (!canMine(stage)) {
+      status.textContent = roomStatus();
+      return;
+    }
     if (Date.now() < miningRetryAt) {
       status.textContent = miningRetryMessage();
       return;
