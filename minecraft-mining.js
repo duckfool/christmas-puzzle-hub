@@ -56,6 +56,8 @@
   const miningSounds = new Map();
   let miningAudio;
   let blockBreakBuffer;
+  const portalSoundPath = 'images/mining-portal-idle.mp3';
+  let portalSound;
   const crackFrameCount = 10;
   const crackSprite = new Image();
   crackSprite.src = 'images/mining-cracks.png';
@@ -81,6 +83,7 @@
   let loading = false;
   let saving = false;
   let portalOpen = Boolean(previewMode && savedProgress.portalOpen === true);
+  let portalEntered = savedProgress.portalEntered === true || restoreRoom >= netherRoom;
   let portalConnected = Boolean(previewMode);
   let frameConnected = Boolean(previewMode);
   let netherrackConnected = Boolean(previewMode);
@@ -107,7 +110,7 @@
   }
 
   function saveProgress() {
-    const data = { room: stage };
+    const data = { room: stage, portalEntered };
     if (previewMode) {
       data.portalOpen = portalOpen;
       data.obsidianMissing = [...missingObsidian];
@@ -288,6 +291,7 @@
     portal.tabIndex = stage === portalRoom && portalOpen ? 0 : -1;
     portal.disabled = stage !== portalRoom || saving || loading;
     syncPortalAnimation();
+    syncPortalSound();
     ignition.tabIndex = stage === portalRoom && !portalOpen ? 0 : -1;
     ignition.disabled = portalOpen || saving || loading || missingObsidian.size > 0;
     byId('remaining').textContent = left + (stage === 1 ? (left === 1 ? ' stone left' : ' stones left') : ' ' + (rooms[stage].block ?? rooms[stage].name) + ' left');
@@ -340,6 +344,7 @@
     frameConnected = Array.isArray(data.obsidianMissing);
     missingObsidian = new Set(frameConnected ? data.obsidianMissing.filter(slot => obsidianSlots.has(slot)) : []);
     portalOpen = data.portalOpen === true && missingObsidian.size === 0;
+    if (!portalOpen) portalEntered = false;
     pickaxeIds = new Set(data.pickaxes.map(item => item.item_id));
     selectEquippedItem(equippedTool?.item_id);
     render(animateStone);
@@ -439,6 +444,31 @@
 
   reducedMotion.addEventListener('change', syncPortalAnimation);
 
+  function portalSoundRequested() {
+    return portalOpen && !portalEntered && !document.hidden;
+  }
+
+  function syncPortalSound() {
+    if (!portalSoundRequested()) {
+      if (portalSound) {
+        portalSound.stop();
+        portalSound.disconnect();
+        portalSound = undefined;
+      }
+      return;
+    }
+    if (portalSound || miningAudio?.state !== 'running') return;
+    loadMiningSound(portalSoundPath).then(buffer => {
+      if (!buffer || portalSound || !portalSoundRequested() || miningAudio.state !== 'running') return;
+      const sound = miningAudio.createBufferSource();
+      sound.buffer = buffer;
+      sound.loop = true;
+      sound.connect(miningAudio.destination);
+      sound.start();
+      portalSound = sound;
+    }).catch(() => {});
+  }
+
   async function ignitePortal() {
     if (stage !== portalRoom || portalOpen || missingObsidian.size || saving || loading) return;
     if (!portalConnected || equippedTool?.item_id !== ignitionTool) {
@@ -446,6 +476,8 @@
       return;
     }
 
+    resumeGameAudio().catch(() => {});
+    if (miningAudio) loadMiningSound(portalSoundPath);
     saving = true;
     render();
     try {
@@ -476,7 +508,7 @@
     return miningSounds.get(path);
   }
 
-  async function prepareMiningAudio() {
+  async function resumeGameAudio() {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
     if (!miningAudio) {
@@ -486,9 +518,15 @@
         // The browser can still use its default audio session.
       }
       miningAudio = new AudioContext();
+      miningAudio.addEventListener('statechange', syncPortalSound);
     }
+    if (miningAudio.state !== 'running') await miningAudio.resume();
+  }
+
+  async function prepareMiningAudio() {
     // Selecting a pickaxe gives touch browsers a tap to unlock audio before a hold.
-    const resumed = miningAudio.state === 'running' ? undefined : miningAudio.resume();
+    const resumed = resumeGameAudio();
+    if (!miningAudio) return resumed;
     blockBreakBuffer = loadMiningSound('images/mining-block-break.mp3');
     const [buffer] = await Promise.all([loadMiningSound('images/mining-block-hold.wav'), resumed]);
     return buffer;
@@ -716,12 +754,18 @@
   window.addEventListener('blur', () => cancelPress());
   document.addEventListener('visibilitychange', () => {
     syncPortalAnimation();
+    syncPortalSound();
     if (document.hidden) cancelPress();
     else if (!craftDialog.open && performance.now() - lastRefreshAt >= foregroundRefreshInterval) refresh();
   });
+  document.addEventListener('click', () => {
+    if (portalSoundRequested() && miningAudio?.state !== 'running') resumeGameAudio().catch(() => {});
+  });
   ignition.onclick = ignitePortal;
   portal.onclick = () => {
-    if (stage === portalRoom && portalOpen) showStage(portalRoom + 1);
+    if (stage !== portalRoom || !portalOpen || saving || loading) return;
+    portalEntered = true;
+    showStage(netherRoom);
   };
   check.onclick = refresh;
   craftOpen.onclick = openCrafting;
