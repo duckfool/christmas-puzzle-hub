@@ -48,7 +48,9 @@
   let restoreRoom = Number.isInteger(savedProgress.room) && rooms[savedProgress.room] ? savedProgress.room : 1;
   let stage = 1;
   const holdTime = 2500;
-  const obsidianHoldTime = 10000;
+  const obsidianHoldTime = 8000;
+  let miningAudio;
+  let blockBreakBuffer;
   const crackFrameCount = 10;
   const crackSprite = new Image();
   crackSprite.src = 'images/mining-cracks.png';
@@ -239,7 +241,7 @@
           : 'The portal frame is incomplete. Equip Obsidian to fill its empty slots.';
       }
       if (portalOpen) return 'Tap the portal to enter the Nether.';
-      if (frameConnected && equippedTool?.item_id === 'diamond_pickaxe') return 'Hold an Obsidian block for 10 seconds to mine it.';
+      if (frameConnected && equippedTool?.item_id === 'diamond_pickaxe') return 'Hold an Obsidian block for 8 seconds to mine it.';
       if (!portalConnected) return 'Portal ignition is waiting for the Worker update.';
       return equippedTool?.item_id === ignitionTool
         ? 'Tap the bottom opening to ignite the portal.'
@@ -275,7 +277,7 @@
       const stone = button.dataset.stone;
       const broken = mined[room].has(stone);
       if (broken && !button.classList.contains('broken') && room === stage && stone === animateStone) {
-        scatterStone(button);
+        showBlockBreak(button);
       }
       button.classList.toggle('broken', broken);
       button.setAttribute('aria-disabled', String(broken || !canMine(room) || saving || loading));
@@ -289,7 +291,7 @@
     for (const button of obsidianButtons) {
       const slot = button.dataset.obsidian;
       const missing = missingObsidian.has(slot);
-      if (missing && !button.classList.contains('broken') && slot === animateStone) scatterStone(button);
+      if (missing && !button.classList.contains('broken') && slot === animateStone) showBlockBreak(button);
       button.classList.toggle('broken', missing);
       const canAct = missing ? equippedTool?.item_id === obsidianItem : equippedTool?.item_id === 'diamond_pickaxe';
       button.setAttribute('aria-disabled', String(!frameConnected || !canAct || saving || loading));
@@ -433,7 +435,38 @@
     }
   }
 
-  function scatterStone(button) {
+  function prepareBlockBreakSound() {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      miningAudio ??= new AudioContext();
+      if (miningAudio.state !== 'running') miningAudio.resume().catch(() => {});
+      blockBreakBuffer ??= fetch('images/mining-block-break.mp3')
+        .then(response => {
+          if (!response.ok) throw new Error('Block break audio unavailable.');
+          return response.arrayBuffer();
+        })
+        .then(bytes => miningAudio.decodeAudioData(bytes))
+        .catch(() => {
+          blockBreakBuffer = undefined;
+          return null;
+        });
+    } catch {
+      // Mining works even when the browser cannot play sound.
+    }
+  }
+
+  async function playBlockBreakSound() {
+    const buffer = await blockBreakBuffer;
+    if (!buffer || miningAudio?.state !== 'running') return;
+    const sound = miningAudio.createBufferSource();
+    sound.buffer = buffer;
+    sound.connect(miningAudio.destination);
+    sound.start();
+  }
+
+  function showBlockBreak(button) {
+    playBlockBreakSound().catch(() => {});
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const colors = ['#737473', '#989c99', '#555855', '#828483'];
     for (const [index, [left, top, size, dx, dy]] of fragments.entries()) {
@@ -553,6 +586,7 @@
       status.textContent = miningRetryMessage();
       return;
     }
+    prepareBlockBreakSound();
     const started = performance.now();
     const canvas = button.querySelector('canvas');
     const duration = slot ? obsidianHoldTime : holdTime;
