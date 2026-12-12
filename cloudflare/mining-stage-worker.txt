@@ -52,7 +52,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   if (frameAction && !igniting && !breakingFrame && !placingFrame) {
     return reply({ error: "Unknown portal action." }, 400);
   }
-  if (igniting && body.tool !== "flint_and_steel") {
+  if (igniting && body.tool !== "flint_steel") {
     return reply({ error: "Equip Flint and Steel to ignite the portal." }, 409);
   }
   if ((breakingFrame || placingFrame) && !outerSlots.includes(body.slot)) {
@@ -229,7 +229,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
           WHERE stage = 3 AND stone IN ('left', 'right')
         ) = 2
         AND EXISTS (
-          SELECT 1 FROM item_inventory WHERE item_id = 'flint_and_steel' AND quantity > 0
+          SELECT 1 FROM item_inventory WHERE item_id = 'flint_steel' AND quantity > 0
         )
         AND NOT EXISTS (SELECT 1 FROM mining_obsidian_slots WHERE missing = 1)
         ON CONFLICT (stage, stone) DO NOTHING

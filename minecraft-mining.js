@@ -3,7 +3,7 @@
 
   const api = 'https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
   const inventoryGrid = document.getElementById('inventory-grid');
-  const ignitionTool = 'flint_and_steel';
+  const ignitionTool = 'flint_steel';
   const obsidianItem = 'obsidian';
   const portalRoom = 4;
   const netherRoom = 5;
@@ -232,7 +232,7 @@
         icon.src = image;
       } else {
         icon.setAttribute('aria-hidden', 'true');
-        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨', iron_ore: '🪨', diamond: '💎', flint_and_steel: '🔥', ancient_debris: '🪨' };
+        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨', iron_ore: '🪨', diamond: '💎', flint_steel: '🔥', ancient_debris: '🪨' };
         icon.textContent = symbols[item.item_id] || (usable ? '⛏️' : '▪');
       }
       const name = document.createElement('span');
