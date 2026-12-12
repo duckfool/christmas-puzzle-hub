@@ -49,6 +49,7 @@
   let stage = 1;
   const holdTime = 2500;
   const obsidianHoldTime = 8000;
+  const miningSounds = new Map();
   let miningAudio;
   let blockBreakBuffer;
   const crackFrameCount = 10;
@@ -435,25 +436,55 @@
     }
   }
 
-  function prepareBlockBreakSound() {
-    try {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) return;
-      miningAudio ??= new AudioContext();
-      if (miningAudio.state !== 'running') miningAudio.resume().catch(() => {});
-      blockBreakBuffer ??= fetch('images/mining-block-break.mp3')
+  function loadMiningSound(path) {
+    if (!miningSounds.has(path)) {
+      miningSounds.set(path, fetch(path)
         .then(response => {
-          if (!response.ok) throw new Error('Block break audio unavailable.');
+          if (!response.ok) throw new Error('Mining audio unavailable.');
           return response.arrayBuffer();
         })
         .then(bytes => miningAudio.decodeAudioData(bytes))
         .catch(() => {
-          blockBreakBuffer = undefined;
+          miningSounds.delete(path);
           return null;
-        });
+        }));
+    }
+    return miningSounds.get(path);
+  }
+
+  async function startMiningSound(activePress) {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      miningAudio ??= new AudioContext();
+      const resumed = miningAudio.state === 'running' ? undefined : miningAudio.resume();
+      blockBreakBuffer = loadMiningSound('images/mining-block-break.mp3');
+      const [buffer] = await Promise.all([loadMiningSound('images/mining-block-hold.mp3'), resumed]);
+      if (!buffer || press !== activePress || miningAudio.state !== 'running') return;
+
+      const sound = miningAudio.createBufferSource();
+      const volume = miningAudio.createGain();
+      sound.buffer = buffer;
+      sound.loop = true;
+      sound.connect(volume);
+      volume.connect(miningAudio.destination);
+      sound.onended = () => {
+        sound.disconnect();
+        volume.disconnect();
+      };
+      sound.start();
+      activePress.miningSound = { sound, volume };
     } catch {
       // Mining works even when the browser cannot play sound.
     }
+  }
+
+  function stopMiningSound(activePress) {
+    const playing = activePress.miningSound;
+    if (!playing) return;
+    const now = miningAudio.currentTime;
+    playing.volume.gain.setTargetAtTime(0, now, .008);
+    playing.sound.stop(now + .035);
   }
 
   async function playBlockBreakSound() {
@@ -499,6 +530,7 @@
     if (!press) return;
     cancelAnimationFrame(press.frame);
     clearTimeout(press.timer);
+    stopMiningSound(press);
     if (!keepCracks) drawCracks(press.canvas, 0);
     press = undefined;
   }
@@ -586,11 +618,11 @@
       status.textContent = miningRetryMessage();
       return;
     }
-    prepareBlockBreakSound();
     const started = performance.now();
     const canvas = button.querySelector('canvas');
     const duration = slot ? obsidianHoldTime : holdTime;
     press = { button, canvas, key, started, duration };
+    startMiningSound(press);
     function animate(now) {
       const fraction = Math.min(1, Math.max(0, (now - started) / duration));
       drawCracks(canvas, fraction);
