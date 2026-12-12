@@ -8,8 +8,18 @@
   const buttons = [...document.querySelectorAll('.stone')];
   const rooms = {
     1: { name: 'Stone', drop: 'Cobblestone', state: 'mined' },
-    2: { name: 'Iron Ore', drop: 'Iron Ore', state: 'ironMined' }
+    2: {
+      name: 'Iron Ore', drop: 'Iron Ore', state: 'ironMined',
+      pickaxes: ['stone_pickaxe', 'iron_pickaxe', 'diamond_pickaxe'],
+      requiredTool: 'a stone, iron, or diamond pickaxe'
+    },
+    3: {
+      name: 'Diamond Ore', drop: 'Diamond', state: 'diamondMined',
+      pickaxes: ['iron_pickaxe', 'diamond_pickaxe'],
+      requiredTool: 'an iron or diamond pickaxe'
+    }
   };
+  const walls = [...document.querySelectorAll('[data-room]')];
   const byId = id => document.getElementById(id);
   const status = byId('status');
   const progress = byId('progress');
@@ -28,8 +38,9 @@
     [23, 53, 9, -170, 30], [44, 50, 16, -45, 110], [65, 56, 10, 125, 75],
     [30, 66, 11, -70, 120], [58, 69, 8, 80, 165]
   ];
-  const mined = { 1: new Set(), 2: new Set() };
-  let ironConnected = Boolean(previewMode);
+  const mined = {};
+  const connectedRooms = new Set();
+  for (const number of Object.keys(rooms)) mined[number] = new Set();
   let pickaxe;
   let pickaxeIds = new Set();
   let inventory = [];
@@ -52,8 +63,9 @@
         ? ['left', 'right']
         : [...mined[number], ...(stone && number === stage ? [stone] : [])];
       return {
-        mined: state(1),
-        ironMined: state(2),
+        ...Object.fromEntries(Object.entries(rooms).map(([number, room]) => [
+          room.state, state(Number(number))
+        ])),
         pickaxes: inventory.filter(item => supportedPickaxes.has(item.item_id)),
         awarded: Boolean(stone)
       };
@@ -123,7 +135,7 @@
         icon.src = image;
       } else {
         icon.setAttribute('aria-hidden', 'true');
-        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨', iron_ore: '🪨' };
+        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨', iron_ore: '🪨', diamond: '💎' };
         icon.textContent = usable ? '⛏️' : symbols[item.item_id] || '▪';
       }
       const name = document.createElement('span');
@@ -141,14 +153,16 @@
     return buttons.filter(button => Number(button.dataset.stage) === number).length - mined[number].size;
   }
 
-  function canMine(room) {
-    return Boolean(pickaxe && (room === 1 || (ironConnected && pickaxe.item_id !== 'wooden_pickaxe')));
+  function canMine(number) {
+    return Boolean(pickaxe && connectedRooms.has(number) &&
+      (rooms[number].pickaxes ?? [...supportedPickaxes]).includes(pickaxe.item_id));
   }
 
   function roomStatus() {
+    const room = rooms[stage];
     if (!remaining()) return 'Room cleared.';
-    if (stage === 2 && !ironConnected) return 'Iron Ore mining is waiting for the Worker update.';
-    if (stage === 2 && !canMine(2)) return 'Equip a stone, iron, or diamond pickaxe to mine Iron Ore.';
+    if (!connectedRooms.has(stage)) return room.name + ' mining is waiting for the Worker update.';
+    if (stage > 1 && !canMine(stage)) return 'Equip ' + room.requiredTool + ' to mine ' + room.name + '.';
     if (pickaxe) return 'Hold a block to mine it.';
     return pickaxeIds.size ? 'Choose a pickaxe from Group Inventory.' : 'Equip any pickaxe to start mining.';
   }
@@ -161,7 +175,7 @@
     if (!icon.hidden) icon.src = image;
     else icon.removeAttribute('src');
     byId('tool-name').textContent = pickaxe?.name || 'No pickaxe equipped';
-    byId('remaining').textContent = left + (stage === 1 ? (left === 1 ? ' stone left' : ' stones left') : ' Iron Ore left');
+    byId('remaining').textContent = left + (stage === 1 ? (left === 1 ? ' stone left' : ' stones left') : ' ' + rooms[stage].name + ' left');
     status.classList.toggle('complete', left === 0);
     for (const button of buttons) {
       const room = Number(button.dataset.stage);
@@ -173,19 +187,21 @@
       button.classList.toggle('broken', broken);
       button.setAttribute('aria-disabled', String(broken || !canMine(room) || saving || loading));
       button.tabIndex = room === stage && !broken ? 0 : -1;
-      const block = button.dataset.position + ' ' + (room === 1 ? 'stone' : 'Iron Ore');
+      const block = button.dataset.position + ' ' + (room === 1 ? 'stone' : rooms[room].name);
       button.setAttribute('aria-label', broken ? block + ' mined' : 'Mine ' + block);
     }
-    advance.hidden = stage !== 1 || left > 0 || saving;
+    advance.hidden = !rooms[stage + 1] || left > 0 || saving;
     check.disabled = loading || saving;
     renderInventory();
   }
 
   function update(data, animateStone) {
     for (const [number, room] of Object.entries(rooms)) {
-      mined[number] = new Set(data[room.state] ?? []);
+      const state = data[room.state];
+      mined[number] = new Set(Array.isArray(state) ? state : []);
+      if (Array.isArray(state)) connectedRooms.add(Number(number));
+      else connectedRooms.delete(Number(number));
     }
-    ironConnected = Array.isArray(data.ironMined);
     pickaxeIds = new Set(data.pickaxes.map(item => item.item_id));
     pickaxe = inventory.find(item => item.item_id === pickaxe?.item_id && pickaxeIds.has(item.item_id));
     render(animateStone);
@@ -201,15 +217,17 @@
   }
 
   function showStage(next) {
-    if (saving || (next === 2 && remaining(1))) return;
+    if (!rooms[next] || saving || (next > stage && remaining())) return;
     cancelPress();
     stage = next;
-    const second = stage === 2;
     byId('hall').dataset.stage = String(stage);
-    byId('front-wall').hidden = second;
-    byId('rear-wall').setAttribute('aria-hidden', String(!second));
+    for (const wall of walls) {
+      const room = Number(wall.dataset.room);
+      wall.hidden = room !== stage && room !== stage + 1;
+      wall.setAttribute('aria-hidden', String(room !== stage));
+    }
     byId('stage-title').textContent = 'Room ' + stage + ' · ' + rooms[stage].name;
-    byId('back-stage').hidden = !second;
+    byId('back-stage').hidden = stage === 1;
     render();
     status.textContent = roomStatus();
     byId('stage-title').focus();
@@ -243,7 +261,8 @@
     try {
       await loadInventory();
       update(await request());
-      if (stage === 2 && remaining(1)) showStage(1);
+      const firstIncompleteRoom = Object.keys(rooms).map(Number).find(number => remaining(number));
+      if (firstIncompleteRoom < stage) showStage(firstIncompleteRoom);
       status.textContent = roomStatus();
     } catch (error) {
       status.textContent = error.message || 'Group Inventory couldn’t load.';
@@ -385,8 +404,8 @@
   });
   check.onclick = refresh;
   craftOpen.onclick = openCrafting;
-  advance.onclick = () => showStage(2);
-  byId('back-stage').onclick = () => showStage(1);
+  advance.onclick = () => showStage(stage + 1);
+  byId('back-stage').onclick = () => showStage(stage - 1);
   refresh();
 })();
 
