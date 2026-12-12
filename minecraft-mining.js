@@ -30,6 +30,13 @@
   const advance = byId('advance');
   const ignition = byId('ignite-portal');
   const portal = byId('portal-surface');
+  const portalCanvas = byId('portal-motion');
+  const portalContext = portalCanvas.getContext('2d');
+  const portalImage = new Image();
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let portalPixels;
+  let portalFrame;
+  let portalTimer;
   const craftOpen = byId('mine-craft-open');
   const craftDialog = byId('mine-crafting');
   const crafting = window.PerplexGroupCrafting;
@@ -193,6 +200,7 @@
     else icon.removeAttribute('src');
     byId('tool-name').textContent = equippedTool?.name || 'No tool equipped';
     portal.hidden = !portalOpen;
+    syncPortalAnimation();
     ignition.tabIndex = stage === portalRoom && !portalOpen ? 0 : -1;
     ignition.disabled = portalOpen || saving || loading;
     byId('remaining').textContent = left + (stage === 1 ? (left === 1 ? ' stone left' : ' stones left') : ' ' + rooms[stage].name + ' left');
@@ -301,6 +309,49 @@
       render();
     }
   }
+
+  function paintPortal() {
+    const time = performance.now() / 1000;
+    const width = portalCanvas.width;
+    for (let index = 0; index < portalFrame.data.length; index += 4) {
+      const tile = index / 4;
+      const x = tile % width;
+      const y = Math.floor(tile / width);
+      const ripple = Math.sin(x * .72 + y * .48 - time * 3.8);
+      const shimmer = Math.sin(x * .93 - y * .59 + time * 2.3);
+      const glow = Math.round((ripple + shimmer * .55) * 4) * 5;
+      portalFrame.data[index] = portalPixels.data[index] + glow;
+      portalFrame.data[index + 1] = portalPixels.data[index + 1] + glow * .50;
+      portalFrame.data[index + 2] = portalPixels.data[index + 2] + glow * 1.45;
+    }
+    portalContext.putImageData(portalFrame, 0, 0);
+  }
+
+  function syncPortalAnimation() {
+    if (!portalPixels) return;
+    if (portalOpen && stage === portalRoom && !document.hidden && !reducedMotion.matches) {
+      if (portalTimer === undefined) {
+        paintPortal();
+        portalTimer = setInterval(paintPortal, 80);
+      }
+    } else {
+      clearInterval(portalTimer);
+      portalTimer = undefined;
+      if (reducedMotion.matches) portalContext.putImageData(portalPixels, 0, 0);
+    }
+  }
+
+  portalImage.onload = () => {
+    const width = portalCanvas.width;
+    portalContext.imageSmoothingEnabled = false;
+    portalContext.drawImage(portalImage, 0, 0, width, width);
+    portalContext.drawImage(portalImage, 0, width, width, width);
+    portalPixels = portalContext.getImageData(0, 0, width, portalCanvas.height);
+    portalFrame = portalContext.getImageData(0, 0, width, portalCanvas.height);
+    syncPortalAnimation();
+  };
+  portalImage.src = 'images/mining-portal.jpeg';
+  reducedMotion.addEventListener('change', syncPortalAnimation);
 
   async function ignitePortal() {
     if (stage !== portalRoom || portalOpen || saving || loading) return;
@@ -449,6 +500,7 @@
   }
   window.addEventListener('blur', () => cancelPress());
   document.addEventListener('visibilitychange', () => {
+    syncPortalAnimation();
     if (document.hidden) cancelPress();
     else if (!craftDialog.open && performance.now() - lastRefreshAt >= foregroundRefreshInterval) refresh();
   });
