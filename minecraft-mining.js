@@ -28,6 +28,9 @@
   let pickaxe;
   let pickaxeIds = new Set();
   let inventory = [];
+  const foregroundRefreshInterval = 30000;
+  let lastRefreshAt = -Infinity;
+  let miningRetryAt = 0;
   let loading = false;
   let saving = false;
   let press;
@@ -51,10 +54,25 @@
       cache: 'no-store',
       ...(stone && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stone, pickaxe: pickaxe.item_id }) })
     });
+    if (response.status === 429 && stone) {
+      const retryAfter = response.headers.get('Retry-After');
+      const delay = retryAfter && /^\d+$/.test(retryAfter)
+        ? Number(retryAfter) * 1000
+        : Date.parse(retryAfter) - Date.now();
+      miningRetryAt = Date.now() + (Number.isFinite(delay) ? Math.max(0, delay) : 30000);
+      throw new Error(miningRetryMessage());
+    }
     const data = await response.json();
     if (response.status === 404) throw new Error('Live mining is waiting for its inventory connection.');
     if (!response.ok) throw new Error(data.error || 'Mining couldn’t load. Try again.');
     return data;
+  }
+
+  function miningRetryMessage() {
+    const seconds = Math.max(0, Math.ceil((miningRetryAt - Date.now()) / 1000));
+    return seconds > 0
+      ? 'The server is limiting mining requests. Try this stone again in ' + seconds + ' seconds.'
+      : 'The server is limiting mining requests. Try this stone again in a moment.';
   }
 
   function renderInventory() {
@@ -191,6 +209,7 @@
   async function refresh() {
     if (press || saving || loading) return;
     loading = true;
+    lastRefreshAt = performance.now();
     render();
     refreshCraftingAccess();
     try {
@@ -291,6 +310,10 @@
 
   function begin(button, key) {
     if (stage !== 1 || press || saving || loading || !pickaxe || mined.has(button.dataset.stone)) return;
+    if (Date.now() < miningRetryAt) {
+      status.textContent = miningRetryMessage();
+      return;
+    }
     const started = performance.now();
     const canvas = button.querySelector('canvas');
     press = { button, canvas, key, started };
@@ -329,7 +352,7 @@
   window.addEventListener('blur', () => cancelPress());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) cancelPress();
-    else refresh();
+    else if (!craftDialog.open && performance.now() - lastRefreshAt >= foregroundRefreshInterval) refresh();
   });
   check.onclick = refresh;
   craftOpen.onclick = openCrafting;
