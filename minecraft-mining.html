@@ -77,7 +77,8 @@ button.opening:disabled { cursor: default; }
   background: #31066e url('images/mining-portal.jpeg') repeat top / 100% auto;
   box-shadow: 0 0 16px #8527c575; image-rendering: pixelated;
 }
-.portal-surface canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.portal-surface video { display: block; width: 100%; height: 50%; object-fit: fill; image-rendering: pixelated; }
+@media (prefers-reduced-motion: reduce) { .portal-surface video { display: none; } }
 .stone {
   width: 100%; padding: 0; border: 0; appearance: none; border-radius: 0;
   background: #777 url('images/mining-stone.png') center / 100% 100%;
@@ -160,7 +161,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
         <div class="block obsidian"></div><div class="block obsidian"></div><div class="block obsidian"></div>
         <div class="block obsidian"></div><div class="block opening"></div><div class="block obsidian"></div>
         <div class="block obsidian"></div><button id="ignite-portal" class="block opening" type="button" aria-label="Ignite the bottom opening" tabindex="-1"></button><div class="block obsidian"></div>
-        <div class="portal-surface" id="portal-surface" role="img" aria-label="Open Nether portal" hidden><canvas id="portal-motion" width="16" height="32" aria-hidden="true"></canvas></div>
+        <div class="portal-surface" id="portal-surface" role="img" aria-label="Open Nether portal" hidden><video src="images/mining-portal-loop.mp4" muted loop playsinline preload="none" aria-hidden="true"></video><video src="images/mining-portal-loop.mp4" muted loop playsinline preload="none" aria-hidden="true"></video></div>
       </div>
       <div class="wall room-wall" data-room="3" hidden id="diamond-wall" role="group" aria-label="Diamond Ore wall" aria-hidden="true">
         <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
@@ -207,7 +208,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 <script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
-<script src="minecraft-mining.js?v=20"></script>
+<script src="minecraft-mining.js?v=21"></script>
 </body>
 </html>
 
