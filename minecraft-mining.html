@@ -56,7 +56,7 @@ button.inventory-slot { cursor: pointer; }
 .wall { display: grid; grid-area: 1 / 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
 .wall[hidden] { display: none; }
 .room-wall[aria-hidden="true"] { filter: brightness(.56); pointer-events: none; }
-.hall[data-stage="2"] #rear-wall, .hall[data-stage="3"] #diamond-wall {
+.hall[data-stage="2"] #rear-wall, .hall[data-stage="3"] #diamond-wall, .hall[data-stage="4"] #obsidian-wall {
   animation: advance .24s ease-out;
 }
 @keyframes advance { from { transform: scale(.93); } to { transform: scale(1); } }
@@ -66,6 +66,8 @@ button.inventory-slot { cursor: pointer; }
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .bedrock { background-image: url('images/mining-bedrock.jpeg'); }
+.obsidian { background-image: url('images/mining-obsidian.png'); }
+.opening { background: #151912; }
 .stone {
   width: 100%; padding: 0; border: 0; appearance: none; border-radius: 0;
   background: #777 url('images/mining-stone.png') center / 100% 100%;
@@ -122,7 +124,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 .mine-craft-dialog form button { min-height: 44px; padding: 5px 12px; }
 @media (prefers-reduced-motion: reduce) {
   .stone-fragment { display: none; }
-  .hall[data-stage="2"] #rear-wall, .hall[data-stage="3"] #diamond-wall { animation: none; }
+  .hall[data-stage="2"] #rear-wall, .hall[data-stage="3"] #diamond-wall, .hall[data-stage="4"] #obsidian-wall { animation: none; }
 }
 </style>
 </head>
@@ -143,6 +145,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
         <div class="block bedrock"></div><div class="block bedrock"></div><div class="block bedrock"></div>
         <div class="block bedrock"></div><div class="block bedrock"></div><div class="block bedrock"></div>
         <div class="block bedrock"></div><div class="block bedrock"></div><div class="block bedrock"></div>
+      </div>
+      <div class="wall room-wall" data-room="4" id="obsidian-wall" role="img" aria-label="Obsidian wall with open center and bottom-center slots" aria-hidden="true" hidden>
+        <div class="block obsidian"></div><div class="block obsidian"></div><div class="block obsidian"></div>
+        <div class="block obsidian"></div><div class="block opening"></div><div class="block obsidian"></div>
+        <div class="block obsidian"></div><div class="block opening"></div><div class="block obsidian"></div>
       </div>
       <div class="wall room-wall" data-room="3" hidden id="diamond-wall" role="group" aria-label="Diamond Ore wall" aria-hidden="true">
         <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
@@ -189,7 +196,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 <script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
-<script src="minecraft-mining.js?v=17"></script>
+<script src="minecraft-mining.js?v=18"></script>
 </body>
 </html>
 

@@ -17,7 +17,8 @@
       name: 'Diamond Ore', drop: 'Diamond', state: 'diamondMined',
       pickaxes: ['iron_pickaxe', 'diamond_pickaxe'],
       requiredTool: 'an iron or diamond pickaxe'
-    }
+    },
+    4: { name: 'Obsidian' }
   };
   const walls = [...document.querySelectorAll('[data-room]')];
   const byId = id => document.getElementById(id);
@@ -63,9 +64,9 @@
         ? ['left', 'right']
         : [...mined[number], ...(stone && number === stage ? [stone] : [])];
       return {
-        ...Object.fromEntries(Object.entries(rooms).map(([number, room]) => [
-          room.state, state(Number(number))
-        ])),
+        ...Object.fromEntries(Object.entries(rooms)
+          .filter(([, room]) => room.state)
+          .map(([number, room]) => [room.state, state(Number(number))])),
         pickaxes: inventory.filter(item => supportedPickaxes.has(item.item_id)),
         awarded: Boolean(stone)
       };
@@ -160,6 +161,7 @@
 
   function roomStatus() {
     const room = rooms[stage];
+    if (!room.state) return '';
     if (!remaining()) return 'Room cleared.';
     if (!connectedRooms.has(stage)) return room.name + ' mining is waiting for the Worker update.';
     if (stage > 1 && !canMine(stage)) return 'Equip ' + room.requiredTool + ' to mine ' + room.name + '.';
@@ -197,6 +199,7 @@
 
   function update(data, animateStone) {
     for (const [number, room] of Object.entries(rooms)) {
+      if (!room.state) continue;
       const state = data[room.state];
       mined[number] = new Set(Array.isArray(state) ? state : []);
       if (Array.isArray(state)) connectedRooms.add(Number(number));
@@ -227,6 +230,10 @@
       wall.setAttribute('aria-hidden', String(room !== stage));
     }
     byId('stage-title').textContent = 'Room ' + stage + ' · ' + rooms[stage].name;
+    const viewOnly = !rooms[stage].state;
+    byId('remaining').hidden = viewOnly;
+    byId('mining-meter').hidden = viewOnly;
+    status.hidden = viewOnly;
     byId('back-stage').hidden = stage === 1;
     render();
     status.textContent = roomStatus();
