@@ -95,7 +95,8 @@ button.opening:disabled { cursor: default; }
   box-shadow: inset 0 0 0 3px #141710, inset 0 0 18px 7px #0a0c09b3;
   pointer-events: none;
 }
-.stone.ancient-debris.broken { background-image: url('images/mining-netherrack.webp'); }
+.stone.ancient-debris.broken { background-image: url('images/mining-bedrock.jpeg'); }
+.stone.ancient-debris.broken[data-reveal="Chest"] { background-image: url('images/mining-chest.png'); }
 .cracks {
   position: absolute; inset: 0; width: 100%; height: 100%;
   pointer-events: none; image-rendering: pixelated; transform: scaleX(-1);
@@ -163,8 +164,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
       </div>
       <div class="wall room-wall" data-room="5" hidden id="nether-wall" role="group" aria-label="Nether wall with Ancient Debris" aria-hidden="true">
         <div class="block netherrack" aria-hidden="true"></div><div class="block netherrack" aria-hidden="true"></div><div class="block netherrack" aria-hidden="true"></div>
-        <div class="block netherrack" aria-hidden="true"></div><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="left" data-position="center" aria-label="Mine center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block netherrack" aria-hidden="true"></div>
-        <div class="block netherrack" aria-hidden="true"></div><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="right" data-position="bottom-center" aria-label="Mine bottom-center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block netherrack" aria-hidden="true"></div>
+        <div class="block netherrack" aria-hidden="true"></div><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="left" data-reveal="Chest" data-position="center" aria-label="Mine center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block netherrack" aria-hidden="true"></div>
+        <div class="block netherrack" aria-hidden="true"></div><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="right" data-reveal="Bedrock" data-position="bottom-center" aria-label="Mine bottom-center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block netherrack" aria-hidden="true"></div>
       </div>
       <div class="wall room-wall" data-room="4" id="obsidian-wall" role="group" aria-label="Obsidian portal frame" aria-hidden="true" hidden>
         <div class="block obsidian"></div><div class="block obsidian"></div><div class="block obsidian"></div>
@@ -217,7 +218,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 <script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
-<script src="minecraft-mining.js?v=22"></script>
+<script src="minecraft-mining.js?v=23"></script>
 </body>
 </html>
 

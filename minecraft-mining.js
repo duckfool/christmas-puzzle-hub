@@ -219,7 +219,10 @@
       button.setAttribute('aria-disabled', String(broken || !canMine(room) || saving || loading));
       button.tabIndex = room === stage && !broken ? 0 : -1;
       const block = button.dataset.position + ' ' + (room === 1 ? 'stone' : (rooms[room].block ?? rooms[room].name));
-      button.setAttribute('aria-label', broken ? block + ' mined' : 'Mine ' + block);
+      const revealed = button.dataset.reveal;
+      button.setAttribute('aria-label', broken
+        ? block + ' mined' + (revealed ? ', ' + revealed + ' revealed' : '')
+        : 'Mine ' + block);
     }
     advance.hidden = stage === portalRoom || !rooms[stage + 1] || left > 0 || saving;
     check.disabled = loading || saving;
