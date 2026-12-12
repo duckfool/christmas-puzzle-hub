@@ -37,6 +37,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   };
   const pickaxeSlots = pickaxeIds.map(() => "?").join(", ");
   const stoneIds = ["left", "right"];
+  const outerSlots = ["1", "2", "3", "4", "6", "7", "9"];
   const mining = !resetting && request.method === "POST";
   const body = mining ? await request.json().catch(() => null) : null;
   const stage = body?.stage ?? 1;
@@ -44,13 +45,14 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   const igniting = frameAction && body.action === "ignite";
   const breakingFrame = frameAction && body.action === "break_obsidian";
   const placingFrame = frameAction && body.action === "place_obsidian";
+  const breakingNetherrack = mining && stage === 5 && body.action === "break_netherrack";
   if (mining && ![1, 2, 3, 4, 5].includes(stage)) {
     return reply({ error: "Unknown mining room." }, 400);
   }
   if (frameAction && !igniting && !breakingFrame && !placingFrame) {
     return reply({ error: "Unknown portal action." }, 400);
   }
-  if ((breakingFrame || placingFrame) && !["1", "2", "3", "4", "6", "7", "9"].includes(body.slot)) {
+  if ((breakingFrame || placingFrame) && !outerSlots.includes(body.slot)) {
     return reply({ error: "Obsidian can only be placed in an original frame slot." }, 400);
   }
   if (breakingFrame && body.tool !== "diamond_pickaxe") {
@@ -59,12 +61,18 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   if (placingFrame && body.tool !== "obsidian") {
     return reply({ error: "Equip Obsidian to restore the frame." }, 409);
   }
-  if (mining && !frameAction && !stoneIds.includes(body?.stone)) {
+  if (breakingNetherrack && !outerSlots.includes(body.slot)) {
+    return reply({ error: "Unknown Netherrack block." }, 400);
+  }
+  if (breakingNetherrack && !pickaxeIds.includes(body.tool)) {
+    return reply({ error: "Equip a pickaxe to mine Netherrack." }, 409);
+  }
+  if (mining && !frameAction && !breakingNetherrack && !stoneIds.includes(body?.stone)) {
     return reply({ error: "Unknown stone block." }, 400);
   }
 
   const oreRoom = oreRooms[stage];
-  if (mining && oreRoom && !oreRoom.pickaxes.includes(body.pickaxe)) {
+  if (mining && oreRoom && !breakingNetherrack && !oreRoom.pickaxes.includes(body.pickaxe)) {
     return reply({ error: "Equip " + oreRoom.requiredTool + " to mine " + oreRoom.name + "." }, 409);
   }
 
@@ -102,6 +110,11 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
             quantity = item_inventory.quantity + 1,
             updated_at = CURRENT_TIMESTAMP;
         END
+      `),
+      env.DB.prepare(`
+        CREATE TABLE IF NOT EXISTS mining_netherrack_blocks (
+          slot TEXT PRIMARY KEY
+        )
       `),
       env.DB.prepare(`
         CREATE TABLE IF NOT EXISTS mining_obsidian_slots (
@@ -178,11 +191,12 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     ]);
 
     if (resetting) {
-      const [stones, frame] = await env.DB.batch([
+      const [stones, frame, netherrack] = await env.DB.batch([
         env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4, 5)"),
-        env.DB.prepare("DELETE FROM mining_obsidian_slots WHERE missing = 1")
+        env.DB.prepare("DELETE FROM mining_obsidian_slots WHERE missing = 1"),
+        env.DB.prepare("DELETE FROM mining_netherrack_blocks")
       ]);
-      return reply({ reset: true, restored: stones.meta.changes + frame.meta.changes });
+      return reply({ reset: true, restored: stones.meta.changes + frame.meta.changes + netherrack.meta.changes });
     }
 
     const statements = [];
@@ -213,6 +227,15 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
         SET missing = ?
         WHERE slot = ? AND missing <> ?
       `).bind(breakingFrame ? 1 : 0, body.slot, breakingFrame ? 1 : 0));
+    } else if (breakingNetherrack) {
+      statements.push(env.DB.prepare(`
+        INSERT INTO mining_netherrack_blocks (slot)
+        SELECT ?
+        WHERE EXISTS (SELECT 1 FROM mining_stage_stones WHERE stage = 4 AND stone = 'portal')
+          AND NOT EXISTS (SELECT 1 FROM mining_obsidian_slots WHERE missing = 1)
+          AND EXISTS (SELECT 1 FROM item_inventory WHERE item_id = ? AND quantity > 0)
+        ON CONFLICT (slot) DO NOTHING
+      `).bind(body.slot, body.tool));
     } else if (mining) {
       statements.push(env.DB.prepare(`
         INSERT INTO mining_stage_stones (stage, stone)
@@ -226,6 +249,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     statements.push(
       env.DB.prepare("SELECT stage, stone FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4, 5)"),
       env.DB.prepare("SELECT slot FROM mining_obsidian_slots WHERE missing = 1"),
+      env.DB.prepare("SELECT slot FROM mining_netherrack_blocks"),
       env.DB.prepare(`
         SELECT d.item_id, d.name, d.image_url
         FROM item_inventory AS i JOIN item_definitions AS d ON d.item_id = i.item_id
@@ -234,7 +258,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       `).bind(...pickaxeIds)
     );
     const results = await env.DB.batch(statements);
-    const [stones, frame, pickaxes] = results.slice(-3);
+    const [stones, frame, netherrack, pickaxes] = results.slice(-4);
     const obsidianMissing = frame.results.map(row => row.slot);
     const portalOpen = !obsidianMissing.length && stones.results.some(row => row.stage === 4 && row.stone === 'portal');
     if (igniting && !portalOpen) {
@@ -244,8 +268,14 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
         : "Group Inventory needs Flint and Steel to ignite the portal.";
       return reply({ error }, 409);
     }
-    const awarded = Boolean(mining && !frameAction && results[0].meta.changes);
-    if (mining && oreRoom && !awarded &&
+    const netherrackMined = netherrack.results.map(row => row.slot);
+    if (breakingNetherrack && !netherrackMined.includes(body.slot)) {
+      const error = portalOpen ? "Your equipped pickaxe is no longer in Group Inventory."
+        : "Ignite the Nether portal first.";
+      return reply({ error }, 409);
+    }
+    const awarded = Boolean(mining && !frameAction && !breakingNetherrack && results[0].meta.changes);
+    if (mining && oreRoom && !breakingNetherrack && !awarded &&
         !stones.results.some(row => row.stage === stage && row.stone === body.stone)) {
       return reply({ error: "Your equipped pickaxe is no longer in Group Inventory." }, 409);
     }
@@ -255,6 +285,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       diamondMined: stones.results.filter(row => row.stage === 3).map(row => row.stone),
       portalOpen,
       obsidianMissing,
+      netherrackMined,
       debrisMined: stones.results.filter(row => row.stage === 5).map(row => row.stone),
       pickaxes: pickaxes.results,
       awarded

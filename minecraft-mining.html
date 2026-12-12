@@ -68,7 +68,7 @@ button.inventory-slot { cursor: pointer; }
 }
 .bedrock { background-image: url('images/mining-bedrock.jpeg'); }
 
-.netherrack { background-image: url('images/mining-netherrack.webp'); }
+
 .opening { background: #151912; }
 button.opening { width: 100%; border: 0; padding: 0; cursor: pointer; }
 button.opening:disabled { cursor: default; }
@@ -90,6 +90,7 @@ button.opening:disabled { cursor: default; }
 .stone.diamond-ore { background-image: url('images/mining-diamond-ore.jpeg'); }
 .stone.ancient-debris { background-image: url('images/mining-ancient-debris.png'); }
 .stone.obsidian-block { background-image: url('images/mining-obsidian.png'); }
+.stone.netherrack-block { background-image: url('images/mining-netherrack.webp'); }
 .stone[aria-disabled="true"] { cursor: default; }
 .stone.broken {
   background: transparent;
@@ -151,7 +152,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
   <nav aria-label="Puzzle navigation"><a id="back" href="home.html">← Puzzle Hub</a><span>10 HOURS OF PERPLEX-MAS</span></nav>
   <p id="preview" hidden>Development Mode · Mining rewards are simulated</p>
   <h1>Mining Expedition</h1>
-  <p class="instructions">Equip a pickaxe from Group Inventory, then hold a block to mine it. Obsidian takes 8 seconds. Other mineable blocks take 2.5 seconds.</p>
+  <p class="instructions">Equip a pickaxe from Group Inventory, then hold a block to mine it. Obsidian takes 8 seconds. Netherrack takes 0.8 seconds. Other mineable blocks take 2.5 seconds.</p>
   <section class="panel" aria-labelledby="stage-title">
     <h2 class="stage-title" id="stage-title" tabindex="-1">Room 1 · Stone</h2>
     <div class="toolbar">
@@ -165,9 +166,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
         <div class="block bedrock"></div><div class="block bedrock"></div><div class="block bedrock"></div>
       </div>
       <div class="wall room-wall" data-room="5" hidden id="nether-wall" role="group" aria-label="Nether wall with Ancient Debris" aria-hidden="true">
-        <div class="block netherrack" aria-hidden="true"></div><div class="block netherrack" aria-hidden="true"></div><div class="block netherrack" aria-hidden="true"></div>
-        <div class="block netherrack" aria-hidden="true"></div><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="left" data-reveal="Chest" data-position="center" aria-label="Mine center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block netherrack" aria-hidden="true"></div>
-        <div class="block netherrack" aria-hidden="true"></div><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="right" data-reveal="Bedrock" data-position="bottom-center" aria-label="Mine bottom-center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block netherrack" aria-hidden="true"></div>
+        <button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-1" data-netherrack="1" data-position="top left" data-reveal="Bedrock" aria-label="Mine top left Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-2" data-netherrack="2" data-position="top center" data-reveal="Bedrock" aria-label="Mine top center Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-3" data-netherrack="3" data-position="top right" data-reveal="Bedrock" aria-label="Mine top right Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
+        <button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-4" data-netherrack="4" data-position="middle left" data-reveal="Bedrock" aria-label="Mine middle left Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="left" data-reveal="Chest" data-position="center" aria-label="Mine center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-6" data-netherrack="6" data-position="middle right" data-reveal="Bedrock" aria-label="Mine middle right Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
+        <button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-7" data-netherrack="7" data-position="bottom left" data-reveal="Bedrock" aria-label="Mine bottom left Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="right" data-reveal="Bedrock" data-position="bottom-center" aria-label="Mine bottom-center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-9" data-netherrack="9" data-position="bottom right" data-reveal="Bedrock" aria-label="Mine bottom right Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
       </div>
       <div class="wall room-wall" data-room="4" id="obsidian-wall" role="group" aria-label="Obsidian portal frame" aria-hidden="true" hidden>
         <button type="button" class="block stone obsidian-block" data-stage="4" data-obsidian="1" data-position="top left" tabindex="-1" aria-label="Mine top left Obsidian"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button type="button" class="block stone obsidian-block" data-stage="4" data-obsidian="2" data-position="top center" tabindex="-1" aria-label="Mine top center Obsidian"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button type="button" class="block stone obsidian-block" data-stage="4" data-obsidian="3" data-position="top right" tabindex="-1" aria-label="Mine top right Obsidian"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
@@ -220,7 +221,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 <script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
-<script src="minecraft-mining.js?v=28"></script>
+<script src="minecraft-mining.js?v=29"></script>
 </body>
 </html>
 

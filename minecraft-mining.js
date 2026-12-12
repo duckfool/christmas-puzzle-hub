@@ -6,12 +6,15 @@
   const ignitionTool = 'flint_and_steel';
   const obsidianItem = 'obsidian';
   const portalRoom = 4;
+  const netherRoom = 5;
   const supportedPickaxes = new Set(['wooden_pickaxe', 'stone_pickaxe', 'iron_pickaxe', 'diamond_pickaxe']);
   const previewMode = new URLSearchParams(location.search).get('preview');
   const saveKey = 'mining-expedition:' + (previewMode || 'live');
   const buttons = [...document.querySelectorAll('[data-stone]')];
   const obsidianButtons = [...document.querySelectorAll('[data-obsidian]')];
   const obsidianSlots = new Set(obsidianButtons.map(button => button.dataset.obsidian));
+  const netherrackSlots = new Set(buttons.filter(button => button.dataset.netherrack)
+    .map(button => button.dataset.netherrack));
   const rooms = {
     1: { name: 'Stone', drop: 'Cobblestone', state: 'mined' },
     2: {
@@ -49,6 +52,7 @@
   let stage = 1;
   const holdTime = 2500;
   const obsidianHoldTime = 8000;
+  const netherrackHoldTime = 800;
   const miningSounds = new Map();
   let miningAudio;
   let blockBreakBuffer;
@@ -79,6 +83,10 @@
   let portalOpen = Boolean(previewMode && savedProgress.portalOpen === true);
   let portalConnected = Boolean(previewMode);
   let frameConnected = Boolean(previewMode);
+  let netherrackConnected = Boolean(previewMode);
+  let minedNetherrack = new Set(previewMode && Array.isArray(savedProgress.netherrackMined)
+    ? savedProgress.netherrackMined.filter(slot => netherrackSlots.has(slot))
+    : []);
   let missingObsidian = new Set(previewMode && Array.isArray(savedProgress.obsidianMissing)
     ? savedProgress.obsidianMissing.filter(slot => obsidianSlots.has(slot))
     : []);
@@ -103,6 +111,7 @@
     if (previewMode) {
       data.portalOpen = portalOpen;
       data.obsidianMissing = [...missingObsidian];
+      data.netherrackMined = [...minedNetherrack];
       data.mined = Object.fromEntries(Object.entries(mined).map(([number, blocks]) => [number, [...blocks]]));
     }
     try {
@@ -127,7 +136,8 @@
         pickaxes: inventory.filter(item => supportedPickaxes.has(item.item_id)),
         awarded: Boolean(stone),
         portalOpen: frame.size === 0 && (portalOpen || action === 'ignite'),
-        obsidianMissing: [...frame]
+        obsidianMissing: [...frame],
+        netherrackMined: [...minedNetherrack, ...(action === 'break_netherrack' ? [stone] : [])]
       };
     }
 
@@ -225,7 +235,11 @@
   }
 
   function remaining(number = stage) {
-    return buttons.filter(button => Number(button.dataset.stage) === number).length - mined[number].size;
+    return buttons.filter(button => Number(button.dataset.stage) === number && !button.dataset.netherrack).length - mined[number].size;
+  }
+
+  function canMineNetherrack() {
+    return netherrackConnected && portalOpen && supportedPickaxes.has(equippedTool?.item_id);
   }
 
   function canMine(number) {
@@ -249,6 +263,10 @@
         : 'Equip Flint and Steel from Group Inventory.';
     }
     if (!room.state) return '';
+    if (stage === netherRoom && netherrackConnected && minedNetherrack.size < netherrackSlots.size) {
+      return remaining() ? 'Any pickaxe mines Netherrack. Ancient Debris requires a Diamond Pickaxe.'
+        : 'Ancient Debris cleared. Any pickaxe can mine the remaining Netherrack.';
+    }
     if (!remaining()) return 'Room cleared.';
     const block = room.block ?? room.name;
     if (!connectedRooms.has(stage)) return block + ' mining is waiting for the Worker update.';
@@ -276,14 +294,17 @@
     for (const button of buttons) {
       const room = Number(button.dataset.stage);
       const stone = button.dataset.stone;
-      const broken = mined[room].has(stone);
+      const rackSlot = button.dataset.netherrack;
+      const broken = rackSlot ? minedNetherrack.has(rackSlot) : mined[room].has(stone);
       if (broken && !button.classList.contains('broken') && room === stage && stone === animateStone) {
         showBlockBreak(button);
       }
       button.classList.toggle('broken', broken);
-      button.setAttribute('aria-disabled', String(broken || !canMine(room) || saving || loading));
+      const canBreak = rackSlot ? canMineNetherrack() : canMine(room);
+      button.setAttribute('aria-disabled', String(broken || !canBreak || saving || loading));
       button.tabIndex = room === stage && !broken ? 0 : -1;
-      const block = button.dataset.position + ' ' + (room === 1 ? 'stone' : (rooms[room].block ?? rooms[room].name));
+      const material = rackSlot ? 'Netherrack' : room === 1 ? 'stone' : (rooms[room].block ?? rooms[room].name);
+      const block = button.dataset.position + ' ' + material;
       const revealed = button.dataset.reveal;
       button.setAttribute('aria-label', broken
         ? block + ' mined' + (revealed ? ', ' + revealed + ' revealed' : '')
@@ -313,6 +334,8 @@
       else connectedRooms.delete(Number(number));
     }
     portalConnected = typeof data.portalOpen === 'boolean';
+    netherrackConnected = Array.isArray(data.netherrackMined);
+    minedNetherrack = new Set(netherrackConnected ? data.netherrackMined.filter(slot => netherrackSlots.has(slot)) : []);
     frameConnected = Array.isArray(data.obsidianMissing);
     missingObsidian = new Set(frameConnected ? data.obsidianMissing.filter(slot => obsidianSlots.has(slot)) : []);
     portalOpen = data.portalOpen === true && missingObsidian.size === 0;
@@ -459,7 +482,7 @@
       miningAudio ??= new AudioContext();
       const resumed = miningAudio.state === 'running' ? undefined : miningAudio.resume();
       blockBreakBuffer = loadMiningSound('images/mining-block-break.mp3');
-      const [buffer] = await Promise.all([loadMiningSound('images/mining-block-hold.mp3'), resumed]);
+      const [buffer] = await Promise.all([loadMiningSound('images/mining-block-hold.wav'), resumed]);
       if (!buffer || press !== activePress || miningAudio.state !== 'running') return;
 
       const sound = miningAudio.createBufferSource();
@@ -535,14 +558,20 @@
     press = undefined;
   }
 
-  async function mine(stone, canvas) {
+  async function mine(button, canvas) {
+    const rackSlot = button.dataset.netherrack;
+    const stone = button.dataset.stone;
     saving = true;
     render();
-    status.textContent = 'Breaking ' + (rooms[stage].block ?? rooms[stage].name) + '…';
+    status.textContent = 'Breaking ' + (rackSlot ? 'Netherrack' : (rooms[stage].block ?? rooms[stage].name)) + '…';
     try {
-      const data = await request(stone);
+      const data = rackSlot ? await request(rackSlot, 'break_netherrack') : await request(stone);
       update(data, stone);
       saveProgress();
+      if (rackSlot) {
+        status.textContent = 'Bedrock revealed.';
+        return;
+      }
       const gain = data.awarded
         ? (previewMode ? 'Preview drop: ' : '') + rooms[stage].drop + ' +1. '
         : 'That block was already mined. ';
@@ -597,7 +626,7 @@
     drawCracks(canvas, 1);
     cancelPress(true);
     if (button.dataset.obsidian) changeObsidian(button.dataset.obsidian, 'break_obsidian', canvas);
-    else mine(button.dataset.stone, canvas);
+    else mine(button, canvas);
   }
 
   function release(key) {
@@ -609,8 +638,13 @@
   function begin(button, key) {
     if (Number(button.dataset.stage) !== stage || press || saving || loading) return;
     const slot = button.dataset.obsidian;
-    if (slot ? missingObsidian.has(slot) : mined[stage].has(button.dataset.stone)) return;
-    if (slot ? !frameConnected || equippedTool?.item_id !== 'diamond_pickaxe' : !canMine(stage)) {
+    const rackSlot = button.dataset.netherrack;
+    const broken = slot ? missingObsidian.has(slot)
+      : rackSlot ? minedNetherrack.has(rackSlot) : mined[stage].has(button.dataset.stone);
+    if (broken) return;
+    const canBreak = slot ? frameConnected && equippedTool?.item_id === 'diamond_pickaxe'
+      : rackSlot ? canMineNetherrack() : canMine(stage);
+    if (!canBreak) {
       status.textContent = roomStatus();
       return;
     }
@@ -620,7 +654,7 @@
     }
     const started = performance.now();
     const canvas = button.querySelector('canvas');
-    const duration = slot ? obsidianHoldTime : holdTime;
+    const duration = slot ? obsidianHoldTime : rackSlot ? netherrackHoldTime : holdTime;
     press = { button, canvas, key, started, duration };
     startMiningSound(press);
     function animate(now) {
