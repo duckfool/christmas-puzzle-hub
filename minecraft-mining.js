@@ -57,6 +57,7 @@
   let miningAudio;
   let blockBreakBuffer;
   const portalSoundPath = 'images/mining-portal-idle.mp3';
+  const portalTravelSoundPath = 'images/mining-portal-travel.mp3';
   let portalSound;
   const crackFrameCount = 10;
   const crackSprite = new Image();
@@ -467,6 +468,7 @@
       sound.start();
       portalSound = sound;
     }).catch(() => {});
+    loadMiningSound(portalTravelSoundPath);
   }
 
   async function ignitePortal() {
@@ -562,8 +564,7 @@
     playing.sound.stop(now + .035);
   }
 
-  async function playBlockBreakSound() {
-    const buffer = await blockBreakBuffer;
+  function playOneShot(buffer) {
     if (!buffer || miningAudio?.state !== 'running') return;
     const sound = miningAudio.createBufferSource();
     sound.buffer = buffer;
@@ -571,8 +572,15 @@
     sound.start();
   }
 
+  async function playPortalTravelSound() {
+    const resumed = resumeGameAudio();
+    if (!miningAudio) return resumed;
+    const [buffer] = await Promise.all([loadMiningSound(portalTravelSoundPath), resumed]);
+    playOneShot(buffer);
+  }
+
   function showBlockBreak(button) {
-    playBlockBreakSound().catch(() => {});
+    blockBreakBuffer?.then(playOneShot).catch(() => {});
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const colors = ['#737473', '#989c99', '#555855', '#828483'];
     for (const [index, [left, top, size, dx, dy]] of fragments.entries()) {
@@ -766,6 +774,7 @@
     if (stage !== portalRoom || !portalOpen || saving || loading) return;
     portalEntered = true;
     showStage(netherRoom);
+    playPortalTravelSound().catch(() => {});
   };
   check.onclick = refresh;
   craftOpen.onclick = openCrafting;
