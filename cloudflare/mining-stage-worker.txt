@@ -52,6 +52,9 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   if (frameAction && !igniting && !breakingFrame && !placingFrame) {
     return reply({ error: "Unknown portal action." }, 400);
   }
+  if (igniting && body.tool !== "flint_and_steel") {
+    return reply({ error: "Equip Flint and Steel to ignite the portal." }, 409);
+  }
   if ((breakingFrame || placingFrame) && !outerSlots.includes(body.slot)) {
     return reply({ error: "Obsidian can only be placed in an original frame slot." }, 400);
   }
@@ -115,6 +118,23 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
         CREATE TABLE IF NOT EXISTS mining_netherrack_blocks (
           slot TEXT PRIMARY KEY
         )
+      `),
+      env.DB.prepare(`
+        CREATE TRIGGER IF NOT EXISTS mining_netherrack_award
+        AFTER INSERT ON mining_netherrack_blocks
+        BEGIN
+          SELECT CASE WHEN NOT EXISTS (
+            SELECT 1 FROM item_definitions AS d
+            LEFT JOIN item_inventory AS i ON i.item_id = d.item_id
+            WHERE d.item_id = 'netherrack' AND COALESCE(i.quantity, 0) < d.max_quantity
+          ) THEN RAISE(ABORT, 'mining_netherrack_unavailable') END;
+
+          INSERT INTO item_inventory (item_id, quantity, updated_at)
+          VALUES ('netherrack', 1, CURRENT_TIMESTAMP)
+          ON CONFLICT (item_id) DO UPDATE SET
+            quantity = item_inventory.quantity + 1,
+            updated_at = CURRENT_TIMESTAMP;
+        END
       `),
       env.DB.prepare(`
         CREATE TABLE IF NOT EXISTS mining_obsidian_slots (
@@ -274,7 +294,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
         : "Ignite the Nether portal first.";
       return reply({ error }, 409);
     }
-    const awarded = Boolean(mining && !frameAction && !breakingNetherrack && results[0].meta.changes);
+    const awarded = Boolean(mining && !frameAction && results[0].meta.changes);
     if (mining && oreRoom && !breakingNetherrack && !awarded &&
         !stones.results.some(row => row.stage === stage && row.stone === body.stone)) {
       return reply({ error: "Your equipped pickaxe is no longer in Group Inventory." }, 409);
@@ -306,6 +326,9 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     }
     if (message.includes("mining_cobblestone_unavailable")) {
       return reply({ error: "There’s no room for more Cobblestone in Group Inventory." }, 409);
+    }
+    if (message.includes("mining_netherrack_unavailable")) {
+      return reply({ error: "Group Inventory needs a Netherrack item with space for this drop." }, 409);
     }
     if (message.includes("mining_room_locked")) {
       const error = oreRoom.requiresPortal ? "Ignite the Nether portal first."

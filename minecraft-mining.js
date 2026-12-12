@@ -102,6 +102,14 @@
   }
 
   function readProgress() {
+    if (!previewMode) {
+      try {
+        const saved = localStorage.getItem(saveKey);
+        if (saved) return JSON.parse(saved) ?? {};
+      } catch {
+        // Fall back to this tab's saved room.
+      }
+    }
     try {
       return JSON.parse(sessionStorage.getItem(saveKey)) ?? {};
     } catch {
@@ -118,7 +126,7 @@
       data.mined = Object.fromEntries(Object.entries(mined).map(([number, blocks]) => [number, [...blocks]]));
     }
     try {
-      sessionStorage.setItem(saveKey, JSON.stringify(data));
+      (previewMode ? sessionStorage : localStorage).setItem(saveKey, JSON.stringify(data));
     } catch {
       // Mining stays playable when storage is unavailable.
     }
@@ -144,10 +152,10 @@
       };
     }
 
-    const body = action ? { stage, action, ...(stone && { slot: stone, tool: equippedTool?.item_id }) } : stone ? { stage, stone, pickaxe: equippedTool.item_id } : null;
+    const body = action ? { stage, action, tool: equippedTool?.item_id, ...(stone && { slot: stone }) } : stone ? { stage, stone, pickaxe: equippedTool.item_id } : null;
     const response = await fetch(api + '/mining-stage', {
       cache: 'no-store',
-      ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      ...(body && { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     });
     if (response.status === 429 && stone) {
       const retryAfter = response.headers.get('Retry-After');
@@ -626,14 +634,10 @@
       const data = rackSlot ? await request(rackSlot, 'break_netherrack') : await request(stone);
       update(data, stone);
       saveProgress();
-      if (rackSlot) {
-        status.textContent = 'Bedrock revealed.';
-        return;
-      }
       const gain = data.awarded
-        ? (previewMode ? 'Preview drop: ' : '') + rooms[stage].drop + ' +1. '
+        ? (previewMode ? 'Preview drop: ' : '') + (rackSlot ? 'Netherrack' : rooms[stage].drop) + ' +1. '
         : 'That block was already mined. ';
-      status.textContent = gain + (remaining() ? 'One block left.' : 'Room cleared!');
+      status.textContent = gain + (rackSlot ? 'Bedrock revealed.' : remaining() ? 'One block left.' : 'Room cleared!');
       if (!previewMode) {
         try {
           await loadInventory();
