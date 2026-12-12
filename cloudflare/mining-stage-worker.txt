@@ -32,10 +32,14 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   const mining = !resetting && request.method === "POST";
   const body = mining ? await request.json().catch(() => null) : null;
   const stage = body?.stage ?? 1;
-  if (mining && ![1, 2, 3].includes(stage)) {
+  const igniting = mining && stage === 4;
+  if (mining && ![1, 2, 3, 4].includes(stage)) {
     return reply({ error: "Unknown mining room." }, 400);
   }
-  if (mining && !stoneIds.includes(body?.stone)) {
+  if (igniting && body.action !== "ignite") {
+    return reply({ error: "Unknown portal action." }, 400);
+  }
+  if (mining && !igniting && !stoneIds.includes(body?.stone)) {
     return reply({ error: "Unknown stone block." }, 400);
   }
 
@@ -106,12 +110,25 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     ]);
 
     if (resetting) {
-      const result = await env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage IN (1, 2, 3)").run();
+      const result = await env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4)").run();
       return reply({ reset: true, restored: result.meta.changes });
     }
 
     const statements = [];
-    if (body) {
+    if (igniting) {
+      statements.push(env.DB.prepare(`
+        INSERT INTO mining_stage_stones (stage, stone)
+        SELECT 4, 'portal'
+        WHERE (
+          SELECT COUNT(*) FROM mining_stage_stones
+          WHERE stage = 3 AND stone IN ('left', 'right')
+        ) = 2
+        AND EXISTS (
+          SELECT 1 FROM item_inventory WHERE item_id = 'flint_and_steel' AND quantity > 0
+        )
+        ON CONFLICT (stage, stone) DO NOTHING
+      `));
+    } else if (mining) {
       statements.push(env.DB.prepare(`
         INSERT INTO mining_stage_stones (stage, stone)
         SELECT ?, ?
@@ -122,7 +139,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       `).bind(stage, body.stone, stage, oreRoom ? body.pickaxe : null));
     }
     statements.push(
-      env.DB.prepare("SELECT stage, stone FROM mining_stage_stones WHERE stage IN (1, 2, 3)"),
+      env.DB.prepare("SELECT stage, stone FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4)"),
       env.DB.prepare(`
         SELECT d.item_id, d.name, d.image_url
         FROM item_inventory AS i JOIN item_definitions AS d ON d.item_id = i.item_id
@@ -132,7 +149,14 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     );
     const results = await env.DB.batch(statements);
     const [stones, pickaxes] = results.slice(-2);
-    const awarded = Boolean(mining && results[0].meta.changes);
+    const portalOpen = stones.results.some(row => row.stage === 4 && row.stone === 'portal');
+    if (igniting && !portalOpen) {
+      const diamondBlocks = stones.results.filter(row => row.stage === 3);
+      const error = diamondBlocks.length < 2 ? "Clear the Diamond Ore room first."
+        : "Group Inventory needs Flint and Steel to ignite the portal.";
+      return reply({ error }, 409);
+    }
+    const awarded = Boolean(mining && !igniting && results[0].meta.changes);
     if (mining && oreRoom && !awarded &&
         !stones.results.some(row => row.stage === stage && row.stone === body.stone)) {
       return reply({ error: "Your equipped pickaxe is no longer in Group Inventory." }, 409);
@@ -141,6 +165,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       mined: stones.results.filter(row => row.stage === 1).map(row => row.stone),
       ironMined: stones.results.filter(row => row.stage === 2).map(row => row.stone),
       diamondMined: stones.results.filter(row => row.stage === 3).map(row => row.stone),
+      portalOpen,
       pickaxes: pickaxes.results,
       awarded
     });

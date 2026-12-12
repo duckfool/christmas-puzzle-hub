@@ -3,6 +3,8 @@
 
   const api = 'https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
   const inventoryGrid = document.getElementById('inventory-grid');
+  const ignitionTool = 'flint_and_steel';
+  const portalRoom = 4;
   const supportedPickaxes = new Set(['wooden_pickaxe', 'stone_pickaxe', 'iron_pickaxe', 'diamond_pickaxe']);
   const previewMode = new URLSearchParams(location.search).get('preview');
   const buttons = [...document.querySelectorAll('.stone')];
@@ -26,6 +28,8 @@
   const progress = byId('progress');
   const check = byId('check');
   const advance = byId('advance');
+  const ignition = byId('ignite-portal');
+  const portal = byId('portal-surface');
   const craftOpen = byId('mine-craft-open');
   const craftDialog = byId('mine-crafting');
   const crafting = window.PerplexGroupCrafting;
@@ -42,7 +46,7 @@
   const mined = {};
   const connectedRooms = new Set();
   for (const number of Object.keys(rooms)) mined[number] = new Set();
-  let pickaxe;
+  let equippedTool;
   let pickaxeIds = new Set();
   let inventory = [];
   const foregroundRefreshInterval = 30000;
@@ -50,6 +54,8 @@
   let miningRetryAt = 0;
   let loading = false;
   let saving = false;
+  let portalOpen = false;
+  let portalConnected = Boolean(previewMode);
   let press;
 
   if (previewMode) {
@@ -58,7 +64,7 @@
     byId('back').textContent = '← Admin Manager';
   }
 
-  async function request(stone) {
+  async function request(stone, action) {
     if (previewMode) {
       const state = (number) => previewMode === 'win'
         ? ['left', 'right']
@@ -68,13 +74,15 @@
           .filter(([, room]) => room.state)
           .map(([number, room]) => [room.state, state(Number(number))])),
         pickaxes: inventory.filter(item => supportedPickaxes.has(item.item_id)),
-        awarded: Boolean(stone)
+        awarded: Boolean(stone),
+        portalOpen: portalOpen || action === 'ignite'
       };
     }
 
+    const body = action ? { stage, action } : stone ? { stage, stone, pickaxe: equippedTool.item_id } : null;
     const response = await fetch(api + '/mining-stage', {
       cache: 'no-store',
-      ...(stone && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stage, stone, pickaxe: pickaxe.item_id }) })
+      ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     });
     if (response.status === 429 && stone) {
       const retryAfter = response.headers.get('Retry-After');
@@ -109,18 +117,18 @@
     }
 
     for (const item of inventory) {
-      const usable = pickaxeIds.has(item.item_id);
+      const usable = pickaxeIds.has(item.item_id) || (stage === portalRoom && item.item_id === ignitionTool);
       const tile = document.createElement(usable ? 'button' : 'div');
       tile.className = 'inventory-slot';
       if (usable) {
         tile.type = 'button';
         tile.dataset.itemId = item.item_id;
-        tile.setAttribute('aria-pressed', String(pickaxe?.item_id === item.item_id));
+        tile.setAttribute('aria-pressed', String(equippedTool?.item_id === item.item_id));
         tile.disabled = saving || loading;
         tile.onclick = () => {
           if (saving || loading) return;
           if (press) cancelPress();
-          pickaxe = item;
+          equippedTool = item;
           render();
           status.textContent = roomStatus();
         };
@@ -136,8 +144,8 @@
         icon.src = image;
       } else {
         icon.setAttribute('aria-hidden', 'true');
-        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨', iron_ore: '🪨', diamond: '💎' };
-        icon.textContent = usable ? '⛏️' : symbols[item.item_id] || '▪';
+        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨', iron_ore: '🪨', diamond: '💎', flint_and_steel: '🔥' };
+        icon.textContent = symbols[item.item_id] || (usable ? '⛏️' : '▪');
       }
       const name = document.createElement('span');
       name.textContent = item.name;
@@ -155,28 +163,38 @@
   }
 
   function canMine(number) {
-    return Boolean(pickaxe && connectedRooms.has(number) &&
-      (rooms[number].pickaxes ?? [...supportedPickaxes]).includes(pickaxe.item_id));
+    return Boolean(equippedTool && supportedPickaxes.has(equippedTool.item_id) && connectedRooms.has(number) &&
+      (rooms[number].pickaxes ?? [...supportedPickaxes]).includes(equippedTool.item_id));
   }
 
   function roomStatus() {
     const room = rooms[stage];
+    if (stage === portalRoom) {
+      if (portalOpen) return 'Nether portal open.';
+      if (!portalConnected) return 'Portal ignition is waiting for the Worker update.';
+      return equippedTool?.item_id === ignitionTool
+        ? 'Tap the bottom opening to ignite the portal.'
+        : 'Equip Flint and Steel from Group Inventory.';
+    }
     if (!room.state) return '';
     if (!remaining()) return 'Room cleared.';
     if (!connectedRooms.has(stage)) return room.name + ' mining is waiting for the Worker update.';
     if (stage > 1 && !canMine(stage)) return 'Equip ' + room.requiredTool + ' to mine ' + room.name + '.';
-    if (pickaxe) return 'Hold a block to mine it.';
+    if (canMine(stage)) return 'Hold a block to mine it.';
     return pickaxeIds.size ? 'Choose a pickaxe from Group Inventory.' : 'Equip any pickaxe to start mining.';
   }
 
   function render(animateStone) {
     const left = remaining();
     const icon = byId('tool-image');
-    const image = pickaxe?.image_url;
+    const image = equippedTool?.image_url;
     icon.hidden = !(image && /^https:\/\//i.test(image));
     if (!icon.hidden) icon.src = image;
     else icon.removeAttribute('src');
-    byId('tool-name').textContent = pickaxe?.name || 'No pickaxe equipped';
+    byId('tool-name').textContent = equippedTool?.name || 'No tool equipped';
+    portal.hidden = !portalOpen;
+    ignition.tabIndex = stage === portalRoom && !portalOpen ? 0 : -1;
+    ignition.disabled = portalOpen || saving || loading;
     byId('remaining').textContent = left + (stage === 1 ? (left === 1 ? ' stone left' : ' stones left') : ' ' + rooms[stage].name + ' left');
     status.classList.toggle('complete', left === 0);
     for (const button of buttons) {
@@ -205,8 +223,10 @@
       if (Array.isArray(state)) connectedRooms.add(Number(number));
       else connectedRooms.delete(Number(number));
     }
+    portalConnected = typeof data.portalOpen === 'boolean';
+    portalOpen = data.portalOpen === true;
     pickaxeIds = new Set(data.pickaxes.map(item => item.item_id));
-    pickaxe = inventory.find(item => item.item_id === pickaxe?.item_id && pickaxeIds.has(item.item_id));
+    equippedTool = inventory.find(item => item.item_id === equippedTool?.item_id && (pickaxeIds.has(item.item_id) || item.item_id === ignitionTool));
     render(animateStone);
   }
 
@@ -214,9 +234,12 @@
     const docs = window.PerplexDocuments;
     const { items } = await docs.get('/player-inventory');
     if (!Array.isArray(items)) throw new Error('Unexpected inventory response.');
-    const selectedId = pickaxe?.item_id;
+    const selectedId = equippedTool?.item_id;
     inventory = items.filter(item => Number(item.quantity) > 0 && docs.metadata(item).section !== 'document');
-    pickaxe = inventory.find(item => item.item_id === selectedId);
+    if (previewMode === 'win' && !inventory.some(item => item.item_id === ignitionTool)) {
+      inventory.push({ item_id: ignitionTool, name: 'Flint and Steel (preview)', quantity: 1 });
+    }
+    equippedTool = inventory.find(item => item.item_id === selectedId);
   }
 
   function showStage(next) {
@@ -233,7 +256,7 @@
     const viewOnly = !rooms[stage].state;
     byId('remaining').hidden = viewOnly;
     byId('mining-meter').hidden = viewOnly;
-    status.hidden = viewOnly;
+    status.hidden = viewOnly && stage !== portalRoom;
     byId('back-stage').hidden = stage === 1;
     render();
     status.textContent = roomStatus();
@@ -275,6 +298,26 @@
       status.textContent = error.message || 'Group Inventory couldn’t load.';
     } finally {
       loading = false;
+      render();
+    }
+  }
+
+  async function ignitePortal() {
+    if (stage !== portalRoom || portalOpen || saving || loading) return;
+    if (!portalConnected || equippedTool?.item_id !== ignitionTool) {
+      status.textContent = roomStatus();
+      return;
+    }
+
+    saving = true;
+    render();
+    try {
+      update(await request(undefined, 'ignite'));
+      status.textContent = roomStatus();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      saving = false;
       render();
     }
   }
@@ -409,6 +452,7 @@
     if (document.hidden) cancelPress();
     else if (!craftDialog.open && performance.now() - lastRefreshAt >= foregroundRefreshInterval) refresh();
   });
+  ignition.onclick = ignitePortal;
   check.onclick = refresh;
   craftOpen.onclick = openCrafting;
   advance.onclick = () => showStage(stage + 1);
