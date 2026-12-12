@@ -84,7 +84,6 @@
   let loading = false;
   let saving = false;
   let portalOpen = Boolean(previewMode && savedProgress.portalOpen === true);
-  let portalEntered = savedProgress.portalEntered === true || restoreRoom >= netherRoom;
   let portalConnected = Boolean(previewMode);
   let frameConnected = Boolean(previewMode);
   let netherrackConnected = Boolean(previewMode);
@@ -111,7 +110,7 @@
   }
 
   function saveProgress() {
-    const data = { room: stage, portalEntered };
+    const data = { room: stage };
     if (previewMode) {
       data.portalOpen = portalOpen;
       data.obsidianMissing = [...missingObsidian];
@@ -345,7 +344,6 @@
     frameConnected = Array.isArray(data.obsidianMissing);
     missingObsidian = new Set(frameConnected ? data.obsidianMissing.filter(slot => obsidianSlots.has(slot)) : []);
     portalOpen = data.portalOpen === true && missingObsidian.size === 0;
-    if (!portalOpen) portalEntered = false;
     pickaxeIds = new Set(data.pickaxes.map(item => item.item_id));
     selectEquippedItem(equippedTool?.item_id);
     render(animateStone);
@@ -446,7 +444,7 @@
   reducedMotion.addEventListener('change', syncPortalAnimation);
 
   function portalSoundRequested() {
-    return portalOpen && !portalEntered && !document.hidden;
+    return portalOpen && (restoreRoom ?? stage) < netherRoom && !document.hidden;
   }
 
   function syncPortalSound() {
@@ -772,7 +770,6 @@
   ignition.onclick = ignitePortal;
   portal.onclick = () => {
     if (stage !== portalRoom || !portalOpen || saving || loading) return;
-    portalEntered = true;
     showStage(netherRoom);
     playPortalTravelSound().catch(() => {});
   };
