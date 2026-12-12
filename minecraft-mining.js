@@ -20,7 +20,12 @@
       pickaxes: ['iron_pickaxe', 'diamond_pickaxe'],
       requiredTool: 'an iron or diamond pickaxe'
     },
-    4: { name: 'Obsidian' }
+    4: { name: 'Obsidian' },
+    5: {
+      name: 'Nether', block: 'Ancient Debris', drop: 'Ancient Debris', state: 'debrisMined',
+      pickaxes: ['diamond_pickaxe'],
+      requiredTool: 'a diamond pickaxe'
+    }
   };
   const walls = [...document.querySelectorAll('[data-room]')];
   const byId = id => document.getElementById(id);
@@ -68,7 +73,7 @@
 
   async function request(stone, action) {
     if (previewMode) {
-      const state = (number) => previewMode === 'win'
+      const state = (number) => previewMode === 'win' && number < portalRoom
         ? ['left', 'right']
         : [...mined[number], ...(stone && number === stage ? [stone] : [])];
       return {
@@ -146,7 +151,7 @@
         icon.src = image;
       } else {
         icon.setAttribute('aria-hidden', 'true');
-        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨', iron_ore: '🪨', diamond: '💎', flint_and_steel: '🔥' };
+        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨', iron_ore: '🪨', diamond: '💎', flint_and_steel: '🔥', ancient_debris: '🪨' };
         icon.textContent = symbols[item.item_id] || (usable ? '⛏️' : '▪');
       }
       const name = document.createElement('span');
@@ -172,7 +177,7 @@
   function roomStatus() {
     const room = rooms[stage];
     if (stage === portalRoom) {
-      if (portalOpen) return 'Nether portal open.';
+      if (portalOpen) return 'Tap the portal to enter the Nether.';
       if (!portalConnected) return 'Portal ignition is waiting for the Worker update.';
       return equippedTool?.item_id === ignitionTool
         ? 'Tap the bottom opening to ignite the portal.'
@@ -180,8 +185,9 @@
     }
     if (!room.state) return '';
     if (!remaining()) return 'Room cleared.';
-    if (!connectedRooms.has(stage)) return room.name + ' mining is waiting for the Worker update.';
-    if (stage > 1 && !canMine(stage)) return 'Equip ' + room.requiredTool + ' to mine ' + room.name + '.';
+    const block = room.block ?? room.name;
+    if (!connectedRooms.has(stage)) return block + ' mining is waiting for the Worker update.';
+    if (stage > 1 && !canMine(stage)) return 'Equip ' + room.requiredTool + ' to mine ' + block + '.';
     if (canMine(stage)) return 'Hold a block to mine it.';
     return pickaxeIds.size ? 'Choose a pickaxe from Group Inventory.' : 'Equip any pickaxe to start mining.';
   }
@@ -195,10 +201,12 @@
     else icon.removeAttribute('src');
     byId('tool-name').textContent = equippedTool?.name || 'No tool equipped';
     portal.hidden = !portalOpen;
+    portal.tabIndex = stage === portalRoom && portalOpen ? 0 : -1;
+    portal.disabled = stage !== portalRoom || saving || loading;
     syncPortalAnimation();
     ignition.tabIndex = stage === portalRoom && !portalOpen ? 0 : -1;
     ignition.disabled = portalOpen || saving || loading;
-    byId('remaining').textContent = left + (stage === 1 ? (left === 1 ? ' stone left' : ' stones left') : ' ' + rooms[stage].name + ' left');
+    byId('remaining').textContent = left + (stage === 1 ? (left === 1 ? ' stone left' : ' stones left') : ' ' + (rooms[stage].block ?? rooms[stage].name) + ' left');
     status.classList.toggle('complete', left === 0);
     for (const button of buttons) {
       const room = Number(button.dataset.stage);
@@ -210,10 +218,10 @@
       button.classList.toggle('broken', broken);
       button.setAttribute('aria-disabled', String(broken || !canMine(room) || saving || loading));
       button.tabIndex = room === stage && !broken ? 0 : -1;
-      const block = button.dataset.position + ' ' + (room === 1 ? 'stone' : rooms[room].name);
+      const block = button.dataset.position + ' ' + (room === 1 ? 'stone' : (rooms[room].block ?? rooms[room].name));
       button.setAttribute('aria-label', broken ? block + ' mined' : 'Mine ' + block);
     }
-    advance.hidden = !rooms[stage + 1] || left > 0 || saving;
+    advance.hidden = stage === portalRoom || !rooms[stage + 1] || left > 0 || saving;
     check.disabled = loading || saving;
     renderInventory();
   }
@@ -246,13 +254,13 @@
   }
 
   function showStage(next) {
-    if (!rooms[next] || saving || (next > stage && remaining())) return;
+    if (!rooms[next] || saving || (next > stage && (remaining() || (stage === portalRoom && !portalOpen)))) return;
     cancelPress();
     stage = next;
     byId('hall').dataset.stage = String(stage);
     for (const wall of walls) {
       const room = Number(wall.dataset.room);
-      wall.hidden = room !== stage && room !== stage + 1;
+      wall.hidden = room !== stage && (room !== stage + 1 || stage === portalRoom);
       wall.setAttribute('aria-hidden', String(room !== stage));
     }
     byId('stage-title').textContent = 'Room ' + stage + ' · ' + rooms[stage].name;
@@ -296,6 +304,7 @@
       update(await request());
       const firstIncompleteRoom = Object.keys(rooms).map(Number).find(number => remaining(number));
       if (firstIncompleteRoom < stage) showStage(firstIncompleteRoom);
+      else if (stage > portalRoom && !portalOpen) showStage(portalRoom);
       status.textContent = roomStatus();
     } catch (error) {
       status.textContent = error.message || 'Group Inventory couldn’t load.';
@@ -378,7 +387,7 @@
   async function mine(stone, canvas) {
     saving = true;
     render();
-    status.textContent = 'Breaking ' + rooms[stage].name + '…';
+    status.textContent = 'Breaking ' + (rooms[stage].block ?? rooms[stage].name) + '…';
     try {
       const data = await request(stone);
       update(data, stone);
@@ -470,6 +479,9 @@
     else if (!craftDialog.open && performance.now() - lastRefreshAt >= foregroundRefreshInterval) refresh();
   });
   ignition.onclick = ignitePortal;
+  portal.onclick = () => {
+    if (stage === portalRoom && portalOpen) showStage(portalRoom + 1);
+  };
   check.onclick = refresh;
   craftOpen.onclick = openCrafting;
   advance.onclick = () => showStage(stage + 1);

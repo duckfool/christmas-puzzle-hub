@@ -25,6 +25,14 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       name: "Diamond Ore",
       pickaxes: diamondPickaxeIds,
       requiredTool: "an iron or diamond pickaxe"
+    },
+    5: {
+      trigger: "mining_stage_five_award",
+      item: "ancient_debris",
+      name: "Ancient Debris",
+      pickaxes: ["diamond_pickaxe"],
+      requiredTool: "a diamond pickaxe",
+      requiresPortal: true
     }
   };
   const pickaxeSlots = pickaxeIds.map(() => "?").join(", ");
@@ -33,7 +41,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   const body = mining ? await request.json().catch(() => null) : null;
   const stage = body?.stage ?? 1;
   const igniting = mining && stage === 4;
-  if (mining && ![1, 2, 3, 4].includes(stage)) {
+  if (mining && ![1, 2, 3, 4, 5].includes(stage)) {
     return reply({ error: "Unknown mining room." }, 400);
   }
   if (igniting && body.action !== "ignite") {
@@ -90,8 +98,9 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
         BEGIN
           SELECT CASE WHEN (
             SELECT COUNT(*) FROM mining_stage_stones
-            WHERE stage = ${Number(number) - 1} AND stone IN ('left', 'right')
-          ) <> 2 THEN RAISE(ABORT, 'mining_room_locked') END;
+            WHERE stage = ${Number(number) - 1}
+              AND stone IN (${room.requiresPortal ? "'portal'" : "'left', 'right'"})
+          ) <> ${room.requiresPortal ? 1 : 2} THEN RAISE(ABORT, 'mining_room_locked') END;
 
           SELECT CASE WHEN NOT EXISTS (
             SELECT 1 FROM item_definitions AS d
@@ -110,7 +119,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     ]);
 
     if (resetting) {
-      const result = await env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4)").run();
+      const result = await env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4, 5)").run();
       return reply({ reset: true, restored: result.meta.changes });
     }
 
@@ -139,7 +148,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       `).bind(stage, body.stone, stage, oreRoom ? body.pickaxe : null));
     }
     statements.push(
-      env.DB.prepare("SELECT stage, stone FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4)"),
+      env.DB.prepare("SELECT stage, stone FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4, 5)"),
       env.DB.prepare(`
         SELECT d.item_id, d.name, d.image_url
         FROM item_inventory AS i JOIN item_definitions AS d ON d.item_id = i.item_id
@@ -166,6 +175,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       ironMined: stones.results.filter(row => row.stage === 2).map(row => row.stone),
       diamondMined: stones.results.filter(row => row.stage === 3).map(row => row.stone),
       portalOpen,
+      debrisMined: stones.results.filter(row => row.stage === 5).map(row => row.stone),
       pickaxes: pickaxes.results,
       awarded
     });
@@ -178,11 +188,13 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       return reply({ error: "There’s no room for more Cobblestone in Group Inventory." }, 409);
     }
     if (message.includes("mining_room_locked")) {
-      return reply({ error: "Clear the previous room before mining " + oreRoom.name + "." }, 409);
+      const error = oreRoom.requiresPortal ? "Ignite the Nether portal first."
+        : "Clear the previous room before mining " + oreRoom.name + ".";
+      return reply({ error }, 409);
     }
     if (message.includes("mining_ore_unavailable") || message.includes("mining_iron_ore_unavailable")) {
-      const drop = stage === 3 ? "Diamond" : "Iron Ore";
-      return reply({ error: "Group Inventory needs a " + drop + " item with space for this drop." }, 409);
+      const drop = stage === 3 ? "Diamond" : oreRoom.name;
+      return reply({ error: "There’s no room for " + drop + " in Group Inventory, or the item is missing." }, 409);
     }
     console.error("Mining stage request failed", error);
     return reply({ error: "Mining couldn’t load. Try again in a moment." }, 500);

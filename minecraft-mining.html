@@ -57,7 +57,7 @@ button.inventory-slot { cursor: pointer; }
 .wall[hidden] { display: none; }
 .room-wall { position: relative; }
 .room-wall[aria-hidden="true"] { filter: brightness(.56); pointer-events: none; }
-.hall[data-stage="2"] #rear-wall, .hall[data-stage="3"] #diamond-wall, .hall[data-stage="4"] #obsidian-wall {
+.hall[data-stage="2"] #rear-wall, .hall[data-stage="3"] #diamond-wall, .hall[data-stage="4"] #obsidian-wall, .hall[data-stage="5"] #nether-wall {
   animation: advance .24s ease-out;
 }
 @keyframes advance { from { transform: scale(.93); } to { transform: scale(1); } }
@@ -68,15 +68,17 @@ button.inventory-slot { cursor: pointer; }
 }
 .bedrock { background-image: url('images/mining-bedrock.jpeg'); }
 .obsidian { background-image: url('images/mining-obsidian.png'); }
+.netherrack { background-image: url('images/mining-netherrack.webp'); }
 .opening { background: #151912; }
 button.opening { width: 100%; border: 0; padding: 0; cursor: pointer; }
 button.opening:disabled { cursor: default; }
 .portal-surface {
   grid-column: 2 / span 1; grid-row: 2 / span 2; position: absolute; inset: 0;
-  overflow: hidden; pointer-events: none;
+  overflow: hidden; pointer-events: none; padding: 0; border: 0;
   background: #31066e url('images/mining-portal.jpeg') repeat top / 100% auto;
   box-shadow: 0 0 16px #8527c575; image-rendering: pixelated;
 }
+.hall[data-stage="4"] .portal-surface { pointer-events: auto; cursor: pointer; }
 .portal-surface video { display: block; width: 100%; height: 50%; object-fit: fill; image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) { .portal-surface video { display: none; } }
 .stone {
@@ -86,12 +88,14 @@ button.opening:disabled { cursor: default; }
 }
 .stone.iron-ore { background-image: url('images/mining-iron-ore.jpeg'); }
 .stone.diamond-ore { background-image: url('images/mining-diamond-ore.jpeg'); }
+.stone.ancient-debris { background-image: url('images/mining-ancient-debris.png'); }
 .stone[aria-disabled="true"] { cursor: default; }
 .stone.broken {
   background: transparent;
   box-shadow: inset 0 0 0 3px #141710, inset 0 0 18px 7px #0a0c09b3;
   pointer-events: none;
 }
+.stone.ancient-debris.broken { background-image: url('images/mining-netherrack.webp'); }
 .cracks {
   position: absolute; inset: 0; width: 100%; height: 100%;
   pointer-events: none; image-rendering: pixelated; transform: scaleX(-1);
@@ -135,7 +139,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 .mine-craft-dialog form button { min-height: 44px; padding: 5px 12px; }
 @media (prefers-reduced-motion: reduce) {
   .stone-fragment { display: none; }
-  .hall[data-stage="2"] #rear-wall, .hall[data-stage="3"] #diamond-wall, .hall[data-stage="4"] #obsidian-wall { animation: none; }
+  .hall[data-stage="2"] #rear-wall, .hall[data-stage="3"] #diamond-wall, .hall[data-stage="4"] #obsidian-wall, .hall[data-stage="5"] #nether-wall { animation: none; }
 }
 </style>
 </head>
@@ -157,11 +161,16 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
         <div class="block bedrock"></div><div class="block bedrock"></div><div class="block bedrock"></div>
         <div class="block bedrock"></div><div class="block bedrock"></div><div class="block bedrock"></div>
       </div>
+      <div class="wall room-wall" data-room="5" hidden id="nether-wall" role="group" aria-label="Nether wall with Ancient Debris" aria-hidden="true">
+        <div class="block netherrack" aria-hidden="true"></div><div class="block netherrack" aria-hidden="true"></div><div class="block netherrack" aria-hidden="true"></div>
+        <div class="block netherrack" aria-hidden="true"></div><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="left" data-position="center" aria-label="Mine center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block netherrack" aria-hidden="true"></div>
+        <div class="block netherrack" aria-hidden="true"></div><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="right" data-position="bottom-center" aria-label="Mine bottom-center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block netherrack" aria-hidden="true"></div>
+      </div>
       <div class="wall room-wall" data-room="4" id="obsidian-wall" role="group" aria-label="Obsidian portal frame" aria-hidden="true" hidden>
         <div class="block obsidian"></div><div class="block obsidian"></div><div class="block obsidian"></div>
         <div class="block obsidian"></div><div class="block opening"></div><div class="block obsidian"></div>
         <div class="block obsidian"></div><button id="ignite-portal" class="block opening" type="button" aria-label="Ignite the bottom opening" tabindex="-1"></button><div class="block obsidian"></div>
-        <div class="portal-surface" id="portal-surface" role="img" aria-label="Open Nether portal" hidden><video src="images/mining-portal-loop.mp4" muted loop playsinline preload="none" aria-hidden="true"></video><video src="images/mining-portal-loop.mp4" muted loop playsinline preload="none" aria-hidden="true"></video></div>
+        <button class="portal-surface" id="portal-surface" type="button" aria-label="Enter the Nether" tabindex="-1" hidden><video src="images/mining-portal-loop.mp4" muted loop playsinline preload="none" aria-hidden="true"></video><video src="images/mining-portal-loop.mp4" muted loop playsinline preload="none" aria-hidden="true"></video></button>
       </div>
       <div class="wall room-wall" data-room="3" hidden id="diamond-wall" role="group" aria-label="Diamond Ore wall" aria-hidden="true">
         <div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div><div class="block bedrock" aria-hidden="true"></div>
@@ -208,7 +217,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 <script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
-<script src="minecraft-mining.js?v=21"></script>
+<script src="minecraft-mining.js?v=22"></script>
 </body>
 </html>
 
