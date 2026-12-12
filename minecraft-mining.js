@@ -7,6 +7,7 @@
   const portalRoom = 4;
   const supportedPickaxes = new Set(['wooden_pickaxe', 'stone_pickaxe', 'iron_pickaxe', 'diamond_pickaxe']);
   const previewMode = new URLSearchParams(location.search).get('preview');
+  const saveKey = 'mining-expedition:' + (previewMode || 'live');
   const buttons = [...document.querySelectorAll('.stone')];
   const rooms = {
     1: { name: 'Stone', drop: 'Cobblestone', state: 'mined' },
@@ -40,6 +41,8 @@
   const craftOpen = byId('mine-craft-open');
   const craftDialog = byId('mine-crafting');
   const crafting = window.PerplexGroupCrafting;
+  const savedProgress = readProgress();
+  let restoreRoom = Number.isInteger(savedProgress.room) && rooms[savedProgress.room] ? savedProgress.room : 1;
   let stage = 1;
   const holdTime = 2500;
   const crackFrameCount = 10;
@@ -52,7 +55,12 @@
   ];
   const mined = {};
   const connectedRooms = new Set();
-  for (const number of Object.keys(rooms)) mined[number] = new Set();
+  for (const number of Object.keys(rooms)) {
+    const savedBlocks = previewMode ? savedProgress.mined?.[number] : null;
+    mined[number] = new Set(Array.isArray(savedBlocks)
+      ? savedBlocks.filter(block => block === 'left' || block === 'right')
+      : []);
+  }
   let equippedTool;
   let pickaxeIds = new Set();
   let inventory = [];
@@ -61,7 +69,7 @@
   let miningRetryAt = 0;
   let loading = false;
   let saving = false;
-  let portalOpen = false;
+  let portalOpen = Boolean(previewMode && savedProgress.portalOpen === true);
   let portalConnected = Boolean(previewMode);
   let press;
 
@@ -69,6 +77,27 @@
     byId('preview').hidden = false;
     byId('back').href = 'admin.html';
     byId('back').textContent = '← Admin Manager';
+  }
+
+  function readProgress() {
+    try {
+      return JSON.parse(sessionStorage.getItem(saveKey)) ?? {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveProgress() {
+    const data = { room: stage };
+    if (previewMode) {
+      data.portalOpen = portalOpen;
+      data.mined = Object.fromEntries(Object.entries(mined).map(([number, blocks]) => [number, [...blocks]]));
+    }
+    try {
+      sessionStorage.setItem(saveKey, JSON.stringify(data));
+    } catch {
+      // Mining stays playable when storage is unavailable.
+    }
   }
 
   async function request(stone, action) {
@@ -256,8 +285,14 @@
     equippedTool = inventory.find(item => item.item_id === selectedId);
   }
 
-  function showStage(next) {
-    if (!rooms[next] || saving || (next > stage && (remaining() || (stage === portalRoom && !portalOpen)))) return;
+  function lastAvailableRoom() {
+    const numbers = Object.keys(rooms).map(Number);
+    return numbers.find(number => number === portalRoom ? !portalOpen : remaining(number)) ?? numbers.at(-1);
+  }
+
+  function showStage(next, focusTitle = true) {
+    if (!rooms[next] || saving || next > lastAvailableRoom()) return;
+
     cancelPress();
     stage = next;
     byId('hall').dataset.stage = String(stage);
@@ -274,7 +309,8 @@
     byId('back-stage').hidden = stage === 1;
     render();
     status.textContent = roomStatus();
-    byId('stage-title').focus();
+    saveProgress();
+    if (focusTitle) byId('stage-title').focus();
   }
 
   async function refreshCraftingAccess() {
@@ -305,9 +341,10 @@
     try {
       await loadInventory();
       update(await request());
-      const firstIncompleteRoom = Object.keys(rooms).map(Number).find(number => remaining(number));
-      if (firstIncompleteRoom < stage) showStage(firstIncompleteRoom);
-      else if (stage > portalRoom && !portalOpen) showStage(portalRoom);
+      const nextRoom = Math.min(restoreRoom ?? stage, lastAvailableRoom());
+      restoreRoom = null;
+      if (nextRoom !== stage) showStage(nextRoom, false);
+      else saveProgress();
       status.textContent = roomStatus();
     } catch (error) {
       status.textContent = error.message || 'Group Inventory couldn’t load.';
@@ -341,6 +378,7 @@
     render();
     try {
       update(await request(undefined, 'ignite'));
+      saveProgress();
       status.textContent = roomStatus();
     } catch (error) {
       status.textContent = error.message;
@@ -394,6 +432,7 @@
     try {
       const data = await request(stone);
       update(data, stone);
+      saveProgress();
       const gain = data.awarded
         ? (previewMode ? 'Preview drop: ' : '') + rooms[stage].drop + ' +1. '
         : 'That block was already mined. ';
