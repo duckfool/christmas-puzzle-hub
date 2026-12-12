@@ -1,4 +1,4 @@
-// Paste inside fetch(request, env), immediately above the /craft handler.
+// Replace the existing /mining-stage and /admin/mining-stage/reset handler inside fetch(request, env).
 if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/reset") {
   const resetting = url.pathname === "/admin/mining-stage/reset";
   if (resetting && !(await isAdmin(request))) {
@@ -13,6 +13,10 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   const stoneIds = ["left", "right"];
   const mining = !resetting && request.method === "POST";
   const body = mining ? await request.json().catch(() => null) : null;
+  const stage = body?.stage ?? 1;
+  if (mining && ![1, 2].includes(stage)) {
+    return reply({ error: "Unknown mining room." }, 400);
+  }
   if (mining && !stoneIds.includes(body?.stone)) {
     return reply({ error: "Unknown stone block." }, 400);
   }
@@ -51,11 +55,41 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
             quantity = item_inventory.quantity + 1,
             updated_at = CURRENT_TIMESTAMP;
         END
+      `),
+      env.DB.prepare(`
+        CREATE TRIGGER IF NOT EXISTS mining_stage_two_award
+        AFTER INSERT ON mining_stage_stones
+        WHEN NEW.stage = 2
+        BEGIN
+          SELECT CASE WHEN (
+            SELECT COUNT(*) FROM mining_stage_stones
+            WHERE stage = 1 AND stone IN ('left', 'right')
+          ) <> 2 THEN RAISE(ABORT, 'mining_room_locked') END;
+
+          SELECT CASE WHEN NOT EXISTS (
+            SELECT 1 FROM item_inventory
+            WHERE item_id IN ('wooden_pickaxe', 'stone_pickaxe', 'iron_pickaxe', 'diamond_pickaxe')
+              AND quantity > 0
+          ) THEN RAISE(ABORT, 'mining_pickaxe_required') END;
+
+          SELECT CASE WHEN NOT EXISTS (
+            SELECT 1 FROM item_definitions AS d
+            LEFT JOIN item_inventory AS i ON i.item_id = d.item_id
+            WHERE d.item_id = 'iron_ore'
+              AND COALESCE(i.quantity, 0) < d.max_quantity
+          ) THEN RAISE(ABORT, 'mining_iron_ore_unavailable') END;
+
+          INSERT INTO item_inventory (item_id, quantity, updated_at)
+          VALUES ('iron_ore', 1, CURRENT_TIMESTAMP)
+          ON CONFLICT (item_id) DO UPDATE SET
+            quantity = item_inventory.quantity + 1,
+            updated_at = CURRENT_TIMESTAMP;
+        END
       `)
     ]);
 
     if (resetting) {
-      const result = await env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage = 1").run();
+      const result = await env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage IN (1, 2)").run();
       return reply({ reset: true, restored: result.meta.changes });
     }
 
@@ -63,12 +97,12 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     if (body) {
       statements.push(env.DB.prepare(`
         INSERT INTO mining_stage_stones (stage, stone)
-        VALUES (1, ?)
+        VALUES (?, ?)
         ON CONFLICT (stage, stone) DO NOTHING
-      `).bind(body.stone));
+      `).bind(stage, body.stone));
     }
     statements.push(
-      env.DB.prepare("SELECT stone FROM mining_stage_stones WHERE stage = 1"),
+      env.DB.prepare("SELECT stage, stone FROM mining_stage_stones WHERE stage IN (1, 2)"),
       env.DB.prepare(`
         SELECT d.item_id, d.name, d.image_url
         FROM item_inventory AS i JOIN item_definitions AS d ON d.item_id = i.item_id
@@ -79,7 +113,8 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     const results = await env.DB.batch(statements);
     const [stones, pickaxes] = results.slice(-2);
     return reply({
-      mined: stones.results.map(row => row.stone),
+      mined: stones.results.filter(row => row.stage === 1).map(row => row.stone),
+      ironMined: stones.results.filter(row => row.stage === 2).map(row => row.stone),
       pickaxes: pickaxes.results,
       awarded: Boolean(body && results[0].meta.changes)
     });
@@ -90,6 +125,12 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     }
     if (message.includes("mining_cobblestone_unavailable")) {
       return reply({ error: "There’s no room for more Cobblestone in Group Inventory." }, 409);
+    }
+    if (message.includes("mining_room_locked")) {
+      return reply({ error: "Clear the first room before mining Iron Ore." }, 409);
+    }
+    if (message.includes("mining_iron_ore_unavailable")) {
+      return reply({ error: "Group Inventory needs an Iron Ore item with space for this drop." }, 409);
     }
     console.error("Mining stage request failed", error);
     return reply({ error: "Mining couldn’t load. Try again in a moment." }, 500);

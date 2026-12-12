@@ -42,7 +42,7 @@ function miningReset(parent) {
  const feedback = node('p', '', parent);
  feedback.setAttribute('role', 'status');
  const reset = button(parent, 'Reset Mining Expedition', async () => {
-  if (!confirm('Restore both stone blocks for the group? Earned Cobblestone will stay in Group Inventory.')) return;
+  if (!confirm('Restore every mining block for the group? Earned Cobblestone and Iron Ore will stay in Group Inventory.')) return;
   reset.disabled = true;
   feedback.textContent = 'Resetting the mine…';
   try {

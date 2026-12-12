@@ -6,6 +6,10 @@
   const supportedPickaxes = new Set(['wooden_pickaxe', 'stone_pickaxe', 'iron_pickaxe', 'diamond_pickaxe']);
   const previewMode = new URLSearchParams(location.search).get('preview');
   const buttons = [...document.querySelectorAll('.stone')];
+  const rooms = {
+    1: { name: 'Stone', drop: 'Cobblestone', state: 'mined' },
+    2: { name: 'Iron Ore', drop: 'Iron Ore', state: 'ironMined' }
+  };
   const byId = id => document.getElementById(id);
   const status = byId('status');
   const progress = byId('progress');
@@ -24,7 +28,8 @@
     [23, 53, 9, -170, 30], [44, 50, 16, -45, 110], [65, 56, 10, 125, 75],
     [30, 66, 11, -70, 120], [58, 69, 8, 80, 165]
   ];
-  let mined = new Set();
+  const mined = { 1: new Set(), 2: new Set() };
+  let ironConnected = Boolean(previewMode);
   let pickaxe;
   let pickaxeIds = new Set();
   let inventory = [];
@@ -43,8 +48,12 @@
 
   async function request(stone) {
     if (previewMode) {
+      const state = (number) => previewMode === 'win'
+        ? ['left', 'right']
+        : [...mined[number], ...(stone && number === stage ? [stone] : [])];
       return {
-        mined: stone ? [...mined, stone] : previewMode === 'win' ? ['left', 'right'] : [...mined],
+        mined: state(1),
+        ironMined: state(2),
         pickaxes: inventory.filter(item => supportedPickaxes.has(item.item_id)),
         awarded: Boolean(stone)
       };
@@ -52,7 +61,7 @@
 
     const response = await fetch(api + '/mining-stage', {
       cache: 'no-store',
-      ...(stone && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stone, pickaxe: pickaxe.item_id }) })
+      ...(stone && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stage, stone, pickaxe: pickaxe.item_id }) })
     });
     if (response.status === 429 && stone) {
       const retryAfter = response.headers.get('Retry-After');
@@ -71,8 +80,8 @@
   function miningRetryMessage() {
     const seconds = Math.max(0, Math.ceil((miningRetryAt - Date.now()) / 1000));
     return seconds > 0
-      ? 'The server is limiting mining requests. Try this stone again in ' + seconds + ' seconds.'
-      : 'The server is limiting mining requests. Try this stone again in a moment.';
+      ? 'The server is limiting mining requests. Try this block again in ' + seconds + ' seconds.'
+      : 'The server is limiting mining requests. Try this block again in a moment.';
   }
 
   function renderInventory() {
@@ -100,7 +109,7 @@
           if (press) cancelPress();
           pickaxe = item;
           render();
-          if (stage === 1 && mined.size < buttons.length) status.textContent = 'Hold a stone to mine it.';
+          status.textContent = roomStatus();
         };
       } else {
         tile.classList.add('unusable');
@@ -114,7 +123,7 @@
         icon.src = image;
       } else {
         icon.setAttribute('aria-hidden', 'true');
-        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨' };
+        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨', iron_ore: '🪨' };
         icon.textContent = usable ? '⛏️' : symbols[item.item_id] || '▪';
       }
       const name = document.createElement('span');
@@ -128,26 +137,39 @@
     }
   }
 
+  function remaining(number = stage) {
+    return buttons.filter(button => Number(button.dataset.stage) === number).length - mined[number].size;
+  }
+
+  function roomStatus() {
+    if (!remaining()) return 'Room cleared.';
+    if (stage === 2 && !ironConnected) return 'Iron Ore mining is waiting for the Worker update.';
+    if (pickaxe) return 'Hold a block to mine it.';
+    return pickaxeIds.size ? 'Choose a pickaxe from Group Inventory.' : 'Equip any pickaxe to start mining.';
+  }
+
   function render(animateStone) {
-    const left = buttons.length - mined.size;
+    const left = remaining();
     const icon = byId('tool-image');
     const image = pickaxe?.image_url;
     icon.hidden = !(image && /^https:\/\//i.test(image));
     if (!icon.hidden) icon.src = image;
     else icon.removeAttribute('src');
     byId('tool-name').textContent = pickaxe?.name || 'No pickaxe equipped';
-    byId('remaining').textContent = left + ' stone left';
+    byId('remaining').textContent = left + (stage === 1 ? (left === 1 ? ' stone left' : ' stones left') : ' Iron Ore left');
     status.classList.toggle('complete', left === 0);
     for (const button of buttons) {
+      const room = Number(button.dataset.stage);
       const stone = button.dataset.stone;
-      const broken = mined.has(stone);
-      if (broken && !button.classList.contains('broken') && stone === animateStone) {
+      const broken = mined[room].has(stone);
+      if (broken && !button.classList.contains('broken') && room === stage && stone === animateStone) {
         scatterStone(button);
       }
       button.classList.toggle('broken', broken);
-      button.setAttribute('aria-disabled', String(broken || !pickaxe || saving || loading));
-      const position = button.dataset.position;
-      button.setAttribute('aria-label', broken ? position + ' stone mined, bedrock behind it' : 'Mine ' + position + ' stone');
+      button.setAttribute('aria-disabled', String(broken || !pickaxe || saving || loading || (room === 2 && !ironConnected)));
+      button.tabIndex = room === stage && !broken ? 0 : -1;
+      const block = button.dataset.position + ' ' + (room === 1 ? 'stone' : 'Iron Ore');
+      button.setAttribute('aria-label', broken ? block + ' mined' : 'Mine ' + block);
     }
     advance.hidden = stage !== 1 || left > 0 || saving;
     check.disabled = loading || saving;
@@ -155,7 +177,10 @@
   }
 
   function update(data, animateStone) {
-    mined = new Set(data.mined);
+    for (const [number, room] of Object.entries(rooms)) {
+      mined[number] = new Set(data[room.state] ?? []);
+    }
+    ironConnected = Array.isArray(data.ironMined);
     pickaxeIds = new Set(data.pickaxes.map(item => item.item_id));
     pickaxe = inventory.find(item => item.item_id === pickaxe?.item_id && pickaxeIds.has(item.item_id));
     render(animateStone);
@@ -171,19 +196,17 @@
   }
 
   function showStage(next) {
-    if (next === 2 && (mined.size !== buttons.length || saving)) return;
+    if (saving || (next === 2 && remaining(1))) return;
+    cancelPress();
     stage = next;
     const second = stage === 2;
     byId('hall').dataset.stage = String(stage);
     byId('front-wall').hidden = second;
     byId('rear-wall').setAttribute('aria-hidden', String(!second));
-    byId('stage-title').textContent = second ? 'Stage 2 · Bedrock' : 'Stage 1 · Stone';
-    byId('remaining').hidden = second;
-    byId('mining-meter').hidden = second;
+    byId('stage-title').textContent = 'Room ' + stage + ' · ' + rooms[stage].name;
     byId('back-stage').hidden = !second;
     render();
-    if (second) status.textContent = 'The next wall is all bedrock.';
-    else status.textContent = 'Stage 1 cleared.';
+    status.textContent = roomStatus();
     byId('stage-title').focus();
   }
 
@@ -215,12 +238,8 @@
     try {
       await loadInventory();
       update(await request());
-      if (stage === 2 && mined.size < buttons.length) showStage(1);
-      status.textContent = stage === 2 ? 'The next wall is all bedrock.'
-        : mined.size === buttons.length ? 'Stage 1 cleared. Both stones were mined.'
-          : pickaxe ? 'Hold a stone to mine it.'
-            : pickaxeIds.size ? 'Choose a pickaxe from Group Inventory.'
-              : 'Equip any pickaxe to start mining.';
+      if (stage === 2 && remaining(1)) showStage(1);
+      status.textContent = roomStatus();
     } catch (error) {
       status.textContent = error.message || 'Group Inventory couldn’t load.';
     } finally {
@@ -269,14 +288,14 @@
   async function mine(stone, canvas) {
     saving = true;
     render();
-    status.textContent = 'Breaking stone…';
+    status.textContent = 'Breaking ' + rooms[stage].name + '…';
     try {
       const data = await request(stone);
       update(data, stone);
-      const complete = mined.size === buttons.length;
-      const gain = data.awarded ? (previewMode ? 'Preview drop: Cobblestone +1. ' : 'Cobblestone +1. ')
-        : 'That stone was already mined. ';
-      status.textContent = gain + (complete ? 'Stage 1 cleared!' : 'One stone left.');
+      const gain = data.awarded
+        ? (previewMode ? 'Preview drop: ' : '') + rooms[stage].drop + ' +1. '
+        : 'That block was already mined. ';
+      status.textContent = gain + (remaining() ? 'One block left.' : 'Room cleared!');
       if (!previewMode) {
         try {
           await loadInventory();
@@ -309,7 +328,8 @@
   }
 
   function begin(button, key) {
-    if (stage !== 1 || press || saving || loading || !pickaxe || mined.has(button.dataset.stone)) return;
+    if (Number(button.dataset.stage) !== stage || press || saving || loading || !pickaxe ||
+        mined[stage].has(button.dataset.stone) || (stage === 2 && !ironConnected)) return;
     if (Date.now() < miningRetryAt) {
       status.textContent = miningRetryMessage();
       return;
