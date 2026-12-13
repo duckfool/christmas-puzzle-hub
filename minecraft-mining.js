@@ -201,6 +201,23 @@
     equippedTool = visibleInventory().find(item => item.item_id === id);
   }
 
+  function inventoryIcon(item, usable) {
+    const image = /^https:\/\//i.test(item.image_url || '') ? item.image_url
+      : (item.item_id === obsidianItem ? 'images/mining-obsidian.png'
+          : item.item_id === 'map' ? 'images/mining-map.png' : '');
+    const icon = document.createElement(image ? 'img' : 'span');
+    icon.className = 'inventory-icon';
+    if (icon.tagName === 'IMG') {
+      icon.alt = '';
+      icon.src = image;
+    } else {
+      icon.setAttribute('aria-hidden', 'true');
+      const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨', iron_ore: '🪨', diamond: '💎', flint_steel: '🔥', ancient_debris: '🪨' };
+      icon.textContent = symbols[item.item_id] || (usable ? '⛏️' : '▪');
+    }
+    return icon;
+  }
+
   function renderInventory() {
     const activeItem = document.activeElement?.dataset.itemId;
     inventoryGrid.replaceChildren();
@@ -235,26 +252,53 @@
         tile.classList.add('unusable');
       }
 
-      const image = /^https:\/\//i.test(item.image_url || '') ? item.image_url
-        : (item.item_id === obsidianItem ? 'images/mining-obsidian.png' : '');
-      const icon = document.createElement(image ? 'img' : 'span');
-      icon.className = 'inventory-icon';
-      if (icon.tagName === 'IMG') {
-        icon.alt = '';
-        icon.src = image;
-      } else {
-        icon.setAttribute('aria-hidden', 'true');
-        const symbols = { wooden_plank: '🟫', stick: '🪵', cobblestone: '🪨', iron_ore: '🪨', diamond: '💎', flint_steel: '🔥', ancient_debris: '🪨' };
-        icon.textContent = symbols[item.item_id] || (usable ? '⛏️' : '▪');
-      }
       const name = document.createElement('span');
       name.textContent = item.name;
       const count = document.createElement('span');
       count.className = 'inventory-count';
       count.textContent = '×' + item.quantity;
-      tile.append(icon, name, count);
+      tile.append(inventoryIcon(item, usable), name, count);
       inventoryGrid.append(tile);
       if (usable && item.item_id === activeItem && !tile.disabled) tile.focus();
+    }
+  }
+
+  function renderChestInventory() {
+    let items = visibleInventory();
+    if (previewMode && chestMapClaimed && !items.some(item => item.item_id === 'map')) {
+      items = [...items, { item_id: 'map', name: 'Map', quantity: 1 }];
+    }
+    const hotbar = equippedTool ? [equippedTool] : [];
+    const pack = items.filter(item => item.item_id !== equippedTool?.item_id);
+    hotbar.push(...pack.splice(27, 9 - hotbar.length));
+
+    for (const [grid, contents, minimum] of [
+      [byId('chest-inventory-slots'), pack, 27],
+      [byId('chest-hotbar'), hotbar, 9]
+    ]) {
+      const count = Math.max(minimum, Math.ceil(contents.length / 9) * 9);
+      grid.replaceChildren();
+      for (let index = 0; index < count; index++) {
+        const slot = document.createElement('div');
+        const item = contents[index];
+        slot.className = 'chest-slot';
+        if (item) {
+          slot.classList.add('has-item');
+          slot.title = item.name + ' ×' + item.quantity;
+          slot.setAttribute('role', 'img');
+          slot.setAttribute('aria-label', slot.title);
+          slot.append(inventoryIcon(item, supportedPickaxes.has(item.item_id)));
+          if (Number(item.quantity) > 1) {
+            const stack = document.createElement('span');
+            stack.className = 'chest-stack-count';
+            stack.textContent = item.quantity;
+            slot.append(stack);
+          }
+        } else {
+          slot.setAttribute('aria-hidden', 'true');
+        }
+        grid.append(slot);
+      }
     }
   }
 
@@ -816,6 +860,7 @@
     if (chestOpen.hidden || chestOpen.disabled || chestDialog.open) return;
     cancelPress();
     chestMessage.textContent = chestMapClaimed ? 'Map collected. Mining Expedition complete!' : 'Map';
+    renderChestInventory();
     chestDialog.showModal();
   };
   chestMap.onclick = async () => {
@@ -839,6 +884,7 @@
         await loadInventory().catch(() => {});
         document.dispatchEvent(new Event('perplex-inventory-updated'));
       }
+      renderChestInventory();
     } catch (error) {
       chestMessage.textContent = error.message;
     } finally {

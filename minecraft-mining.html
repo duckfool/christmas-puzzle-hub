@@ -182,7 +182,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 }
 .chest-slots { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: clamp(2px, 1vw, 5px); }
 .chest-slot {
-  display: grid; place-items: center; aspect-ratio: 1; min-width: 0;
+  position: relative; display: grid; place-items: center; aspect-ratio: 1; min-width: 0;
   background: #191611; border: 1px solid #705533; border-radius: 3px;
   box-shadow: inset 0 2px 6px #0006;
 }
@@ -191,7 +191,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 .chest-dialog .chest-slot.has-item { width: 100%; min-height: 0; padding: 2px; border-radius: 3px; }
 .chest-dialog .chest-slot.has-item:disabled { cursor: wait; }
 .chest-slot img { display: block; width: 86%; height: 86%; object-fit: contain; image-rendering: pixelated; }
-.chest-item-name { margin: 10px 0 0; color: #f3d8a6; font-size: .9rem; }
+.chest-item-name { margin: 8px 0 0; color: #f3d8a6; font-size: .9rem; }
+.chest-inventory {
+  margin-top: 14px; padding: 10px;
+  background: #352a1c; border: 1px solid #80613b; border-radius: 5px;
+}
+.chest-inventory h3 { margin: 0 0 7px; font-size: .95rem; font-weight: 400; }
+.chest-hotbar { margin-top: 10px; padding-top: 8px; border-top: 1px solid #80613b; }
+.chest-slot .inventory-icon { width: 76%; height: 76%; display: grid; place-items: center; }
+.chest-stack-count {
+  position: absolute; inset: auto 2px 1px auto; font-size: clamp(8px, 2.4vw, 12px);
+  color: #fff2d1; text-shadow: 1px 1px #20170f; line-height: 1;
+}
 .mine-craft-dialog {
   width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto;
   padding: 14px; color: inherit; background: #252b20; border: 1px solid #808b69; border-radius: 12px;
@@ -276,7 +287,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 </main>
 <dialog class="chest-dialog" id="nether-chest" aria-labelledby="chest-title">
   <form method="dialog">
-    <h2 id="chest-title">Nether Chest</h2>
+    <h2 id="chest-title">Chest</h2>
     <button type="submit" autofocus>Close</button>
   </form>
   <div class="chest-slots" id="chest-slots" role="group" aria-label="Chest inventory">
@@ -284,6 +295,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
     <div id="chest-map-empty" class="chest-slot" aria-hidden="true" hidden></div>
   </div>
   <p class="chest-item-name" id="chest-message" role="status">Map</p>
+  <section class="chest-inventory" aria-labelledby="chest-inventory-title">
+    <h3 id="chest-inventory-title">Group Inventory</h3>
+    <div class="chest-slots" id="chest-inventory-slots"></div>
+    <div class="chest-slots chest-hotbar" id="chest-hotbar" role="group" aria-label="Hotbar"></div>
+  </section>
 </dialog>
 <dialog class="mine-craft-dialog" id="mine-crafting" aria-label="Crafting">
   <form method="dialog"><p>Crafting uses materials from Group Inventory.</p><button type="submit" autofocus>Close</button></form>
@@ -292,7 +308,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 <script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
-<script src="minecraft-mining.js?v=38"></script>
+<script src="minecraft-mining.js?v=39"></script>
 </body>
 </html>
 
