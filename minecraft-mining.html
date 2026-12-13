@@ -57,8 +57,6 @@ button.inventory-slot { cursor: pointer; }
 .inventory-icon { width: 25px; height: 25px; line-height: 25px; object-fit: contain; image-rendering: pixelated; font-size: 1rem; }
 .inventory-count { font-size: .68rem; color: var(--muted); }
 .inventory-empty { grid-column: 1 / -1; margin: 0; padding: 4px; color: var(--muted); font-size: .8rem; }
-.toolbar strong { color: var(--gold); white-space: nowrap; }
-.stage-title { margin: 0 0 10px; font-size: 1rem; color: var(--gold); }
 .hall { display: grid; background: #151912; padding: 5px; border: 2px solid #444b36; }
 .wall { display: grid; grid-area: 1 / 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
 .wall[hidden] { display: none; }
@@ -146,7 +144,7 @@ button.opening:disabled { cursor: default; }
 .meter { height: 6px; overflow: hidden; border-radius: 5px; background: #151912; margin: 12px 0 8px; }
 .meter span { display: block; height: 100%; background: var(--gold); transform-origin: left; transform: scaleX(0); }
 #status { margin: 0; min-height: 1.55em; line-height: 1.4; color: var(--muted); }
-#status.complete { color: var(--gold); font-weight: 700; }
+#status:empty { min-height: 0; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; z-index: 1; }
 #advance, #back-stage { margin: 12px 0 0; padding: 9px 11px; min-height: 44px; border: 1px solid #808b69; border-radius: 7px; background: #364431; color: inherit; font: inherit; cursor: pointer; }
 #advance { background: var(--gold); border-color: var(--gold); color: #271e0c; font-weight: 750; }
@@ -220,13 +218,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
   <p id="preview" hidden>Development Mode · Mining rewards are simulated</p>
   <h1>Mining Expedition</h1>
   <p class="instructions">Equip a pickaxe from Group Inventory, then hold a block to mine it. Obsidian takes 8 seconds. Netherrack takes 0.8 seconds. Other mineable blocks take 2.5 seconds.</p>
-  <section class="panel" aria-labelledby="stage-title">
-    <h2 class="stage-title" id="stage-title" tabindex="-1">Room 1 · Stone</h2>
+  <section class="panel" aria-label="Mining controls">
     <div class="toolbar">
       <div class="tool"><img id="tool-image" width="24" height="24" alt="" hidden><span id="tool-name">No tool equipped</span></div>
-      <strong id="remaining">2 stones left</strong>
     </div>
-    <div class="hall" id="hall" data-stage="1">
+    <div class="hall" id="hall" data-stage="1" role="group" aria-label="Mining wall" tabindex="-1">
       <div class="wall" aria-hidden="true">
         <div class="block bedrock"></div><div class="block bedrock"></div><div class="block bedrock"></div>
         <div class="block bedrock"></div><div class="block bedrock"></div><div class="block bedrock"></div>
@@ -305,7 +301,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 <script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
-<script src="minecraft-mining.js?v=39"></script>
+<script src="minecraft-mining.js?v=40"></script>
 </body>
 </html>
 

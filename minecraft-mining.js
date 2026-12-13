@@ -302,8 +302,9 @@
     }
   }
 
-  function remaining(number = stage) {
-    return buttons.filter(button => Number(button.dataset.stage) === number && !button.dataset.netherrack).length - mined[number].size;
+  function hasUnminedBlocks(number = stage) {
+    return buttons.some(button => Number(button.dataset.stage) === number &&
+      !button.dataset.netherrack && !mined[number].has(button.dataset.stone));
   }
 
   function canMineNetherrack() {
@@ -333,10 +334,10 @@
     if (!room.state) return '';
     if (stage === netherRoom && chestMapClaimed) return 'Map collected. Mining Expedition complete!';
     if (stage === netherRoom && netherrackConnected && minedNetherrack.size < netherrackSlots.size) {
-      return remaining() ? 'Any pickaxe mines Netherrack. Ancient Debris requires a Diamond Pickaxe.'
-        : 'Ancient Debris cleared. Any pickaxe can mine the remaining Netherrack.';
+      return hasUnminedBlocks() ? 'Any pickaxe mines Netherrack. Ancient Debris requires a Diamond Pickaxe.'
+        : 'Any pickaxe can mine Netherrack.';
     }
-    if (!remaining()) return 'Room cleared.';
+    if (!hasUnminedBlocks()) return '';
     const block = room.block ?? room.name;
     if (!connectedRooms.has(stage)) return block + ' mining is waiting for the Worker update.';
     if (stage > 1 && !canMine(stage)) return 'Equip ' + room.requiredTool + ' to mine ' + block + '.';
@@ -345,7 +346,6 @@
   }
 
   function render(animateStone) {
-    const left = remaining();
     const icon = byId('tool-image');
     const image = equippedTool?.image_url;
     icon.hidden = !(image && /^https:\/\//i.test(image));
@@ -359,8 +359,6 @@
     syncPortalSound();
     ignition.tabIndex = stage === portalRoom && !portalOpen ? 0 : -1;
     ignition.disabled = portalOpen || saving || loading || missingObsidian.size > 0;
-    byId('remaining').textContent = left + (stage === 1 ? (left === 1 ? ' stone left' : ' stones left') : ' ' + (rooms[stage].block ?? rooms[stage].name) + ' left');
-    status.classList.toggle('complete', left === 0);
     for (const button of buttons) {
       const room = Number(button.dataset.stage);
       const stone = button.dataset.stone;
@@ -395,7 +393,7 @@
     chestMap.hidden = chestMapClaimed;
     chestMapEmpty.hidden = !chestMapClaimed;
     chestMap.disabled = saving || loading;
-    advance.hidden = stage === portalRoom || !rooms[stage + 1] || left > 0 || saving;
+    advance.hidden = stage === portalRoom || !rooms[stage + 1] || hasUnminedBlocks() || saving;
     check.disabled = loading || saving;
     renderInventory();
   }
@@ -436,10 +434,10 @@
 
   function lastAvailableRoom() {
     const numbers = Object.keys(rooms).map(Number);
-    return numbers.find(number => number === portalRoom ? !portalOpen : remaining(number)) ?? numbers.at(-1);
+    return numbers.find(number => number === portalRoom ? !portalOpen : hasUnminedBlocks(number)) ?? numbers.at(-1);
   }
 
-  function showStage(next, focusTitle = true) {
+  function showStage(next, focusWall = true) {
     if (!rooms[next] || saving || next > lastAvailableRoom()) return;
 
     cancelPress();
@@ -450,16 +448,14 @@
       wall.hidden = room !== stage && (room !== stage + 1 || stage === portalRoom);
       wall.setAttribute('aria-hidden', String(room !== stage));
     }
-    byId('stage-title').textContent = 'Room ' + stage + ' · ' + rooms[stage].name;
     const viewOnly = !rooms[stage].state;
-    byId('remaining').hidden = viewOnly;
     byId('mining-meter').hidden = viewOnly;
     status.hidden = viewOnly && stage !== portalRoom;
     byId('back-stage').hidden = stage === 1;
     render();
     status.textContent = roomStatus();
     saveProgress();
-    if (focusTitle) byId('stage-title').focus();
+    if (focusWall) byId('hall').focus();
   }
 
   async function refreshCraftingAccess() {
@@ -700,13 +696,12 @@
       update(data, stone);
       saveProgress();
       const gain = data.awarded
-        ? (previewMode ? 'Preview drop: ' : '') + (rackSlot ? 'Netherrack' : rooms[stage].drop) + ' +1. '
-        : 'That block was already mined. ';
-      const left = remaining();
-      status.textContent = gain + (rackSlot ? 'Bedrock revealed.'
+        ? (previewMode ? 'Preview drop: ' : '') + (rackSlot ? 'Netherrack' : rooms[stage].drop) + ' +1.'
+        : 'That block was already mined.';
+      const reveal = rackSlot ? 'Bedrock revealed.'
         : button === chestCover ? 'Chest revealed. Tap it to open.'
-        : stone === 'sign' ? 'Sign revealed.'
-        : left ? left + (left === 1 ? ' block left.' : ' blocks left.') : 'Room cleared!');
+        : stone === 'sign' ? 'Sign revealed.' : '';
+      status.textContent = [gain, reveal].filter(Boolean).join(' ');
       if (!previewMode) {
         try {
           await loadInventory();
