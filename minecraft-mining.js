@@ -41,6 +41,10 @@
   const check = byId('check');
   const advance = byId('advance');
   const ignition = byId('ignite-portal');
+  const chestOpen = byId('chest-open');
+  const chestDialog = byId('nether-chest');
+  const chestSlots = byId('chest-slots');
+  const chestCover = buttons.find(button => button.dataset.reveal === 'Chest');
   const portal = byId('portal-surface');
   const portalVideos = [...portal.querySelectorAll('video')];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -334,6 +338,8 @@
       button.tabIndex = stage === portalRoom ? 0 : -1;
       button.setAttribute('aria-label', (missing ? 'Place Obsidian at ' : 'Mine Obsidian at ') + button.dataset.position);
     }
+    chestOpen.hidden = stage !== netherRoom || !mined[netherRoom].has(chestCover.dataset.stone);
+    chestOpen.disabled = saving || loading;
     advance.hidden = stage === portalRoom || !rooms[stage + 1] || left > 0 || saving;
     check.disabled = loading || saving;
     renderInventory();
@@ -641,6 +647,7 @@
         : 'That block was already mined. ';
       const left = remaining();
       status.textContent = gain + (rackSlot ? 'Bedrock revealed.'
+        : button === chestCover ? 'Chest revealed. Tap it to open.'
         : stone === 'sign' ? 'Sign revealed.'
         : left ? left + (left === 1 ? ' block left.' : ' blocks left.') : 'Room cleared!');
       if (!previewMode) {
@@ -775,7 +782,7 @@
     syncPortalAnimation();
     syncPortalSound();
     if (document.hidden) cancelPress();
-    else if (!craftDialog.open && performance.now() - lastRefreshAt >= foregroundRefreshInterval) refresh();
+    else if (!craftDialog.open && !chestDialog.open && performance.now() - lastRefreshAt >= foregroundRefreshInterval) refresh();
   });
   document.addEventListener('click', () => {
     if (portalSoundRequested() && miningAudio?.state !== 'running') resumeGameAudio().catch(() => {});
@@ -785,6 +792,17 @@
     if (stage !== portalRoom || !portalOpen || saving || loading) return;
     showStage(netherRoom);
     playPortalTravelSound().catch(() => {});
+  };
+  for (let slot = 1; slot < 27; slot++) {
+    const emptySlot = document.createElement('div');
+    emptySlot.className = 'chest-slot';
+    emptySlot.setAttribute('aria-hidden', 'true');
+    chestSlots.append(emptySlot);
+  }
+  chestOpen.onclick = () => {
+    if (chestOpen.hidden || chestOpen.disabled || chestDialog.open) return;
+    cancelPress();
+    chestDialog.showModal();
   };
   check.onclick = refresh;
   craftOpen.onclick = openCrafting;
