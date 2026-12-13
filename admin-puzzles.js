@@ -18,6 +18,13 @@ const snowfield = {
  icon: '❄️',
  page_url: 'minesweeper.html'
 };
+const crossword = {
+ puzzle_id: 'onepiece',
+ title: 'One Piece Crossword',
+ description: 'Solve 28 clues on a voyage through the Grand Line.',
+ icon: '⚓',
+ page_url: 'crossword.html'
+};
 const mining = {
  puzzle_id: 'minecraftmining',
  title: 'Mining Expedition',
@@ -61,7 +68,7 @@ function launch(p,mode){const u=new URL(p.page_url,location.href);if(u.origin!==
 async function loadLibrary(){
  const library=await api('puzzle-library');
  const registeredIds=new Set(library.puzzles.map(puzzle=>puzzle.puzzle_id));
- const missing=[earWorm,snowfield,mining].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
+ const missing=[earWorm,snowfield,mining,crossword].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
  for(const puzzle of missing)await api('puzzle-library',puzzle);
  return missing.length?api('puzzle-library'):library;
 }
