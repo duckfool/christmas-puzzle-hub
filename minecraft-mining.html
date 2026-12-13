@@ -167,41 +167,37 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 }
 .chest-trigger[hidden] { display: none; }
 .chest-dialog {
-  width: min(500px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto;
-  padding: clamp(10px, 4vw, 22px);
+  width: min(420px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto;
+  padding: 12px; color-scheme: light;
   font-family: "Minecraft Seven", monospace;
-  color: #f8eac7; background: #2c2418; border: 2px solid #bc934d; border-radius: 9px;
-  box-shadow: inset 0 0 0 3px #46351d, 0 14px 42px #0008;
+  color: #24272b; background: #dedfe2; border: 1px solid #656971; border-radius: 6px;
 }
-.chest-dialog::backdrop { background: #0b100be0; }
-.chest-dialog form { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
-.chest-dialog h2 { margin: 0; font-size: 1.45rem; font-weight: 400; line-height: 1.1; }
+.chest-dialog::backdrop { background: #15171bb3; }
+.chest-dialog form { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+.chest-dialog h2, .chest-inventory h3 { margin: 0; font-size: 1rem; font-weight: 400; }
 .chest-dialog button {
-  padding: 6px 12px; min-height: 44px; border: 1px solid #bc934d; border-radius: 5px;
-  background: #503a22; color: inherit; font: inherit; cursor: pointer;
+  padding: 4px 8px; min-height: 44px; border: 1px solid #656971; border-radius: 4px;
+  background: #f2f3f4; color: inherit; font: inherit; cursor: pointer;
 }
-.chest-slots { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: clamp(2px, 1vw, 5px); }
+.chest-dialog button:focus-visible { outline-color: #314e79; }
+.chest-slots { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; }
 .chest-slot {
   position: relative; display: grid; place-items: center; aspect-ratio: 1; min-width: 0;
-  background: #191611; border: 1px solid #705533; border-radius: 3px;
-  box-shadow: inset 0 2px 6px #0006;
+  background: #a8abb0; border: 1px solid #757980; border-radius: 2px;
 }
 .chest-slot[hidden] { display: none; }
-.chest-slot.has-item { background: #44341e; border-color: #dcaf60; }
-.chest-dialog .chest-slot.has-item { width: 100%; min-height: 0; padding: 2px; border-radius: 3px; }
+.chest-slot.has-item { background: #bfc2c8; }
+.chest-dialog .chest-slot.has-item { width: 100%; min-height: 0; padding: 2px; border-radius: 2px; }
 .chest-dialog .chest-slot.has-item:disabled { cursor: wait; }
 .chest-slot img { display: block; width: 86%; height: 86%; object-fit: contain; image-rendering: pixelated; }
-.chest-item-name { margin: 8px 0 0; color: #f3d8a6; font-size: .9rem; }
-.chest-inventory {
-  margin-top: 14px; padding: 10px;
-  background: #352a1c; border: 1px solid #80613b; border-radius: 5px;
-}
-.chest-inventory h3 { margin: 0 0 7px; font-size: .95rem; font-weight: 400; }
-.chest-hotbar { margin-top: 10px; padding-top: 8px; border-top: 1px solid #80613b; }
+.chest-item-name { margin: 8px 0 0; font-size: .8rem; }
+.chest-inventory { margin-top: 10px; }
+.chest-inventory h3 { margin-bottom: 4px; }
+.chest-hotbar { margin-top: 8px; padding-top: 6px; border-top: 1px solid #8b8e94; }
 .chest-slot .inventory-icon { width: 76%; height: 76%; display: grid; place-items: center; }
 .chest-stack-count {
   position: absolute; inset: auto 2px 1px auto; font-size: clamp(8px, 2.4vw, 12px);
-  color: #fff2d1; text-shadow: 1px 1px #20170f; line-height: 1;
+  padding: 1px 2px; background: #dedfe2; color: #1c2026; line-height: 1;
 }
 .mine-craft-dialog {
   width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto;
@@ -294,12 +290,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
     <button type="button" id="chest-map" class="chest-slot has-item" aria-label="Take Map"><img src="images/mining-map.png" alt=""></button>
     <div id="chest-map-empty" class="chest-slot" aria-hidden="true" hidden></div>
   </div>
-  <p class="chest-item-name" id="chest-message" role="status">Map</p>
   <section class="chest-inventory" aria-labelledby="chest-inventory-title">
     <h3 id="chest-inventory-title">Group Inventory</h3>
     <div class="chest-slots" id="chest-inventory-slots"></div>
     <div class="chest-slots chest-hotbar" id="chest-hotbar" role="group" aria-label="Hotbar"></div>
   </section>
+  <p class="chest-item-name" id="chest-message" role="status">Map</p>
 </dialog>
 <dialog class="mine-craft-dialog" id="mine-crafting" aria-label="Crafting">
   <form method="dialog"><p>Crafting uses materials from Group Inventory.</p><button type="submit" autofocus>Close</button></form>
