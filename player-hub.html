@@ -24,7 +24,7 @@ const ACCOUNTS=[
 {username:'dristian11',password:'Snow330'},{username:'silvrhawkeye',password:'Bells443'},
 {username:'headword_',password:'Star556'},{username:'presidentbeast0',password:'Frost669'},
 {username:'crimsonfrost',password:'Pine772'},{username:'mattyice',password:'Merry885'},
-{username:'megasnorlax927',password:'Gift998'},{username:'j_schwalls',password:'Noel121'}
+{username:'megasnorlax927',password:'Gift998'},{username:'j_schwalls',login:'Girlfriends',digest:'553a1e8e6be0e52df8c9c5407c4adcb4785654a6ca39edcada1f204d183a1711'}
 ];
 // Assign puzzles to players with their usernames or to groups with group IDs.
 // Edit memberships and puzzle assignments here as your event develops.
@@ -37,12 +37,20 @@ const PUZZLES=[
 ];
 let current=null;
 function assigned(p,user){return p.players.includes(user)||p.groups.some(group=>(GROUPS[group]||[]).includes(user))}
-function showHub(user){current=user;$('loginScreen').hidden=true;$('hubWrap').hidden=false;$('playerLabel').textContent=user===ADMIN.username?'Admin · '+user:user;const mine=PUZZLES.filter(p=>user===ADMIN.username||assigned(p,user));const grid=$('puzzleGrid');grid.replaceChildren();let complete=0;for(const p of mine){let done=false;try{done=p.id==='solitaire'&&localStorage.getItem('misprinted-deck-complete')==='yes'}catch(e){}if(done)complete++;const card=document.createElement('article');card.className='card'+(p.active?' active':'');const tag=document.createElement('div');tag.className='tag';tag.textContent=done?'Completed on this device':p.active?'Assigned to you':'Assigned · Not released';const art=document.createElement('div');art.className='art';art.textContent=p.icon;const title=document.createElement('h3');title.textContent=p.title;const desc=document.createElement('p');desc.textContent=p.description;card.append(tag,art,title,desc);if(p.active&&p.url){const link=document.createElement('a');link.className='action';link.href=p.url;link.textContent='Enter puzzle →';card.append(link)}else{const button=document.createElement('button');button.className='action secondary';button.disabled=true;button.textContent='Coming soon';card.append(button)}grid.append(card)}
+async function matchLogin(u,p){
+ const account=[...ACCOUNTS,ADMIN].find(a=>(a.login||a.username).toLowerCase()===u);
+ if(!account)return null;
+ if(!account.digest)return account.password===p?account:null;
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p));
+ const hash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+ return hash===account.digest?account:null;
+}
+function showHub(user){current=user;$('loginScreen').hidden=true;$('hubWrap').hidden=false;$('playerLabel').textContent=user===ADMIN.username?'Admin · '+user:user==='j_schwalls'?'Girlfriends':user;const mine=PUZZLES.filter(p=>user===ADMIN.username||assigned(p,user));const grid=$('puzzleGrid');grid.replaceChildren();let complete=0;for(const p of mine){let done=false;try{done=p.id==='solitaire'&&localStorage.getItem('misprinted-deck-complete')==='yes'}catch(e){}if(done)complete++;const card=document.createElement('article');card.className='card'+(p.active?' active':'');const tag=document.createElement('div');tag.className='tag';tag.textContent=done?'Completed on this device':p.active?'Assigned to you':'Assigned · Not released';const art=document.createElement('div');art.className='art';art.textContent=p.icon;const title=document.createElement('h3');title.textContent=p.title;const desc=document.createElement('p');desc.textContent=p.description;card.append(tag,art,title,desc);if(p.active&&p.url){const link=document.createElement('a');link.className='action';link.href=p.url;link.textContent='Enter puzzle →';card.append(link)}else{const button=document.createElement('button');button.className='action secondary';button.disabled=true;button.textContent='Coming soon';card.append(button)}grid.append(card)}
 if(!mine.length){const empty=document.createElement('div');empty.className='no-puzzles';empty.textContent='No puzzles assigned yet. Check back when the event begins.';grid.append(empty)}
 $('availableCount').textContent=mine.filter(p=>p.active).length;$('completeCount').textContent=complete;document.querySelector('.summary .stat:last-child strong').textContent=mine.filter(p=>!p.active).length;
 }
 function showLogin(){current=null;$('hubWrap').hidden=true;$('loginScreen').hidden=false;$('loginPass').value='';$('loginError').textContent=''}
-$('loginForm').onsubmit=e=>{e.preventDefault();const u=$('loginUser').value.trim().toLowerCase(),p=$('loginPass').value;const account=[...ACCOUNTS,ADMIN].find(a=>a.username===u&&a.password===p);if(!account){$('loginError').textContent='Incorrect username or password.';return}try{sessionStorage.setItem('christmas-event-user',u)}catch(e){}showHub(u)};
+$('loginForm').onsubmit=async e=>{e.preventDefault();const u=$('loginUser').value.trim().toLowerCase(),p=$('loginPass').value;const account=await matchLogin(u,p);if(!account){$('loginError').textContent='Incorrect username or password.';return}try{sessionStorage.setItem('christmas-event-user',account.username)}catch(e){}showHub(account.username)};
 $('logoutButton').onclick=()=>{try{sessionStorage.removeItem('christmas-event-user')}catch(e){}showLogin()};
 try{const saved=sessionStorage.getItem('christmas-event-user');if([...ACCOUNTS,ADMIN].some(a=>a.username===saved))showHub(saved);else showLogin()}catch(e){showLogin()}
 </script></body></html>

@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const base='https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/';
-const players={chaosonlyone:'Christian',dare05:'Darius',dristian11:'Dristian',silvrhawkeye:'Jacob',headword_:'Ed',presidentbeast0:'Yerlin',crimsonfrost:'RJ',mattyice:'Matt',megasnorlax927:'Joe',j_schwalls:'Jesse'};
+const players={chaosonlyone:'Christian',dare05:'Darius',dristian11:'Dristian',silvrhawkeye:'Jacob',headword_:'Ed',presidentbeast0:'Yerlin',crimsonfrost:'RJ',mattyice:'Matt',megasnorlax927:'Joe',j_schwalls:'Girlfriends'};
 const list=document.getElementById('puzzleProgressList'),status=document.getElementById('puzzleProgressStatus'),refresh=document.getElementById('puzzleProgressRefresh');
 let busy=false;
 const earWorm = {
