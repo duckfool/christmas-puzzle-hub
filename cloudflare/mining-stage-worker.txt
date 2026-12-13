@@ -46,6 +46,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   const breakingFrame = frameAction && body.action === "break_obsidian";
   const placingFrame = frameAction && body.action === "place_obsidian";
   const breakingNetherrack = mining && stage === 5 && body.action === "break_netherrack";
+  const claimingMap = mining && stage === 5 && body.action === "claim_map";
   if (mining && ![1, 2, 3, 4, 5].includes(stage)) {
     return reply({ error: "Unknown mining room." }, 400);
   }
@@ -70,12 +71,12 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
   if (breakingNetherrack && !pickaxeIds.includes(body.tool)) {
     return reply({ error: "Equip a pickaxe to mine Netherrack." }, 409);
   }
-  if (mining && !frameAction && !breakingNetherrack && !stoneIds.includes(body?.stone)) {
+  if (mining && !frameAction && !breakingNetherrack && !claimingMap && !stoneIds.includes(body?.stone)) {
     return reply({ error: "Unknown stone block." }, 400);
   }
 
   const oreRoom = oreRooms[stage];
-  if (mining && oreRoom && !breakingNetherrack && !oreRoom.pickaxes.includes(body.pickaxe)) {
+  if (mining && oreRoom && !breakingNetherrack && !claimingMap && !oreRoom.pickaxes.includes(body.pickaxe)) {
     return reply({ error: "Equip " + oreRoom.requiredTool + " to mine " + oreRoom.name + "." }, 409);
   }
 
@@ -183,6 +184,22 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
           WHERE NEW.missing = 1 AND stage = 4 AND stone = 'portal';
         END
       `),
+      env.DB.prepare(`
+        CREATE TRIGGER IF NOT EXISTS mining_chest_map_award
+        AFTER INSERT ON mining_stage_stones
+        WHEN NEW.stage = 6 AND NEW.stone = 'map'
+        BEGIN
+          SELECT CASE WHEN NOT EXISTS (
+            SELECT 1 FROM item_definitions WHERE item_id = 'map' AND max_quantity > 0
+          ) THEN RAISE(ABORT, 'mining_map_unavailable') END;
+
+          INSERT INTO item_inventory (item_id, quantity, updated_at)
+          VALUES ('map', 1, CURRENT_TIMESTAMP)
+          ON CONFLICT (item_id) DO UPDATE SET
+            quantity = 1, updated_at = CURRENT_TIMESTAMP
+          WHERE item_inventory.quantity < 1;
+        END
+      `),
       ...Object.entries(oreRooms).map(([number, room]) => env.DB.prepare(`
         CREATE TRIGGER IF NOT EXISTS ${room.trigger}
         AFTER INSERT ON mining_stage_stones
@@ -212,7 +229,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
 
     if (resetting) {
       const [stones, frame, netherrack] = await env.DB.batch([
-        env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4, 5)"),
+        env.DB.prepare("DELETE FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4, 5, 6)"),
         env.DB.prepare("DELETE FROM mining_obsidian_slots WHERE missing = 1"),
         env.DB.prepare("DELETE FROM mining_netherrack_blocks")
       ]);
@@ -220,7 +237,16 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     }
 
     const statements = [];
-    if (igniting) {
+    if (claimingMap) {
+      statements.push(env.DB.prepare(`
+        INSERT INTO mining_stage_stones (stage, stone)
+        SELECT 6, 'map'
+        WHERE EXISTS (SELECT 1 FROM mining_stage_stones WHERE stage = 5 AND stone = 'left')
+          AND EXISTS (SELECT 1 FROM mining_stage_stones WHERE stage = 4 AND stone = 'portal')
+          AND NOT EXISTS (SELECT 1 FROM mining_obsidian_slots WHERE missing = 1)
+        ON CONFLICT (stage, stone) DO NOTHING
+      `));
+    } else if (igniting) {
       statements.push(env.DB.prepare(`
         INSERT INTO mining_stage_stones (stage, stone)
         SELECT 4, 'portal'
@@ -267,7 +293,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       `).bind(stage, body.stone, stage, oreRoom ? body.pickaxe : null));
     }
     statements.push(
-      env.DB.prepare("SELECT stage, stone FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4, 5)"),
+      env.DB.prepare("SELECT stage, stone FROM mining_stage_stones WHERE stage IN (1, 2, 3, 4, 5, 6)"),
       env.DB.prepare("SELECT slot FROM mining_obsidian_slots WHERE missing = 1"),
       env.DB.prepare("SELECT slot FROM mining_netherrack_blocks"),
       env.DB.prepare(`
@@ -294,8 +320,12 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
         : "Ignite the Nether portal first.";
       return reply({ error }, 409);
     }
-    const awarded = Boolean(mining && !frameAction && results[0].meta.changes);
-    if (mining && oreRoom && !breakingNetherrack && !awarded &&
+    const chestMapClaimed = stones.results.some(row => row.stage === 6 && row.stone === 'map');
+    if (claimingMap && !chestMapClaimed) {
+      return reply({ error: "Open the Nether portal and reveal the chest first." }, 409);
+    }
+    const awarded = Boolean(mining && !frameAction && !claimingMap && results[0].meta.changes);
+    if (mining && oreRoom && !breakingNetherrack && !claimingMap && !awarded &&
         !stones.results.some(row => row.stage === stage && row.stone === body.stone)) {
       return reply({ error: "Your equipped pickaxe is no longer in Group Inventory." }, 409);
     }
@@ -308,6 +338,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       netherrackMined,
       debrisMined: stones.results.filter(row => row.stage === 5).map(row => row.stone),
       signCoverConnected: true,
+      chestMapClaimed,
       pickaxes: pickaxes.results,
       awarded
     });
@@ -327,6 +358,9 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     }
     if (message.includes("mining_cobblestone_unavailable")) {
       return reply({ error: "There’s no room for more Cobblestone in Group Inventory." }, 409);
+    }
+    if (message.includes("mining_map_unavailable")) {
+      return reply({ error: "The Map item needs to be set up in Item Manager." }, 409);
     }
     if (message.includes("mining_netherrack_unavailable")) {
       return reply({ error: "Group Inventory needs a Netherrack item with space for this drop." }, 409);

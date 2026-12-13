@@ -44,6 +44,9 @@
   const chestOpen = byId('chest-open');
   const chestDialog = byId('nether-chest');
   const chestSlots = byId('chest-slots');
+  const chestMap = byId('chest-map');
+  const chestMapEmpty = byId('chest-map-empty');
+  const chestMessage = byId('chest-message');
   const chestCover = buttons.find(button => button.dataset.reveal === 'Chest');
   const portal = byId('portal-surface');
   const portalVideos = [...portal.querySelectorAll('video')];
@@ -92,6 +95,8 @@
   let frameConnected = Boolean(previewMode);
   let netherrackConnected = Boolean(previewMode);
   let signCoverConnected = Boolean(previewMode);
+  let chestClaimConnected = Boolean(previewMode);
+  let chestMapClaimed = Boolean(previewMode && savedProgress.chestMapClaimed);
   let minedNetherrack = new Set(previewMode && Array.isArray(savedProgress.netherrackMined)
     ? savedProgress.netherrackMined.filter(slot => netherrackSlots.has(slot))
     : []);
@@ -126,6 +131,7 @@
     const data = { room: stage };
     if (previewMode) {
       data.portalOpen = portalOpen;
+      data.chestMapClaimed = chestMapClaimed;
       data.obsidianMissing = [...missingObsidian];
       data.netherrackMined = [...minedNetherrack];
       data.mined = Object.fromEntries(Object.entries(mined).map(([number, blocks]) => [number, [...blocks]]));
@@ -151,6 +157,7 @@
           .map(([number, room]) => [room.state, state(Number(number))])),
         pickaxes: inventory.filter(item => supportedPickaxes.has(item.item_id)),
         awarded: Boolean(stone),
+        chestMapClaimed: chestMapClaimed || action === "claim_map",
         portalOpen: frame.size === 0 && (portalOpen || action === 'ignite'),
         obsidianMissing: [...frame],
         netherrackMined: [...minedNetherrack, ...(action === 'break_netherrack' ? [stone] : [])]
@@ -280,6 +287,7 @@
         : 'Equip Flint and Steel from Group Inventory.';
     }
     if (!room.state) return '';
+    if (stage === netherRoom && chestMapClaimed) return 'Map collected. Mining Expedition complete!';
     if (stage === netherRoom && netherrackConnected && minedNetherrack.size < netherrackSlots.size) {
       return remaining() ? 'Any pickaxe mines Netherrack. Ancient Debris requires a Diamond Pickaxe.'
         : 'Ancient Debris cleared. Any pickaxe can mine the remaining Netherrack.';
@@ -340,6 +348,9 @@
     }
     chestOpen.hidden = stage !== netherRoom || !mined[netherRoom].has(chestCover.dataset.stone);
     chestOpen.disabled = saving || loading;
+    chestMap.hidden = chestMapClaimed;
+    chestMapEmpty.hidden = !chestMapClaimed;
+    chestMap.disabled = saving || loading;
     advance.hidden = stage === portalRoom || !rooms[stage + 1] || left > 0 || saving;
     check.disabled = loading || saving;
     renderInventory();
@@ -357,6 +368,8 @@
     netherrackConnected = Array.isArray(data.netherrackMined);
     signCoverConnected = Boolean(previewMode) || data.signCoverConnected === true;
     minedNetherrack = new Set(netherrackConnected ? data.netherrackMined.filter(slot => netherrackSlots.has(slot)) : []);
+    chestClaimConnected = typeof data.chestMapClaimed === 'boolean';
+    chestMapClaimed = data.chestMapClaimed === true;
     frameConnected = Array.isArray(data.obsidianMissing);
     missingObsidian = new Set(frameConnected ? data.obsidianMissing.filter(slot => obsidianSlots.has(slot)) : []);
     portalOpen = data.portalOpen === true && missingObsidian.size === 0;
@@ -802,7 +815,36 @@
   chestOpen.onclick = () => {
     if (chestOpen.hidden || chestOpen.disabled || chestDialog.open) return;
     cancelPress();
+    chestMessage.textContent = chestMapClaimed ? 'Map collected. Mining Expedition complete!' : 'Map';
     chestDialog.showModal();
+  };
+  chestMap.onclick = async () => {
+    if (chestMapClaimed || saving || loading) return;
+    if (!chestClaimConnected) {
+      chestMessage.textContent = 'Map collection is waiting for the Worker update.';
+      return;
+    }
+    saving = true;
+    chestMap.disabled = true;
+    chestMessage.textContent = 'Taking the map…';
+    try {
+      const data = await request(undefined, 'claim_map');
+      if (!data.chestMapClaimed) throw new Error('The map could not be collected.');
+      update(data);
+      saveProgress();
+      chestMessage.textContent = previewMode ? 'Preview complete! Map collected.'
+        : 'Map added to Group Inventory. Mining Expedition complete!';
+      status.textContent = roomStatus();
+      if (!previewMode) {
+        await loadInventory().catch(() => {});
+        document.dispatchEvent(new Event('perplex-inventory-updated'));
+      }
+    } catch (error) {
+      chestMessage.textContent = error.message;
+    } finally {
+      saving = false;
+      render();
+    }
   };
   check.onclick = refresh;
   craftOpen.onclick = openCrafting;

@@ -169,12 +169,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 .chest-dialog {
   width: min(500px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto;
   padding: clamp(10px, 4vw, 22px);
+  font-family: monospace;
   color: #f8eac7; background: #2c2418; border: 2px solid #bc934d; border-radius: 9px;
   box-shadow: inset 0 0 0 3px #46351d, 0 14px 42px #0008;
 }
 .chest-dialog::backdrop { background: #0b100be0; }
 .chest-dialog form { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
-.chest-dialog h2 { margin: 0; font: 400 1.45rem/1.1 "Minecraft Seven", monospace; }
+.chest-dialog h2 { margin: 0; font: 700 1.45rem/1.1 monospace; }
 .chest-dialog button {
   padding: 6px 12px; min-height: 44px; border: 1px solid #bc934d; border-radius: 5px;
   background: #503a22; color: inherit; font: inherit; cursor: pointer;
@@ -185,7 +186,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
   background: #191611; border: 1px solid #705533; border-radius: 3px;
   box-shadow: inset 0 2px 6px #0006;
 }
+.chest-slot[hidden] { display: none; }
 .chest-slot.has-item { background: #44341e; border-color: #dcaf60; }
+.chest-dialog .chest-slot.has-item { width: 100%; min-height: 0; padding: 2px; border-radius: 3px; }
+.chest-dialog .chest-slot.has-item:disabled { cursor: wait; }
 .chest-slot img { display: block; width: 86%; height: 86%; object-fit: contain; image-rendering: pixelated; }
 .chest-item-name { margin: 10px 0 0; color: #f3d8a6; font-size: .9rem; }
 .mine-craft-dialog {
@@ -276,9 +280,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
     <button type="submit" autofocus>Close</button>
   </form>
   <div class="chest-slots" id="chest-slots" role="group" aria-label="Chest inventory">
-    <div class="chest-slot has-item"><img src="images/mining-map.png" alt="Map"></div>
+    <button type="button" id="chest-map" class="chest-slot has-item" aria-label="Take Map"><img src="images/mining-map.png" alt=""></button>
+    <div id="chest-map-empty" class="chest-slot" aria-hidden="true" hidden></div>
   </div>
-  <p class="chest-item-name" aria-hidden="true">Map</p>
+  <p class="chest-item-name" id="chest-message" role="status">Map</p>
 </dialog>
 <dialog class="mine-craft-dialog" id="mine-crafting" aria-label="Crafting">
   <form method="dialog"><p>Crafting uses materials from Group Inventory.</p><button type="submit" autofocus>Close</button></form>
@@ -287,7 +292,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
 <script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
-<script src="minecraft-mining.js?v=37"></script>
+<script src="minecraft-mining.js?v=38"></script>
 </body>
 </html>
 
