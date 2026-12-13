@@ -58,7 +58,7 @@ async function start(){
  if(mode!==null){
   const token=sessionStorage.getItem('perplex-mas-admin-token');
   if(!token||!(await (await fetch(api+'/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'})).json()).authenticated)return location.replace('admin.html');
-  showPerplexDevelopmentHeader([['Reset / Replay','?preview=play'],['Preview Victory','?preview=win']]);
+  showPerplexDevelopmentHeader([['Reset / Replay','?preview=play',()=>{try{localStorage.removeItem(storage)}catch{}}],['Preview Victory','?preview=win']]);
   document.querySelectorAll('main a').forEach(a=>{a.href='admin.html';a.textContent='Return to Admin'});
  }else{
   if(!user)return location.replace('home.html');
@@ -70,12 +70,16 @@ async function start(){
  build();
 }
 function victory(){$('game').hidden=true;$('won').hidden=false;if(mode===null)recordPuzzleCompletion('onepiece')}
-const cells=new Map(), words=[], storage='perplexmas:onepiece:egghead2:'+user;
+const cells=new Map(), words=[], storage=mode===null?'perplexmas:onepiece:egghead2:'+user:'perplexmas:onepiece:egghead2:preview:'+user;
 let lastTap=null,current=0,offset=0,letters={};
 function build(){
- if(mode===null)try{const saved=localStorage.getItem(storage);
-  if(saved)letters=JSON.parse(saved);
-  else{
+ let cursor;
+ try{
+  const saved=JSON.parse(localStorage.getItem(storage));
+  if(saved){
+   letters=saved.letters||saved;
+   cursor=saved.cursor;
+  }else if(mode===null){
    const old=JSON.parse(localStorage.getItem('perplexmas:onepiece:egghead:'+user))||{};
    for(const [n,x,y,d,w] of entries){
     if(w==='REDLINE')continue;
@@ -160,7 +164,10 @@ function build(){
   const blanks=wrong.filter(([id])=>!letters[id]).length;
   $('message').textContent=blanks?'Empty squares remaining — '+blanks:'Some letters are incorrect. Check your crossings.';
  };
- choose(Math.max(0,words.findIndex(w=>w.ids.some(id=>!letters[id]))));
+ if(cursor && Number.isInteger(cursor.word) && Number.isInteger(cursor.offset)
+    && words[cursor.word]?.ids[cursor.offset]!==undefined){
+  current=cursor.word;offset=cursor.offset;render();
+ }else choose(Math.max(0,words.findIndex(w=>w.ids.some(id=>!letters[id]))));
 }
 function choose(i){
  lastTap=null;
@@ -185,10 +192,13 @@ function type(key){
   }
  }
  render();
- if(mode===null)try{localStorage.setItem(storage,JSON.stringify(letters))}catch{$('message').textContent='Unable to save on this device.'}
+
 }
 function render(){
  $('message').textContent='';
+ try{
+  localStorage.setItem(storage,JSON.stringify({letters,cursor:{word:current,offset}}));
+ }catch{$('message').textContent='Unable to save on this device.'}
  const {ids,clue}=words[current];$('list').selectedIndex=current;$('hint').textContent=clue;
  for(const [id,{b,span,owners}] of cells){
   span.textContent=letters[id]||'';
