@@ -67,6 +67,15 @@ button.inventory-slot { cursor: pointer; }
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .bedrock { background-image: url('images/mining-bedrock.jpeg'); }
+.glowstone {
+  background-image: url('images/mining-glowstone.jpeg');
+  display: grid; place-items: center;
+}
+.wooden-sign {
+  width: 88%; aspect-ratio: 2;
+  background: url('images/mining-wooden-sign.webp') center / 100% 100% no-repeat;
+  box-shadow: 0 2px 0 #483516, 0 3px 5px #1a110f80;
+}
 
 
 .opening { background: #151912; }
@@ -166,7 +175,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
         <div class="block bedrock"></div><div class="block bedrock"></div><div class="block bedrock"></div>
       </div>
       <div class="wall room-wall" data-room="5" hidden id="nether-wall" role="group" aria-label="Nether wall with Ancient Debris" aria-hidden="true">
-        <button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-1" data-netherrack="1" data-position="top left" data-reveal="Bedrock" aria-label="Mine top left Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-2" data-netherrack="2" data-position="top center" data-reveal="Bedrock" aria-label="Mine top center Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-3" data-netherrack="3" data-position="top right" data-reveal="Bedrock" aria-label="Mine top right Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
+        <button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-1" data-netherrack="1" data-position="top left" data-reveal="Bedrock" aria-label="Mine top left Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><div class="block glowstone" role="img" aria-label="Glowstone with a blank wooden sign"><span class="wooden-sign" aria-hidden="true"></span></div><button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-3" data-netherrack="3" data-position="top right" data-reveal="Bedrock" aria-label="Mine top right Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
         <button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-4" data-netherrack="4" data-position="middle left" data-reveal="Bedrock" aria-label="Mine middle left Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="left" data-reveal="Chest" data-position="center" aria-label="Mine center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-6" data-netherrack="6" data-position="middle right" data-reveal="Bedrock" aria-label="Mine middle right Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
         <button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-7" data-netherrack="7" data-position="bottom left" data-reveal="Bedrock" aria-label="Mine bottom left Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone ancient-debris" type="button" data-stage="5" data-stone="right" data-reveal="Bedrock" data-position="bottom-center" aria-label="Mine bottom-center Ancient Debris" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button><button class="block stone netherrack-block" type="button" data-stage="5" data-stone="rack-9" data-netherrack="9" data-position="bottom right" data-reveal="Bedrock" aria-label="Mine bottom right Netherrack" aria-disabled="true" tabindex="-1"><canvas class="cracks" width="16" height="16" aria-hidden="true"></canvas></button>
       </div>
