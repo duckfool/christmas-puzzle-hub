@@ -21,7 +21,7 @@ h1{font-size:clamp(18px,2.8dvh,24px);margin:0}
 section{margin:0}#count{font-size:13px;color:#ffda89}
 #stage{flex:1;min-height:120px;overflow:auto;container-type:size;overscroll-behavior:contain;border-radius:8px;background:#061a24;display:flex}
 #board{width:min(100cqw,105cqh);height:auto;flex:none;aspect-ratio:21/20;grid-template:repeat(20,1fr)/repeat(21,1fr);container-type:inline-size;outline:none}
-#stage.zoom #board{width:max(100cqw,693px)}
+#stage,#board button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #board button{width:100%;height:100%;min-width:0;aspect-ratio:auto;font-size:3.15cqw;line-height:1;padding-top:0.6cqw}
 sup{font-size:1.65cqw;top:0}
 #tools{display:flex;gap:5px}select{flex:1;min-width:0;font-size:16px;background:#215264}
@@ -43,7 +43,7 @@ body>div[style*="sticky"] div{margin-top:3px!important}
 </style>
 <body><main hidden><header><small>10 Hours of Perplexmas</small><a href="home.html">Return to Puzzle Hub</a></header>
 <div id="game"><section><h1>One Piece Crossword</h1><span id="count"></span></section><div id="stage"><div id="board"></div></div><div id="tools">
-<select id="list" aria-label="Choose a clue"></select><button id="zoom">Zoom +</button><button id="check">Check</button></div>
+<select id="list" aria-label="Choose a clue"></select><button id="check">Check</button></div>
 <section><button id="prev" aria-label="Previous clue">‹</button><div id="hint" aria-live="polite"></div><button id="next" aria-label="Next clue">›</button></section>
 <div id="answer" aria-label="Current answer"></div><div id="keys"></div>
 <div id="message" role="status"></div></div>
@@ -76,7 +76,7 @@ function build(){
  if(mode===null)try{letters=JSON.parse(localStorage.getItem(storage))||{}}catch{}
  entries.forEach(([n,x,y,d,answer,clue],i)=>{
   const label=n+(d?' Down':' Across');
-  $('list').add(new Option(label+' · '+clue,i));
+  $('list').add(new Option(label,i));
   const ids=[];
   words.push({label,ids,clue});
   [...answer].forEach((letter,j)=>{
@@ -101,10 +101,36 @@ function build(){
   const row=document.createElement('div');$('keys').append(row);
   for(const key of line){const b=document.createElement('button');b.textContent=key;if(key==='⌫')b.className='erase';b.onclick=()=>type(key);row.append(b)}
  }
- $('zoom').onclick=()=>{
-  const zoom=$('stage').classList.toggle('zoom');
-  $('zoom').textContent=zoom?'Fit':'Zoom +';render();
- };
+ const stage=$('stage'),board=$('board');
+ let gesture=null,scale=1;
+ function frame([a,b]){
+  return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,
+   distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1};
+ }
+ stage.addEventListener('touchstart',e=>{
+  if(e.touches.length!==2)return;
+  e.preventDefault();
+  const f=frame(e.touches),rect=board.getBoundingClientRect();
+  gesture={scale,distance:f.distance,x:(f.x-rect.left)/rect.width,y:(f.y-rect.top)/rect.height};
+ },{passive:false});
+ stage.addEventListener('touchmove',e=>{
+  if(!gesture||e.touches.length!==2)return;
+  e.preventDefault();
+  const f=frame(e.touches);
+  scale=Math.max(1,Math.min(3,gesture.scale*f.distance/gesture.distance));
+  board.style.width='min('+(100*scale)+'cqw,'+(105*scale)+'cqh)';
+  stage.classList.toggle('zoom',scale>1);
+  const rect=board.getBoundingClientRect();
+  stage.scrollLeft+=rect.left+gesture.x*rect.width-f.x;
+  stage.scrollTop+=rect.top+gesture.y*rect.height-f.y;
+ },{passive:false});
+ for(const type of ['touchend','touchcancel']){
+  stage.addEventListener(type,e=>{
+   if(!gesture)return;
+   if(e.cancelable)e.preventDefault();
+   if(e.touches.length<2||type==='touchcancel')gesture=null;
+  },{passive:false});
+ }
  $('list').onchange=e=>choose(+e.target.value);
  $('prev').onclick=()=>choose(current-1);$('next').onclick=()=>choose(current+1);
  document.onkeydown=e=>{
