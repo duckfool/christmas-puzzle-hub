@@ -152,7 +152,7 @@ button { font: inherit; touch-action: manipulation; }
   <span class="flag-mark" id="flagCueIcon"></span><span id="flagCueText"></span>
 </div>
 <script src="crafting-access.js?v=2"></script>
-<script>
+<script src="puzzle-save.js?v=1"></script><script>
 'use strict';
 
 const columns = 30;
@@ -202,6 +202,7 @@ function reset() {
   clearInterval(timer);
   cells = neighbors.map(() => ({ mine: false, count: 0, open: false, flag: false }));
   state = 'ready';
+  startedAt=null; elapsed=0;
   flags = cleared = 0;
   hit = -1;
   byId('time').textContent = '0s';
@@ -233,6 +234,7 @@ function updateTime() {
 }
 
 function finish(outcome) {
+  elapsed=Date.now()-startedAt;
   state = outcome;
   updateTime();
   clearInterval(timer);
@@ -282,7 +284,14 @@ function activate(i, action) {
   render();
 }
 
+let elapsed=0;
+function saveField(){
+ if(!cells)return;
+ puzzleSave.write({cells,state,flags,cleared,hit,zoom,x:field.scrollLeft,y:field.scrollTop,
+   elapsed:state==='playing'?Date.now()-startedAt:elapsed,status:byId('status').textContent});
+}
 function render() {
+  saveField();
   byId('remaining').textContent = String(mineCount - flags);
   cells.forEach((cell, i) => {
     const button = board.children[i];
@@ -435,7 +444,28 @@ board.addEventListener('keydown', event => {
   }
 });
 byId('reset').addEventListener('click', reset);
-reset();
+const savedField=puzzleSave.read();
+if(savedField?.cells?.length===neighbors.length){
+ ({cells,state,flags,cleared,hit,zoom,elapsed}=savedField);
+ startedAt=Date.now()-elapsed;
+ updateTime();
+ if(state==='playing')timer=setInterval(updateTime,250);
+ byId('status').textContent=savedField.status;
+ board.style.setProperty('--cell-size',40*zoom+'px');
+ board.style.setProperty('--cell-gap',3*zoom+'px');
+ field.scrollTo(savedField.x,savedField.y);
+ render();
+ if(state==='won'){
+   byId('viewSnowfieldReward').hidden=false;
+   byId('snowfieldRewardStatus').textContent='Snowfield cleared!';
+   byId('retrySnowfieldReward').hidden=false;
+ }
+}else reset();
+let scrollSave;
+field.addEventListener('scroll',()=>{clearTimeout(scrollSave);scrollSave=setTimeout(saveField,150)});
+field.addEventListener('touchend',saveField);
+window.addEventListener('pagehide',saveField);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveField()});
 if (new URLSearchParams(location.search).get('preview') === 'win') {
   window.unlockSnowfieldCrafting();
 }

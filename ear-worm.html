@@ -185,7 +185,7 @@
 <script src="inventory-documents.js?v=1"></script>
 <script src="puzzle-progress.js?v=2"></script>
 <script src="development-mode.js?v=1" data-managed-preview></script>
-<script>
+<script src="puzzle-save.js?v=1"></script><script>
 'use strict';
 
 const previewMode = new URLSearchParams(location.search).get('preview');
@@ -287,7 +287,11 @@ function say(message, error = false) {
   status.toggleAttribute('data-error', error);
 }
 
+function saveSong() {
+  puzzleSave.write({round,answer,heard,passed});
+}
 function render() {
+  saveSong();
   const inRound = round >= 0;
   const answerable = inRound && !listening && heard && !passed;
   byId('progress').textContent = inRound ? 'Round ' + (round + 1) + ' of ' + challenges.length : 'Practice';
@@ -389,7 +393,7 @@ async function listen() {
   }
 }
 
-function startRound(index = round + 1) {
+function startRound(index = round + 1, saved = null) {
   playback?.source?.stop();
   playback?.output?.disconnect();
   playback = null;
@@ -404,7 +408,13 @@ function startRound(index = round + 1) {
   renderPads();
   answer = [];
   passed = heard = false;
-  void listen();
+  if (!saved) return void listen();
+  answer = saved.answer;
+  heard = saved.heard;
+  passed = saved.passed;
+  if (passed && round === challenges.length - 1) return showVictory();
+  say(passed ? 'Correct! Ready for the next round.' : heard ? 'Continue your answer or replay the rhythm.' : 'Tap Play rhythm to listen.');
+  render();
 }
 
 padGroup.addEventListener('click', async event => {
@@ -515,6 +525,7 @@ byId('submit').addEventListener('click', () => {
     return;
   }
   passed = true;
+  saveSong();
   const challenge = challenges[round];
   if (round === challenges.length - 1) {
     showVictory();
@@ -587,9 +598,11 @@ async function verifyPlaytestAccess() {
 }
 
 async function init() {
-  renderPads();
-  render();
   await verifyPlaytestAccess();
+  const saved = puzzleSave.read();
+  if (Number.isInteger(saved?.round) && challenges[saved.round] && Array.isArray(saved.answer)) {
+    startRound(saved.round, saved);
+  } else {renderPads();render();}
   if (!preview || !verifiedAdminToken) return;
 
   for (const link of puzzlePage.querySelectorAll('a[href="home.html"]')) {
@@ -597,7 +610,7 @@ async function init() {
     link.textContent = 'Return to Admin Manager';
   }
   window.showPerplexDevelopmentHeader([
-    ['Reset / Replay', '?preview=play'],
+    ['Reset / Replay', '?preview=play',()=>puzzleSave.reset()],
     ['Preview Victory', '?preview=win']
   ]);
   puzzlePage.hidden = false;

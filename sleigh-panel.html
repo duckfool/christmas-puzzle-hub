@@ -1820,7 +1820,8 @@ function createSignalsModule(){
  tile.style.gridTemplateRows='auto 1fr auto auto auto';
  const dashHoldMs = 400;
  const submitDelayMs = 2000;
- let enabled = true;
+ let enabled = attempt.receiverEnabled !== false;
+ toggle.textContent='Receive: '+(enabled?'ON':'OFF');
  let code = '';
  let activeInput = null;
  let pressedAt;
@@ -1829,7 +1830,7 @@ function createSignalsModule(){
  const lights=patterns.map(()=>{const l=document.createElement('span');l.className='signal-lamp';lamps.append(l);return l;});
  let tick=0;
  const loop=setInterval(()=>{if(!tile.isConnected){clearInterval(loop);clearTimeout(timer);return;}lights.forEach((l,i)=>l.dataset.flash=String(enabled&&patterns[i][tick%patterns[i].length]));tick++;},250);
- toggle.onclick=()=>{enabled=!enabled;toggle.textContent='Receive: '+(enabled?'ON':'OFF');if(!enabled)lights.forEach(l=>l.dataset.flash='false');};
+ toggle.onclick=()=>{enabled=!enabled;attempt.receiverEnabled=enabled;saveAttempt();toggle.textContent='Receive: '+(enabled?'ON':'OFF');if(!enabled)lights.forEach(l=>l.dataset.flash='false');};
  function refresh(){const solved=attempt.solved.includes(signalsModule);tile.dataset.solved=String(solved);tx.disabled=solved;if(solved)result.textContent='✓ Sent';}
  function submit() {
    if (!code || activeInput !== null || !tile.isConnected) return;
@@ -1956,7 +1957,7 @@ function createStockingModule() {
     const solved = attempt.solved.includes(stockingModule);
     const item = !solved && stockingNeedsPacking() ? layout.stocking[packed] : undefined;
     const ready = !solved && packed === stockingStages;
-    if (item !== shownItem) selected = 1;
+    if (item !== shownItem) selected = attempt.quantityStage===packed ? attempt.pendingQuantity || 1 : 1;
     shownItem = item;
     const back = item && layout.slots.indexOf(attempt.solved[packed]) >= 3;
     if (item === 'Coal') {
@@ -1976,8 +1977,8 @@ function createStockingModule() {
     feedback.textContent = (solved ? stockingStages : packed) + '/' + stockingStages + ' packed';
   }
 
-  minus.addEventListener('click', () => { selected--; refresh(); });
-  plus.addEventListener('click', () => { selected++; refresh(); });
+  minus.addEventListener('click', () => { selected--; attempt.quantityStage=attempt.stockingPacked.length; attempt.pendingQuantity=selected; saveAttempt(); refresh(); });
+  plus.addEventListener('click', () => { selected++; attempt.quantityStage=attempt.stockingPacked.length; attempt.pendingQuantity=selected; saveAttempt(); refresh(); });
   pack.addEventListener('click', () => {
     if (pack.hidden || getOutcome(Date.now())) return;
     const packed = attempt.stockingPacked;

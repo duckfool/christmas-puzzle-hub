@@ -107,28 +107,25 @@
 
   if (previewMode) {
     byId('preview').hidden = false;
+    if(previewMode==='play'){
+      const reset=document.createElement('button');
+      reset.textContent='Reset / Replay';
+      reset.onclick=()=>{puzzleSave.reset();sessionStorage.removeItem(saveKey);location.reload()};
+      byId('preview').append(' ',reset);
+    }
     byId('back').href = 'admin.html';
     byId('back').textContent = '← Admin Manager';
   }
 
   function readProgress() {
-    if (!previewMode) {
-      try {
-        const saved = localStorage.getItem(saveKey);
-        if (saved) return JSON.parse(saved) ?? {};
-      } catch {
-        // Fall back to this tab's saved room.
-      }
-    }
-    try {
-      return JSON.parse(sessionStorage.getItem(saveKey)) ?? {};
-    } catch {
-      return {};
-    }
+    const saved=puzzleSave.read(saveKey);
+    if(saved)return saved;
+    if(!previewMode)return {};
+    try {return JSON.parse(sessionStorage.getItem(saveKey)) ?? {}} catch {return {}}
   }
 
   function saveProgress() {
-    const data = { room: stage };
+    const data = { room: stage, tool: equippedTool?.item_id };
     if (previewMode) {
       data.portalOpen = portalOpen;
       data.chestMapClaimed = chestMapClaimed;
@@ -136,11 +133,7 @@
       data.netherrackMined = [...minedNetherrack];
       data.mined = Object.fromEntries(Object.entries(mined).map(([number, blocks]) => [number, [...blocks]]));
     }
-    try {
-      (previewMode ? sessionStorage : localStorage).setItem(saveKey, JSON.stringify(data));
-    } catch {
-      // Mining stays playable when storage is unavailable.
-    }
+    puzzleSave.write(data);
   }
 
   async function request(stone, action) {
@@ -244,6 +237,7 @@
           if (saving || loading) return;
           if (press) cancelPress();
           equippedTool = item;
+          saveProgress();
           if (supportedPickaxes.has(item.item_id)) prepareMiningAudio().catch(() => {});
           render();
           status.textContent = roomStatus();
@@ -424,7 +418,7 @@
     const docs = window.PerplexDocuments;
     const { items } = await docs.get('/player-inventory');
     if (!Array.isArray(items)) throw new Error('Unexpected inventory response.');
-    const selectedId = equippedTool?.item_id;
+    const selectedId = equippedTool?.item_id ?? (restoreRoom!==null ? savedProgress.tool : undefined);
     inventory = items.filter(item => Number(item.quantity) > 0 && docs.metadata(item).section !== 'document');
     if (previewMode === 'win' && !inventory.some(item => item.item_id === ignitionTool)) {
       inventory.push({ item_id: ignitionTool, name: 'Flint and Steel (preview)', quantity: 1 });
@@ -892,4 +886,3 @@
   byId('back-stage').onclick = () => showStage(stage - 1);
   refresh();
 })();
-

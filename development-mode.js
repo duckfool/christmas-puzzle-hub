@@ -27,7 +27,7 @@ document.documentElement.style.visibility = 'hidden';
 const token=sessionStorage.getItem('perplex-mas-admin-token');if(!token)throw Error();
 const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok||!(await r.json()).authenticated)throw Error();
 window.showPerplexDevelopmentHeader([
-  ['Reset / Replay', location.pathname+'?preview=play'],
+  ['Reset / Replay', location.pathname+'?preview=play',()=>window.puzzleSave?.reset()],
   ['Preview Victory', location.pathname+'?preview=win']
 ]);
 for(const a of document.querySelectorAll('a[href="home.html"]'))a.href='admin.html';
