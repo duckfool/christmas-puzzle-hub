@@ -50,7 +50,7 @@ body>div[style*="sticky"] div{margin-top:3px!important}
 <div id="won" hidden><small>⚓ &nbsp; 28 / 28</small><h1>Grand Line conquered!</h1><p>You solved the One Piece Crossword.</p><a href="home.html">Return to Puzzle Hub</a></div></main>
 <script src="puzzle-progress.js?v=2"></script><script src="development-mode.js?v=1" data-managed-preview></script>
 <script>
-const entries=[[1, 6, 0, 0, "LOGPOSE", "Compass that locks on to an island’s magnetic field (3, 4)"], [4, 7, 2, 0, "BARATIE", "Zeff’s floating restaurant (7)"], [6, 4, 5, 0, "DEVILFRUIT", "Power-granting food that costs the eater the ability to swim (5, 5)"], [10, 11, 7, 0, "FRANKY", "Cola-powered shipwright (6)"], [12, 2, 8, 0, "GOINGMERRY", "First Straw Hat ship, with a sheep figurehead (5, 5)"], [15, 2, 10, 0, "ENIESLOBBY", "World Government judicial island attacked to rescue the crew’s archaeologist (5, 5)"], [17, 15, 11, 0, "ARLONG", "Sawshark fish-man who held Nami’s village under his control (6)"], [18, 0, 12, 0, "THOUSANDSUNNY", "Straw Hat ship with a lion figurehead and a Coup de Burst (8, 5)"], [20, 15, 13, 0, "USOPP", "Sniper who takes on the persona of Sogeking (5)"], [22, 5, 14, 0, "MIHAWK", "Hawk-Eyes swordsman who wields the black blade Yoru (6)"], [24, 12, 15, 0, "BUGGY", "Clown pirate who can split his body into pieces (5)"], [25, 5, 16, 0, "SMOKER", "Marine who carries a seastone-tipped jitte (6)"], [26, 9, 18, 0, "ZORO", "Swordsman who holds his third blade in his teeth (4)"], [27, 15, 19, 0, "LABOON", "Whale waiting at the Twin Capes (6)"], [2, 8, 0, 1, "GRANDLINE", "Sea route entered via Reverse Mountain (5, 4)"], [3, 16, 1, 1, "PONEGLYPH", "Ancient stone block carved with a message in a lost script (9)"], [5, 11, 4, 1, "LUFFY", "Captain who wants to become King of the Pirates (5)"], [7, 0, 6, 1, "ALABASTA", "Desert kingdom targeted by Baroque Works (8)"], [8, 2, 6, 1, "LOGUETOWN", "East Blue town where Gol D. Roger was executed (9)"], [9, 4, 7, 1, "VIVI", "Princess who went undercover as Miss Wednesday (4)"], [11, 14, 7, 1, "NAMI", "Navigator who dreams of drawing a map of the world (4)"], [13, 10, 8, 1, "ROBIN", "Archaeologist who went by Miss All Sunday (5)"], [14, 18, 9, 1, "CHOPPER", "Reindeer doctor from Drum Island (7)"], [16, 6, 10, 1, "SANJI", "Cook who dreams of finding the All Blue (5)"], [19, 8, 12, 1, "SHANKS", "Red-haired pirate who gave the captain his straw hat (6)"], [21, 16, 13, 1, "SKYPIEA", "Island in the sky ruled by Eneru (7)"], [23, 10, 14, 1, "KAROO", "The princess’s loyal duck and riding companion (5)"], [24, 12, 15, 1, "BROOK", "Skeleton musician who sings “Bink’s Brew” (5)"]];
+const entries=[[1, 6, 0, 0, "LOGPOSE", "Compass that locks on to an island’s magnetic field"], [4, 7, 2, 0, "BARATIE", "Zeff’s floating restaurant"], [6, 4, 5, 0, "DEVILFRUIT", "Power-granting food that costs the eater the ability to swim"], [10, 11, 7, 0, "FRANKY", "Cola-powered shipwright"], [12, 2, 8, 0, "GOINGMERRY", "First Straw Hat ship, with a sheep figurehead"], [15, 2, 10, 0, "ENIESLOBBY", "World Government judicial island attacked to rescue the crew’s archaeologist"], [17, 15, 11, 0, "ARLONG", "Sawshark fish-man who held Nami’s village under his control"], [18, 0, 12, 0, "THOUSANDSUNNY", "Straw Hat ship with a lion figurehead and a Coup de Burst"], [20, 15, 13, 0, "USOPP", "Sniper who takes on the persona of Sogeking"], [22, 5, 14, 0, "MIHAWK", "Hawk-Eyes swordsman who wields the black blade Yoru"], [24, 12, 15, 0, "BUGGY", "Clown pirate who can split his body into pieces"], [25, 5, 16, 0, "SMOKER", "Marine who carries a seastone-tipped jitte"], [26, 9, 18, 0, "ZORO", "Swordsman who holds his third blade in his teeth"], [27, 15, 19, 0, "LABOON", "Whale waiting at the Twin Capes"], [2, 8, 0, 1, "GRANDLINE", "Sea route entered via Reverse Mountain"], [3, 16, 1, 1, "PONEGLYPH", "Ancient stone block carved with a message in a lost script"], [5, 11, 4, 1, "LUFFY", "Captain who wants to become King of the Pirates"], [7, 0, 6, 1, "ALABASTA", "Desert kingdom targeted by Baroque Works"], [8, 2, 6, 1, "LOGUETOWN", "East Blue town where Gol D. Roger was executed"], [9, 4, 7, 1, "VIVI", "Princess who went undercover as Miss Wednesday"], [11, 14, 7, 1, "NAMI", "Navigator who dreams of drawing a map of the world"], [13, 10, 8, 1, "ROBIN", "Archaeologist who went by Miss All Sunday"], [14, 18, 9, 1, "CHOPPER", "Reindeer doctor from Drum Island"], [16, 6, 10, 1, "SANJI", "Cook who dreams of finding the All Blue"], [19, 8, 12, 1, "SHANKS", "Red-haired pirate who gave the captain his straw hat"], [21, 16, 13, 1, "SKYPIEA", "Island in the sky ruled by Eneru"], [23, 10, 14, 1, "KAROO", "The princess’s loyal duck and riding companion"], [24, 12, 15, 1, "BROOK", "Skeleton musician who sings “Bink’s Brew”"]];
 const $=id=>document.getElementById(id);
 const mode=new URLSearchParams(location.search).get('preview'), user=sessionStorage.getItem('christmas-event-user');
 const api='https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
@@ -71,7 +71,7 @@ async function start(){
 }
 function victory(){$('game').hidden=true;$('won').hidden=false;if(mode===null)recordPuzzleCompletion('onepiece')}
 const cells=new Map(), words=[], storage='perplexmas:onepiece:v1:'+user;
-let current=0,offset=0,letters={};
+let lastTap=null,current=0,offset=0,letters={};
 function build(){
  if(mode===null)try{letters=JSON.parse(localStorage.getItem(storage))||{}}catch{}
  entries.forEach(([n,x,y,d,answer,clue],i)=>{
@@ -88,9 +88,13 @@ function build(){
     const owners=[];
     cells.set(id,{b,span,letter,owners});
     b.onclick=()=>{
-     const same=words[current].ids[offset]===id;
+     const same=lastTap===id;
      current=owners.includes(current)?(same?owners.find(k=>k!==current)??current:current):owners[0];
-     offset=words[current].ids.indexOf(id);render();
+     lastTap=id;
+     const ids=words[current].ids;
+     const first=ids.findIndex(k=>!letters[k]);
+     offset=first<0?ids.indexOf(id):first;
+     render();
     };
    }
    const cell=cells.get(id);cell.owners.push(i);
@@ -144,15 +148,30 @@ function build(){
   const blanks=wrong.filter(([id])=>!letters[id]).length;
   $('message').textContent=blanks?'Empty squares remaining — '+blanks:'Some letters are incorrect. Check your crossings.';
  };
- render();
+ choose(Math.max(0,words.findIndex(w=>w.ids.some(id=>!letters[id]))));
 }
 function choose(i){
+ lastTap=null;
  current=(i+words.length)%words.length;offset=Math.max(0,words[current].ids.findIndex(id=>!letters[id]));render();
 }
 function type(key){
+ lastTap=null;
  const ids=words[current].ids;
  if(key==='⌫'){if(!letters[ids[offset]]&&offset)offset--;delete letters[ids[offset]]}
- else{letters[ids[offset]]=key;if(offset<ids.length-1)offset++}
+ else{
+  const wasBlank=!letters[ids[offset]];
+  letters[ids[offset]]=key;
+  const next=ids.findIndex((id,j)=>j>offset&&!letters[id]);
+  const blank=next<0?ids.findIndex(id=>!letters[id]):next;
+  if(blank>=0)offset=blank;
+  else if(wasBlank){
+   for(let step=1;step<words.length;step++){
+    const i=(current+step)%words.length;
+    const first=words[i].ids.findIndex(id=>!letters[id]);
+    if(first>=0){current=i;offset=first;break}
+   }
+  }
+ }
  render();
  if(mode===null)try{localStorage.setItem(storage,JSON.stringify(letters))}catch{$('message').textContent='Unable to save on this device.'}
 }
@@ -171,7 +190,7 @@ function render(){
   key.textContent=letters[id]||'';
   key.className=j===offset?'active':'';
   key.setAttribute('aria-label','Letter '+(j+1)+' of '+ids.length);
-  key.onclick=()=>{offset=j;render()};
+  key.onclick=()=>{lastTap=null;offset=j;render()};
   row.append(key);
  });
  if($('stage').classList.contains('zoom'))cells.get(ids[offset]).b.scrollIntoView({block:'nearest',inline:'nearest'});
