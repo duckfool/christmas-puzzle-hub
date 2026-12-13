@@ -35,7 +35,18 @@
       article.append(copy);
     }
     const target = docs.documentUrl(url);
-    if (target) {
+    if (item.item_id === 'map') {
+      const artwork = 'assets/documents/mining-expedition-map.webp';
+      const fullSize = link('', artwork);
+      const image = document.createElement('img');
+      image.className = 'document-artwork';
+      image.src = artwork;
+      image.alt = 'Open full-size map showing a red X beside the middle house';
+      image.width = 1254;
+      image.height = 1254;
+      fullSize.append(image);
+      article.append(fullSize);
+    } else if (target) {
       article.append(link('Open document', target));
     } else if (!url && item.item_id === docs.sheetMusicId) {
       const files = document.createElement('ul');
