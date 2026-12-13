@@ -316,7 +316,8 @@
       (rooms[number].pickaxes ?? [...supportedPickaxes]).includes(equippedTool.item_id));
   }
 
-  function roomStatus() {
+  function roomStatus(showHint = false) {
+    if (!showHint) return stage === netherRoom && chestMapClaimed ? 'Map collected. Mining Expedition complete!' : '';
     const room = rooms[stage];
     if (stage === portalRoom) {
       if (missingObsidian.size) {
@@ -332,7 +333,6 @@
         : 'Equip Flint and Steel from Group Inventory.';
     }
     if (!room.state) return '';
-    if (stage === netherRoom && chestMapClaimed) return 'Map collected. Mining Expedition complete!';
     if (stage === netherRoom && netherrackConnected && minedNetherrack.size < netherrackSlots.size) {
       return hasUnminedBlocks() ? 'Any pickaxe mines Netherrack. Ancient Debris requires a Diamond Pickaxe.'
         : 'Any pickaxe can mine Netherrack.';
@@ -541,7 +541,7 @@
   async function ignitePortal() {
     if (stage !== portalRoom || portalOpen || missingObsidian.size || saving || loading) return;
     if (!portalConnected || equippedTool?.item_id !== ignitionTool) {
-      status.textContent = roomStatus();
+      status.textContent = roomStatus(true);
       return;
     }
 
@@ -552,7 +552,7 @@
     try {
       update(await request(undefined, 'ignite'));
       saveProgress();
-      status.textContent = roomStatus();
+      status.textContent = 'Portal lit.';
     } catch (error) {
       status.textContent = error.message;
     } finally {
@@ -699,7 +699,7 @@
         ? (previewMode ? 'Preview drop: ' : '') + (rackSlot ? 'Netherrack' : rooms[stage].drop) + ' +1.'
         : 'That block was already mined.';
       const reveal = rackSlot ? 'Bedrock revealed.'
-        : button === chestCover ? 'Chest revealed. Tap it to open.'
+        : button === chestCover ? 'Chest revealed.'
         : stone === 'sign' ? 'Sign revealed.' : '';
       status.textContent = [gain, reveal].filter(Boolean).join(' ');
       if (!previewMode) {
@@ -727,11 +727,10 @@
       const data = await request(slot, action);
       update(data, removing ? slot : undefined);
       saveProgress();
-      status.textContent = roomStatus();
+      status.textContent = removing ? 'Obsidian mined.' : 'Obsidian placed.';
       if (!previewMode) {
         try {
           await loadInventory();
-          status.textContent = roomStatus();
         } catch {
           status.textContent += ' Refresh inventory to see the new count.';
         }
@@ -775,7 +774,7 @@
     const canBreak = slot ? frameConnected && equippedTool?.item_id === 'diamond_pickaxe'
       : rackSlot ? canMineNetherrack() : canMine(stage);
     if (!canBreak) {
-      status.textContent = roomStatus();
+      status.textContent = roomStatus(true);
       return;
     }
     if (Date.now() < miningRetryAt) {
@@ -801,7 +800,7 @@
       const slot = button.dataset.obsidian;
       if (stage !== portalRoom || saving || loading || !frameConnected || !missingObsidian.has(slot)) return;
       if (equippedTool?.item_id === obsidianItem && Date.now() >= miningRetryAt) changeObsidian(slot, 'place_obsidian');
-      else status.textContent = Date.now() < miningRetryAt ? miningRetryMessage() : roomStatus();
+      else status.textContent = Date.now() < miningRetryAt ? miningRetryMessage() : roomStatus(true);
     };
   }
 
