@@ -72,7 +72,7 @@
   for (const number of Object.keys(rooms)) {
     const savedBlocks = previewMode ? savedProgress.mined?.[number] : null;
     mined[number] = new Set(Array.isArray(savedBlocks)
-      ? savedBlocks.filter(block => block === 'left' || block === 'right')
+      ? savedBlocks.filter(block => buttons.some(button => button.dataset.stage === number && button.dataset.stone === block && !button.dataset.netherrack))
       : []);
   }
   let equippedTool;
@@ -87,6 +87,7 @@
   let portalConnected = Boolean(previewMode);
   let frameConnected = Boolean(previewMode);
   let netherrackConnected = Boolean(previewMode);
+  let signCoverConnected = Boolean(previewMode);
   let minedNetherrack = new Set(previewMode && Array.isArray(savedProgress.netherrackMined)
     ? savedProgress.netherrackMined.filter(slot => netherrackSlots.has(slot))
     : []);
@@ -313,7 +314,7 @@
         showBlockBreak(button);
       }
       button.classList.toggle('broken', broken);
-      const canBreak = rackSlot ? canMineNetherrack() : canMine(room);
+      const canBreak = rackSlot ? canMineNetherrack() : canMine(room) && (stone !== 'sign' || signCoverConnected);
       button.setAttribute('aria-disabled', String(broken || !canBreak || saving || loading));
       button.tabIndex = room === stage && !broken ? 0 : -1;
       const material = rackSlot ? 'Netherrack' : room === 1 ? 'stone' : (rooms[room].block ?? rooms[room].name);
@@ -348,6 +349,7 @@
     }
     portalConnected = typeof data.portalOpen === 'boolean';
     netherrackConnected = Array.isArray(data.netherrackMined);
+    signCoverConnected = Boolean(previewMode) || data.signCoverConnected === true;
     minedNetherrack = new Set(netherrackConnected ? data.netherrackMined.filter(slot => netherrackSlots.has(slot)) : []);
     frameConnected = Array.isArray(data.obsidianMissing);
     missingObsidian = new Set(frameConnected ? data.obsidianMissing.filter(slot => obsidianSlots.has(slot)) : []);
@@ -637,7 +639,10 @@
       const gain = data.awarded
         ? (previewMode ? 'Preview drop: ' : '') + (rackSlot ? 'Netherrack' : rooms[stage].drop) + ' +1. '
         : 'That block was already mined. ';
-      status.textContent = gain + (rackSlot ? 'Bedrock revealed.' : remaining() ? 'One block left.' : 'Room cleared!');
+      const left = remaining();
+      status.textContent = gain + (rackSlot ? 'Bedrock revealed.'
+        : stone === 'sign' ? 'Sign revealed.'
+        : left ? left + (left === 1 ? ' block left.' : ' blocks left.') : 'Room cleared!');
       if (!previewMode) {
         try {
           await loadInventory();
@@ -704,6 +709,10 @@
     const broken = slot ? missingObsidian.has(slot)
       : rackSlot ? minedNetherrack.has(rackSlot) : mined[stage].has(button.dataset.stone);
     if (broken) return;
+    if (button.dataset.stone === 'sign' && !signCoverConnected) {
+      status.textContent = 'The block above the chest is waiting for the Worker update.';
+      return;
+    }
     const canBreak = slot ? frameConnected && equippedTool?.item_id === 'diamond_pickaxe'
       : rackSlot ? canMineNetherrack() : canMine(stage);
     if (!canBreak) {

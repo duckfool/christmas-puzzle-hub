@@ -36,11 +36,11 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
     }
   };
   const pickaxeSlots = pickaxeIds.map(() => "?").join(", ");
-  const stoneIds = ["left", "right"];
   const outerSlots = ["1", "2", "3", "4", "6", "7", "9"];
   const mining = !resetting && request.method === "POST";
   const body = mining ? await request.json().catch(() => null) : null;
   const stage = body?.stage ?? 1;
+  const stoneIds = stage === 5 ? ["left", "right", "sign"] : ["left", "right"];
   const frameAction = mining && stage === 4;
   const igniting = frameAction && body.action === "ignite";
   const breakingFrame = frameAction && body.action === "break_obsidian";
@@ -307,6 +307,7 @@ if (url.pathname === "/mining-stage" || url.pathname === "/admin/mining-stage/re
       obsidianMissing,
       netherrackMined,
       debrisMined: stones.results.filter(row => row.stage === 5).map(row => row.stone),
+      signCoverConnected: true,
       pickaxes: pickaxes.results,
       awarded
     });
