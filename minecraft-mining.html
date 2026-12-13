@@ -180,14 +180,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-
   background: #f2f3f4; color: inherit; font: inherit; cursor: pointer;
 }
 .chest-dialog button:focus-visible { outline-color: #314e79; }
-.chest-slots { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; }
+.chest-slots { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; }
 .chest-slot {
   position: relative; display: grid; place-items: center; aspect-ratio: 1; min-width: 0;
-  background: #a8abb0; border: 1px solid #757980; border-radius: 2px;
+  background: #a8abb0; border: 0; border-radius: 0;
+  box-shadow: inset 2px 2px #575b63, inset -2px -2px #eff0f2;
 }
 .chest-slot[hidden] { display: none; }
 .chest-slot.has-item { background: #bfc2c8; }
-.chest-dialog .chest-slot.has-item { width: 100%; min-height: 0; padding: 2px; border-radius: 2px; }
+.chest-dialog .chest-slot.has-item { width: 100%; min-height: 0; padding: 2px; border: 0; border-radius: 0; }
 .chest-dialog .chest-slot.has-item:disabled { cursor: wait; }
 .chest-slot img { display: block; width: 86%; height: 86%; object-fit: contain; image-rendering: pixelated; }
 .chest-item-name { margin: 8px 0 0; font-size: .8rem; }
