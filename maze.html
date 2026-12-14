@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Maze · Perplex-Mas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 35%,#17453f,#071e21 75%);color:#fff5dc;text-align:center;font:15px system-ui}
+main{width:min(94vw,490px);margin:auto;padding:10px 0 20px}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{border-bottom:1px solid #ffffff29;padding-bottom:9px}
+a,button{color:inherit;font:inherit;font-weight:600;touch-action:manipulation}
+a{text-underline-offset:4px;font-size:13px;padding:8px 0}
+small{color:#e9c88f;text-transform:uppercase;letter-spacing:.13em;font-size:10px;font-weight:700}
+h1{font:normal clamp(30px,5dvh,43px) Georgia;margin:14px 0 5px}
+p{margin:6px 0 14px;color:#c4ded5}
+#room{position:relative;width:min(100%,54dvh);min-width:min(100%,285px);aspect-ratio:1;margin:12px auto 18px;isolation:isolate;container-type:inline-size}
+#floor{position:absolute;inset:7%;border:5px double #c5a36c;border-radius:8%;box-shadow:0 0 0 9px #082326,0 0 0 10px #6a7155,inset 0 0 35px #041e21;background:repeating-linear-gradient(45deg,#ddc28010 0 1px,transparent 1px 8%),repeating-linear-gradient(-45deg,#ddc28010 0 1px,transparent 1px 8%),#103632;z-index:-1}
+#rose{position:absolute;inset:17%;width:66%;color:#c5a36c}
+#place{position:absolute;inset:33%;display:grid;align-content:center;background:#092a2b;border:1px solid #bf9e65;border-radius:50%;box-shadow:0 0 0 4px #0d3632,0 0 0 5px #8f8357}
+#coord{font:normal 8cqw Georgia}
+#place small{font-size:2.9cqw}
+button{cursor:pointer;background:#17473f;border:1px solid #76a599;border-radius:10px;min-height:44px;padding:8px 12px}
+button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:3px}
+.door{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;width:23%;height:21%;font-size:clamp(13px,3.9cqw,17px);border:1px solid #ffe3a0;border-radius:14px;background:linear-gradient(#ffdf99,#deaf5e);color:#152929;box-shadow:0 3px 0 #876333,0 5px 18px #0005;padding:0}
+.door:active{filter:brightness(.8)}
+.door b{font-size:7cqw;line-height:1}
+.door:disabled{background:#0a292a;border:1px solid #5b7667;box-shadow:none;cursor:default;color:#648177}
+.door:disabled span{display:none}
+#N{top:0;left:38.5%}#S{bottom:0;left:38.5%}#W{left:0;top:39.5%}#E{right:0;top:39.5%}
+footer{font-size:14px;border-top:1px solid #ffffff29;padding:12px 0;color:#d8e6dc}
+nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}dialog{background:#0b2929;color:inherit;border:1px solid #ad9568;border-radius:16px;width:min(94vw,460px);padding:14px}dialog::backdrop{background:#021010dc}dialog form{margin-top:10px}
+[hidden]{display:none!important}
+@media(max-height:690px){h1{margin:6px 0;font-size:26px}p{margin:4px}#room{width:49dvh}footer{padding:7px 0}}
+</style></head>
+<body>
+<main hidden>
+<header><small>10 Hours of Perplexmas</small><a href="home.html" id="back">Return to Puzzle Hub</a></header>
+<h1>The Maze</h1>
+<p id="hint">Choose a gold arrow to move.</p>
+<div id="room">
+<div id="floor"></div>
+<svg viewBox="-100 -100 200 200" id="rose" aria-hidden="true">
+<circle r="86" fill="none" stroke="currentColor" stroke-dasharray="1 5"/>
+<circle r="80" fill="none" stroke="currentColor" opacity=".5"/>
+<g id="point"><path d="M0 -95 L16 -35 H0Z" fill="#dec08a"/><path d="M0 -95 L-16 -35 H0Z" fill="#967d4d"/></g>
+<g id="pair"><use href="#point" transform="rotate(90)"/><use href="#point" transform="rotate(180)"/><use href="#point" transform="rotate(270)"/></g>
+<g transform="rotate(45) scale(.8)"><use href="#point"/><use href="#pair"/></g>
+</svg>
+<div id="place" aria-live="polite"><small id="label">Start</small><span id="coord"></span></div>
+<button class="door" id="N"><b>↑</b><span>North</span></button>
+<button class="door" id="W"><b>←</b><span>West</span></button>
+<button class="door" id="E"><b>→</b><span>East</span></button>
+<button class="door" id="S"><b>↓</b><span>South</span></button>
+</div>
+<footer><span id="visited"></span><span id="moves"></span></footer>
+<nav><button id="view" hidden>View map</button><button id="reset">Start over</button></nav>
+</main>
+<dialog id="sheet"><small>Maze · Test map</small><svg id="map" viewBox="0 0 352 405" role="img" aria-label="All passages with the current room marked in gold"></svg><div>Gold · You &nbsp; / &nbsp; Green · Visited</div><form method="dialog"><button>Close map</button></form></dialog>
+<script src="puzzle-save.js?v=1"></script>
+<script>
+'use strict';
+// Each pair of digits is a column followed by a row. Only drawn paths connect.
+const paths=[
+ '31 32 33 34 35 37 38 28',
+ '13 23 22 32 42 52 62',
+ '24 25 35',
+ '37 47 57',
+ '47 46 45 55 54 44 43 53 52',
+ '54 64 74 73 63'
+];
+const rooms=new Map(),edges=[];
+for(const path of paths){
+ const ids=path.split(' ');
+ for(const id of ids)if(!rooms.has(id))rooms.set(id,{});
+ ids.slice(1).forEach((b,i)=>{
+  const a=ids[i],dir=a[0]===b[0]?(a[1]<b[1]?'N':'S'):(a[0]<b[0]?'E':'W');
+  rooms.get(a)[dir]=b;
+  rooms.get(b)[{N:'S',E:'W',S:'N',W:'E'}[dir]]=a;
+  edges.push([a,b]);
+ });
+}
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search),admin=params.get('preview')==='play',demo=params.get('demo')==='1'&&!admin;
+const initial=()=>({room:'31',seen:['31'],steps:0});
+let state=initial();
+function render(){
+ const {room,seen,steps}=state;
+ $('coord').textContent=room[0]+' · '+room[1];
+ $('label').textContent=room==='31'?'Start':'Room';
+ $('visited').textContent=seen.length+' / '+rooms.size+' rooms visited';
+ $('moves').textContent=steps+(steps===1?' move':' moves');
+ for(const d of 'NWES'){
+  const b=$(d),open=!!rooms.get(room)[d];
+  b.disabled=!open;
+  b.firstElementChild.textContent=open?{N:'↑',S:'↓',E:'→',W:'←'}[d]:'×';
+  b.setAttribute('aria-label',b.lastElementChild.textContent+(open?'':' blocked'));
+ }
+ if(demo){try{localStorage.setItem('maze-demo-v1',JSON.stringify(state))}catch{$('hint').textContent='Saving unavailable on this device.'}}
+ else puzzleSave.write(state);
+}
+function move(d){
+ const next=rooms.get(state.room)[d];
+ if(!next)return;
+ state.room=next;state.steps++;
+ if(!state.seen.includes(next))state.seen.push(next);
+ render();
+}
+function drawMap(){
+ const x=id=>+id[0]*44,y=id=>394-id[1]*46;
+ let svg='';
+ for(let i=1;i<=8;i++){
+  svg+='<text x="10" y="'+(397-i*46)+'">'+i+'</text>';
+  if(i<8)svg+='<text x="'+44*i+'" y="390">'+i+'</text>';
+ }
+ for(const [a,b] of edges)svg+='<path stroke="#b6a475" stroke-width="3" d="M'+x(a)+' '+y(a)+'L'+x(b)+' '+y(b)+'"/>';
+ for(const id of rooms.keys()){
+  const color=id===state.room?'#ffd586':state.seen.includes(id)?'#72cba4':'#1b4142';
+  svg+='<rect x="'+(x(id)-16)+'" y="'+(y(id)-14)+'" rx="4" width="32" height="28" stroke="#eed7a4" fill="'+color+'"/>';
+  if(id==='31')svg+='<text x="'+x(id)+'" y="'+(y(id)+3)+'" font-size="9" fill="#112825">Start</text>';
+ }
+ $('map').innerHTML='<g text-anchor="middle" fill="#e6d4ad" font-size="12">'+svg+'</g>';
+ $('sheet').showModal();
+}
+async function start(){
+ if(admin){
+  const token=sessionStorage.getItem('perplex-mas-admin-token');
+  if(!token||!(await (await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'})).json()).authenticated)return location.replace('admin.html');
+  $('back').href='admin.html';$('back').textContent='Return to Admin';
+ }else if(!demo){
+  const user=sessionStorage.getItem('christmas-event-user');
+  if(!user)return location.replace('home.html');
+  const data=await (await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/player-puzzles?username='+encodeURIComponent(user),{cache:'no-store'})).json();
+  if(!data.puzzles.some(p=>p.puzzle_id==='maze'))return location.replace('home.html');
+ }
+ let saved;
+ try{saved=demo?JSON.parse(localStorage.getItem('maze-demo-v1')):puzzleSave.read()}catch{}
+ if(rooms.has(saved?.room)&&Array.isArray(saved.seen)&&Number.isInteger(saved.steps))state=saved;
+ $('view').hidden=!(admin||demo);$('view').onclick=drawMap;
+ $('reset').onclick=()=>{if(confirm('Return to the start and clear your maze progress?')){state=initial();render()}};
+ for(const d of 'NWES')$(d).onclick=()=>move(d);
+ document.addEventListener('keydown',e=>{
+  const d={ArrowUp:'N',ArrowDown:'S',ArrowLeft:'W',ArrowRight:'E'}[e.key];
+  if(d&&!$('sheet').open){e.preventDefault();if(!e.repeat)move(d)}
+ });
+ document.querySelector('main').hidden=false;render();
+}
+start().catch(()=>{document.querySelector('main').hidden=false;$('room').hidden=true;$('hint').textContent='Unable to load the maze. Refresh to retry.'});
+</script></body></html>

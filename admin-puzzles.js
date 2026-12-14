@@ -18,6 +18,9 @@ const snowfield = {
  icon: '❄️',
  page_url: 'minesweeper.html'
 };
+const maze = {
+ puzzle_id:'maze', title:'The Maze', description:'Find your way through the rooms.', icon:'🧭', page_url:'maze.html'
+};
 const crossword = {
  puzzle_id: 'onepiece',
  title: 'One Piece Crossword',
@@ -68,11 +71,11 @@ function launch(p,mode){const u=new URL(p.page_url,location.href);if(u.origin!==
 async function loadLibrary(){
  const library=await api('puzzle-library');
  const registeredIds=new Set(library.puzzles.map(puzzle=>puzzle.puzzle_id));
- const missing=[earWorm,snowfield,mining,crossword].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
+ const missing=[earWorm,snowfield,mining,crossword,maze].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
  for(const puzzle of missing)await api('puzzle-library',puzzle);
  return missing.length?api('puzzle-library'):library;
 }
-async function load(){if(busy)return;busy=true;refresh.disabled=true;status.textContent='Loading library…';list.replaceChildren();try{const [lib,pr,mine]=await Promise.all([loadLibrary(),api('puzzle-progress'),window.PerplexDocuments.get('/mining-stage').catch(()=>null)]);const add=node('details','',list);node('summary','+ Register new puzzle',add);editor(add);for(const p of lib.puzzles){const row=node('section','',list);row.className='discovery-row';row.style.cssText='display:block;margin:12px 0';node('h3',p.icon+' '+p.title,row);node('p',p.page_url,row);const s=node('select','',row);for(const [v,label] of [['development','In Development'],['ready','Ready'],['released','Released']]){const o=node('option',label,s);o.value=v} s.value=p.status;s.onchange=()=>change('puzzle-status',{puzzle_id:p.puzzle_id,status:s.value});button(row,'Play in Development Mode',()=>launch(p,'play'));button(row,'Go to Win Screen',()=>launch(p,'win'));if(p.puzzle_id==='solitaire'){
+async function load(){if(busy)return;busy=true;refresh.disabled=true;status.textContent='Loading library…';list.replaceChildren();try{const [lib,pr,mine]=await Promise.all([loadLibrary(),api('puzzle-progress'),window.PerplexDocuments.get('/mining-stage').catch(()=>null)]);const add=node('details','',list);node('summary','+ Register new puzzle',add);editor(add);for(const p of lib.puzzles){const row=node('section','',list);row.className='discovery-row';row.style.cssText='display:block;margin:12px 0';node('h3',p.icon+' '+p.title,row);node('p',p.page_url,row);const s=node('select','',row);for(const [v,label] of [['development','In Development'],['ready','Ready'],['released','Released']]){const o=node('option',label,s);o.value=v} s.value=p.status;s.onchange=()=>change('puzzle-status',{puzzle_id:p.puzzle_id,status:s.value});button(row,'Play in Development Mode',()=>launch(p,'play'));if(p.puzzle_id!=='maze')button(row,'Go to Win Screen',()=>launch(p,'win'));if(p.puzzle_id==='solitaire'){
  button(row,'Preview Final Victory',()=>launch(p,'final-win'));
  restorationManager(row);
 }
