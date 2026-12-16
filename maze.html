@@ -44,6 +44,8 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 #lightSwitch[aria-checked="true"] #indicator{fill:#9cffb2}
 #room[data-light="on"] #place{color:white;text-shadow:0 1px 3px black,0 0 6px black}
 #room[data-light="on"] #place small{color:white}
+#map [data-room]{cursor:pointer;touch-action:manipulation}
+#map [data-room]:focus-visible rect,#map [data-room]:hover rect{stroke:white;stroke-width:3}
 </style></head>
 <body>
 <main hidden>
@@ -110,7 +112,7 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 <footer><span id="visited"></span><span id="moves"></span></footer>
 <nav><button id="view" hidden>View map</button><button id="reset">Start over</button></nav>
 </main>
-<dialog id="sheet"><small>Maze · Test map</small><svg id="map" viewBox="0 0 352 405" role="img" aria-label="All passages with the current room marked in gold"></svg><div>Gold · You &nbsp; / &nbsp; Green · Visited</div><form method="dialog"><button>Close map</button></form></dialog>
+<dialog id="sheet"><small><span id="mapTitle">Maze · Test map</span></small><svg id="map" viewBox="0 0 352 405" role="img" aria-label="All passages with the current room marked in gold"></svg><div>Gold · You &nbsp; / &nbsp; Green · Visited</div><form method="dialog"><button>Close map</button></form></dialog>
 <script src="puzzle-save.js?v=1"></script>
 <script>
 'use strict';
@@ -189,6 +191,14 @@ function move(d){
  if(!state.seen.includes(next))state.seen.push(next);
  render();
 }
+let canJump=false;
+function jumpToRoom(id){
+ if(!canJump||!rooms.has(id))return;
+ $('sheet').close();
+ state.room=id;
+ if(!state.seen.includes(id))state.seen.push(id);
+ render();
+}
 function drawMap(){
  const x=id=>+id[0]*44,y=id=>394-id[1]*46;
  let svg='';
@@ -199,8 +209,10 @@ function drawMap(){
  for(const [a,b] of edges)svg+='<path stroke="#b6a475" stroke-width="3" d="M'+x(a)+' '+y(a)+'L'+x(b)+' '+y(b)+'"/>';
  for(const id of rooms.keys()){
   const color=id===state.room?'#ffd586':state.seen.includes(id)?'#72cba4':'#1b4142';
+  if(canJump)svg+='<g role="button" tabindex="0" data-room="'+id+'" aria-label="Room '+id[0]+', '+id[1]+'"><rect x="'+(x(id)-21)+'" y="'+(y(id)-22)+'" width="42" height="44" fill="transparent" stroke="none"/>';
   svg+='<rect x="'+(x(id)-16)+'" y="'+(y(id)-14)+'" rx="4" width="32" height="28" stroke="#eed7a4" fill="'+color+'"/>';
   if(id==='31')svg+='<text x="'+x(id)+'" y="'+(y(id)+3)+'" font-size="9" fill="#112825">Start</text>';
+  if(canJump)svg+='</g>';
  }
  $('map').innerHTML='<g text-anchor="middle" fill="#e6d4ad" font-size="12">'+svg+'</g>';
  $('sheet').showModal();
@@ -209,6 +221,17 @@ async function start(){
  if(admin){
   const token=sessionStorage.getItem('perplex-mas-admin-token');
   if(!token||!(await (await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'})).json()).authenticated)return location.replace('admin.html');
+  canJump=true;
+  $('view').textContent='Jump to room';
+  $('mapTitle').textContent='Tap a room to jump there';
+  $('map').setAttribute('role','group');
+  $('map').onclick=e=>jumpToRoom(e.target.closest('[data-room]')?.dataset.room);
+  $('map').onkeydown=e=>{
+   if(e.key==='Enter'||e.key===' '){
+    e.preventDefault();
+    jumpToRoom(e.target.closest('[data-room]')?.dataset.room);
+   }
+  };
   $('back').href='admin.html';$('back').textContent='Return to Admin';
  }else if(!demo){
   const user=sessionStorage.getItem('christmas-event-user');
