@@ -130,11 +130,11 @@ const palette={
  Blue:'#185bc0',Purple:'#8037b7',Pink:'#ff80ba',Brown:'#754124'
 };
 const rugRooms={
- Red:'42 25 73 47',Orange:'33 62 44 28',Yellow:'52 34 67 13',Green:'64 31 46 23',
- Blue:'24 32 57 43',Purple:'55 22 38 63',Pink:'37 53 74',Brown:'35 45 54'
+ Red:'42 25 73 47',Orange:'33 62 44 28',Yellow:'52 34 67 13',Green:'64 31 46',
+ Blue:'24 32 57 43',Purple:'55 22 38 63',Pink:'37 53 74',Brown:'35 45 54 23'
 };
 const rugs=new Map(Object.entries(rugRooms).flatMap(([color,ids])=>ids.split(' ').map(id=>[id,color])));
-const numbers={'42':1,'33':2,'52':3,'64':4,'24':5,'55':6,'37':7};
+const numbers={'42':7,'33':5,'52':6,'64':3,'24':8,'55':4,'37':2,'23':1};
 const wallCenters={N:'300 66',S:'300 534',W:'66 300',E:'534 300'};
 const initial=()=>({room:'31',seen:['31'],steps:0,lightsOn:false});
 let state=initial();
