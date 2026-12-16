@@ -134,7 +134,7 @@ const rugRooms={
  Blue:'24 32 57 43',Purple:'55 22 38 63',Pink:'37 53 74',Brown:'35 45 54 23'
 };
 const rugs=new Map(Object.entries(rugRooms).flatMap(([color,ids])=>ids.split(' ').map(id=>[id,color])));
-const numbers={'42':7,'33':5,'52':6,'64':3,'24':8,'55':4,'37':2,'23':1};
+const numbers={'42':4,'33':9,'52':0,'64':7,'24':6,'55':2,'37':9,'23':4};
 const wallCenters={N:'300 66',S:'300 534',W:'66 300',E:'534 300'};
 const initial=()=>({room:'31',seen:['31'],steps:0,lightsOn:false});
 let state=initial();
@@ -155,13 +155,13 @@ function render(){
  for(const id of ['halo','flame','spill'])$(id).style.display=lit?'inline':'none';
  const color=rugs.get(room),number=numbers[room];
  $('rug').setAttribute('fill',lit?palette[color]:'#414752');
- $('plaque').style.display=number?'inline':'none';
- $('wallNumber').textContent=number||'';
- if(number){
+ $('plaque').style.display=number!==undefined?'inline':'none';
+ $('wallNumber').textContent=number??'';
+ if(number!==undefined){
   const wall=[...'NSWE'].find(dir=>!rooms.get(room)[dir]);
   $('plaque').setAttribute('transform','translate('+wallCenters[wall]+')');
  }
- $('description').textContent=(number?'Wall number '+number+'. ':'')+(lit?color+' rug.':'');
+ $('description').textContent=(number!==undefined?'Wall number '+number+'. ':'')+(lit?color+' rug.':'');
  if(demo){try{localStorage.setItem('maze-demo-v1',JSON.stringify(state))}catch{$('hint').textContent='Saving unavailable on this device.'}}
  else puzzleSave.write(state);
 }
