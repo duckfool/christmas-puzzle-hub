@@ -38,6 +38,12 @@ footer{font-size:14px;border-top:1px solid #ffffff29;padding:12px 0;color:#d8e6d
 nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}dialog{background:#0b2929;color:inherit;border:1px solid #ad9568;border-radius:16px;width:min(94vw,460px);padding:14px}dialog::backdrop{background:#021010dc}dialog form{margin-top:10px}
 [hidden]{display:none!important}
 @media(max-height:690px){h1{margin:6px 0;font-size:26px}p{margin:4px}#room{width:49dvh}footer{padding:7px 0}}
+#room #lightSwitch{left:38%;top:0;width:24%;height:22%;min-width:48px;min-height:48px}
+#lightSwitch svg{width:100%;height:100%;filter:none!important}
+#lightSwitch[aria-checked="true"] #rocker{transform:translateY(-21px)}
+#lightSwitch[aria-checked="true"] #indicator{fill:#9cffb2}
+#room[data-light="on"] #place{color:white;text-shadow:0 1px 3px black,0 0 6px black}
+#room[data-light="on"] #place small{color:white}
 </style></head>
 <body>
 <main hidden>
@@ -91,7 +97,15 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 <g transform="rotate(0 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(90 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(180 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(270 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><rect id="shadow" width="600" height="600" fill="#070c15" opacity=".56"/><g id="doorN" style="display:none" transform="rotate(0 300 300)"><use href="#exit"/><g transform="rotate(0 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">N</text></g></g><g id="doorE" style="display:none" transform="rotate(90 300 300)"><use href="#exit"/><g transform="rotate(-90 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">E</text></g></g><g id="doorS" style="display:none" transform="rotate(180 300 300)"><use href="#exit"/><g transform="rotate(-180 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">S</text></g></g><g id="doorW" style="display:none" transform="rotate(270 300 300)"><use href="#exit"/><g transform="rotate(-270 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">W</text></g></g><g id="plaque" style="display:none">
 <rect x="-24" y="-24" width="48" height="48" rx="3" fill="#10191b" stroke="#e6be79" stroke-width="3"/>
 <text id="wallNumber" y="13" fill="#fff7d9" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="bold"></text>
-</g></svg><div id="place" aria-live="polite"><small id="label"></small><span id="coord"></span><span id="description" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></span></div><button id="N" aria-label="North door" disabled></button><button id="E" aria-label="East door" disabled></button><button id="S" aria-label="South door" disabled></button><button id="W" aria-label="West door" disabled></button>
+</g></svg>
+<button type="button" id="lightSwitch" role="switch" aria-label="Maze lights" aria-checked="false" hidden>
+<svg viewBox="0 0 100 100" aria-hidden="true">
+<rect x="24" y="12" width="52" height="78" rx="6" fill="#33291c" stroke="#d2ad70" stroke-width="3"/>
+<rect x="29" y="16" width="42" height="68" rx="4" fill="#ac8955"/>
+<rect x="35" y="24" width="30" height="52" rx="5" fill="#151f22"/>
+<circle id="indicator" cx="50" cy="20" r="3" fill="#ffc25d"/>
+<g id="rocker"><rect x="38" y="48" width="24" height="26" rx="3" fill="#ad9d80"/><rect x="38" y="46" width="24" height="22" rx="3" fill="#fff1cb"/><path d="M43 57H57" stroke="#725736" stroke-width="2"/></g>
+</svg></button><div id="place" aria-live="polite"><small id="label"></small><span id="coord"></span><span id="description" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></span></div><button id="N" aria-label="North door" disabled></button><button id="E" aria-label="East door" disabled></button><button id="S" aria-label="South door" disabled></button><button id="W" aria-label="West door" disabled></button>
 </div>
 <footer><span id="visited"></span><span id="moves"></span></footer>
 <nav><button id="view" hidden>View map</button><button id="reset">Start over</button></nav>
@@ -147,6 +161,9 @@ function render(){
   $('door'+d).style.display=open?'inline':'none';
  }
  const lit=state.lightsOn===true;
+ $('lightSwitch').hidden=room!=='67';
+ $('lightSwitch').setAttribute('aria-checked',String(lit));
+ $('hint').textContent=room==='67'?'Tap the switch to turn the lights '+(lit?'off.':'on.'):'Tap a door to enter the next room.';
  $('room').setAttribute('data-light',lit?'on':'off');
  $('shadow').style.display=lit?'none':'inline';
  for(const id of ['halo','flame','spill'])$(id).style.display=lit?'inline':'none';
@@ -203,6 +220,11 @@ async function start(){
  try{saved=demo?JSON.parse(localStorage.getItem('maze-demo-v1')):puzzleSave.read()}catch{}
  if(rooms.has(saved?.room)&&Array.isArray(saved.seen)&&Number.isInteger(saved.steps))state=saved;
  $('view').hidden=!(admin||demo);$('view').onclick=drawMap;
+ $('lightSwitch').onclick=()=>{
+  if(state.room!=='67')return;
+  state.lightsOn=!state.lightsOn;
+  render();
+ };
  $('reset').onclick=()=>{if(confirm('Return to the start and clear your maze progress?')){state=initial();render()}};
  for(const d of 'NWES')$(d).onclick=()=>move(d);
  document.addEventListener('keydown',e=>{
