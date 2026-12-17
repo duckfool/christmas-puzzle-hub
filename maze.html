@@ -54,6 +54,13 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 #lockIcon svg{filter:none!important}
 #relock{margin-top:10px}
 #hint{min-height:1.4em}
+#room #lever{top:0;left:39%;width:22%;height:22%;min-height:48px}
+#room #lever svg{filter:none}
+#leverArm{transform-origin:60px 60px}
+#lever[aria-checked="true"] #leverArm{transform:rotate(180deg)}
+@media(prefers-reduced-motion:no-preference){#leverArm{transition:transform .24s ease}}
+#bands{position:absolute;inset:36%;pointer-events:none}
+#room #bands:not([hidden])+#place,#room #bands:not([hidden])+#place small{color:white;text-shadow:0 1px 3px #000,0 0 5px #000}
 </style></head>
 <body>
 <main hidden>
@@ -121,7 +128,17 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 <rect x="35" y="24" width="30" height="52" rx="5" fill="#151f22"/>
 <circle id="indicator" cx="50" cy="20" r="3" fill="#ffc25d"/>
 <g id="rocker"><rect x="38" y="48" width="24" height="26" rx="3" fill="#ad9d80"/><rect x="38" y="46" width="24" height="22" rx="3" fill="#fff1cb"/><path d="M43 57H57" stroke="#725736" stroke-width="2"/></g>
-</svg></button><div id="place" aria-live="polite"><small id="label"></small><span id="coord"></span><span id="description" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></span></div><button id="N" aria-label="North door" disabled></button><button id="E" aria-label="East door" disabled></button><button id="S" aria-label="South door" disabled></button><button id="W" aria-label="West door" disabled></button>
+</svg></button><button type="button" id="lever" role="switch" aria-label="Wall lever" aria-checked="false" hidden>
+<svg viewBox="0 0 120 120" aria-hidden="true">
+<rect x="28" y="15" width="64" height="90" rx="7" fill="#362a23" stroke="#c29a64" stroke-width="4"/>
+<rect x="34" y="21" width="52" height="78" rx="4" fill="#68513d"/>
+<path d="M60 31V89" stroke="#1b1717" stroke-width="18" stroke-linecap="round"/>
+<path d="M39 28h5m32 0h5M39 92h5m32 0h5" stroke="#f3d493" stroke-width="4"/>
+<circle cx="60" cy="60" r="13" fill="#bd934c" stroke="#302420" stroke-width="3"/>
+<g id="leverArm"><path d="M60 60V32" stroke="#e8d5a7" stroke-width="9" stroke-linecap="round"/>
+<rect x="39" y="22" width="42" height="19" rx="7" fill="#bc3827" stroke="#311616" stroke-width="3"/>
+<path d="M45 27H75" stroke="#ff9070" stroke-width="3" stroke-linecap="round"/></g></svg></button>
+<div id="bands" hidden aria-hidden="true"></div><div id="place" aria-live="polite"><small id="label"></small><span id="coord"></span><span id="description" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></span></div><button id="N" aria-label="North door" disabled></button><button id="E" aria-label="East door" disabled></button><button id="S" aria-label="South door" disabled></button><button id="W" aria-label="West door" disabled></button>
 </div>
 <footer><span id="visited"></span><span id="moves"></span></footer>
 <nav><button id="view" hidden>View map</button><button id="reset">Start over</button></nav><button hidden id="relock">Reset door lock</button>
@@ -156,6 +173,7 @@ const palette={
  Red:'#bc202f',Orange:'#ef7617',Yellow:'#ffdb32',Green:'#138444',
  Blue:'#185bc0',Purple:'#8037b7',Pink:'#ff80ba',Brown:'#754124'
 };
+const stripeOrder=['Red','Orange','Yellow','Green','Blue','Purple','Pink','Brown'];
 const rugRooms={
  Red:'42 25 73 47',Orange:'33 62 44 28',Yellow:'52 34 67 13',Green:'64 31 46',
  Blue:'24 32 57 43',Purple:'55 22 38 63',Pink:'37 53 74',Brown:'35 45 54 23'
@@ -163,7 +181,7 @@ const rugRooms={
 const rugs=new Map(Object.entries(rugRooms).flatMap(([color,ids])=>ids.split(' ').map(id=>[id,color])));
 const numbers={'42':4,'33':9,'52':0,'64':7,'24':6,'55':2,'37':9,'23':4};
 const wallCenters={N:'300 66',S:'300 534',W:'66 300',E:'534 300'};
-const initial=()=>({room:'31',seen:['31'],steps:0,lightsOn:false});
+const initial=()=>({room:'31',seen:['31'],steps:0,lightsOn:false,leverOn:false});
 let state=initial();
 const plateRooms=['57','54'];
 const resetKey='perplexmas:maze:door-reset';
@@ -203,6 +221,8 @@ function updateDoor(){
   timer=setTimeout(updateDoor,Math.min(250,left+1));
  }else if(here){
   $('hint').textContent=state.doorOpen?'Both buttons pressed. Door unlocked!':'Tap the floor button.';
+ }else if(state.room==='63'){
+  $('hint').textContent=state.leverOn?'The lever is down.':'Tap the lever to pull it.';
  }else if(locked){
   $('hint').textContent='The west door is locked.';
  }else{
@@ -228,14 +248,20 @@ function render(){
  $('shadow').style.display=lit?'none':'inline';
  for(const id of ['halo','flame','spill'])$(id).style.display=lit?'inline':'none';
  const color=rugs.get(room),number=numbers[room];
- $('rug').setAttribute('fill',lit?palette[color]:'#414752');
+ const changed=room==='38'&&state.leverOn===true;
+ $('lever').hidden=room!=='63';
+ $('lever').setAttribute('aria-checked',String(!!state.leverOn));
+ $('rug').setAttribute('fill',lit?(changed?'#858585':palette[color]):'#414752');
+ $('bands').hidden=!(changed&&!lit);
+ $('bands').style.background=$('bands').hidden?'none':'linear-gradient(to bottom,'+
+  stripeOrder.map((name,i)=>palette[name]+' '+(i*12.5)+'% '+((i+1)*12.5)+'%').join(',')+')';
  $('plaque').style.display=number!==undefined?'inline':'none';
  $('wallNumber').textContent=number??'';
  if(number!==undefined){
   const wall=[...'NSWE'].find(dir=>!rooms.get(room)[dir]);
   $('plaque').setAttribute('transform','translate('+wallCenters[wall]+')');
  }
- $('description').textContent=(number!==undefined?'Wall number '+number+'. ':'')+(lit?color+' rug.':'');
+ $('description').textContent=(number!==undefined?'Wall number '+number+'. ':'')+(changed?(lit?'Gray rug.':'Rug stripes from top to bottom, '+stripeOrder.join(', ')+'.'):(lit?color+' rug.':''));
  if(demo){try{localStorage.setItem('maze-demo-v1',JSON.stringify(state))}catch{$('hint').textContent='Saving unavailable on this device.'}}
  else puzzleSave.write(state);
 }
@@ -322,6 +348,11 @@ async function start(){
  window.addEventListener('storage',e=>{if(e.key===resetKey)syncDoor()});
  window.addEventListener('pageshow',syncDoor);
  $('view').hidden=!(admin||demo);$('view').onclick=drawMap;
+ $('lever').onclick=()=>{
+  if(state.room!=='63')return;
+  state.leverOn=!state.leverOn;
+  render();
+ };
  $('lightSwitch').onclick=()=>{
   if(state.room!=='67')return;
   state.lightsOn=!state.lightsOn;
