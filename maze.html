@@ -244,15 +244,15 @@ function render(){
   b.disabled=!open;
   $('door'+d).style.display=open?'inline':'none';
  }
- const lit=state.lightsOn===true;
+ const changed=room==='38'&&state.leverOn===true;
+ const lit=changed?!state.lightsOn:state.lightsOn===true;
  $('lightSwitch').hidden=room!=='67';
- $('lightSwitch').setAttribute('aria-checked',String(lit));
+ $('lightSwitch').setAttribute('aria-checked',String(state.lightsOn===true));
  updateDoor();
  $('room').setAttribute('data-light',lit?'on':'off');
  $('shadow').style.display=lit?'none':'inline';
  for(const id of ['halo','flame','spill'])$(id).style.display=lit?'inline':'none';
  const color=rugs.get(room),number=numbers[room];
- const changed=room==='38'&&state.leverOn===true;
  $('lever').hidden=room!=='63';
  $('lever').setAttribute('aria-checked',String(!!state.leverOn));
  $('rug').setAttribute('fill',lit?(changed?'#858585':palette[color]):'#414752');
