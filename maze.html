@@ -17,7 +17,7 @@ p{margin:6px 0 14px;color:#c4ded5}
 
 #room{border-radius:16px;overflow:hidden;box-shadow:0 10px 28px #0006,0 0 0 2px #b89259;background:#291811}
 #room svg{display:block;width:100%}
-#room[data-light="off"] svg{filter:grayscale(1) brightness(.74) sepia(.32) hue-rotate(165deg)}
+#room[data-light="off"] svg{filter:grayscale(1) brightness(.69) sepia(.52) hue-rotate(166deg)}
 #room[data-light="off"] #place small{color:#c6d6e7}
 #room[data-light="off"] #place{color:#edf4ff}
 #room button{position:absolute;width:26%;height:24%;padding:0;border:0;background:none;min-height:0;border-radius:6px}
@@ -59,8 +59,12 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 #leverArm{transform-origin:60px 60px}
 #lever[aria-checked="true"] #leverArm{transform:rotate(180deg)}
 @media(prefers-reduced-motion:no-preference){#leverArm{transition:transform .24s ease}}
-#bands{position:absolute;inset:36%;pointer-events:none}
-#room #bands:not([hidden])+#place,#room #bands:not([hidden])+#place small{color:white;text-shadow:0 1px 3px #000,0 0 5px #000}
+#room[data-light="off"]::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,#08142800 32%,#08142830 72%,#01051399)}
+#bands{position:absolute;inset:34%;pointer-events:none;display:grid;grid-template-rows:repeat(8,1fr);background:#15121a;border:1cqw double #bfa575;padding:.6cqw;gap:.45cqw;box-shadow:0 0 6cqw #ffca7033}
+#bands i{background:repeating-linear-gradient(115deg,#fff2 0 1px,transparent 1px 3px),var(--yarn);box-shadow:inset 0 -1px #0004;display:flex;align-items:center;justify-content:space-between;padding:0 5%}
+#bands i:before,#bands i:after{content:"";width:1.55cqw;height:1.55cqw;background:#14121c88;transform:rotate(45deg)}
+#room #bands:not([hidden])+#place{inset:24% 30% auto;display:flex;align-items:center;justify-content:center;gap:1.6cqw}
+#bands:not([hidden])+#place #coord{font-size:4.8cqw}
 </style></head>
 <body>
 <main hidden>
@@ -111,7 +115,7 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 <rect id="rug" x="195" y="194" width="210" height="212" fill="#414752" stroke="#551c1c" stroke-width="5"/>
 <rect x="204" y="203" width="192" height="194" fill="none" stroke="#e1b16d" stroke-width="3"/>
 <rect x="213" y="212" width="174" height="176" fill="none" stroke="#e1b16d" stroke-width="4" stroke-dasharray="4 7"/>
-<g transform="rotate(0 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(90 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(180 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(270 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><rect id="shadow" width="600" height="600" fill="#070c15" opacity=".56"/><g id="doorN" style="display:none" transform="rotate(0 300 300)"><use href="#exit"/><g transform="rotate(0 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">N</text></g></g><g id="doorE" style="display:none" transform="rotate(90 300 300)"><use href="#exit"/><g transform="rotate(-90 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">E</text></g></g><g id="doorS" style="display:none" transform="rotate(180 300 300)"><use href="#exit"/><g transform="rotate(-180 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">S</text></g></g><g id="doorW" style="display:none" transform="rotate(270 300 300)"><use href="#exit"/><g transform="rotate(-270 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">W</text></g></g><g id="plaque" style="display:none">
+<g transform="rotate(0 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(90 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(180 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(270 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><rect id="shadow" width="600" height="600" fill="#03091a" opacity=".72"/><g id="doorN" style="display:none" transform="rotate(0 300 300)"><use href="#exit"/><g transform="rotate(0 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">N</text></g></g><g id="doorE" style="display:none" transform="rotate(90 300 300)"><use href="#exit"/><g transform="rotate(-90 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">E</text></g></g><g id="doorS" style="display:none" transform="rotate(180 300 300)"><use href="#exit"/><g transform="rotate(-180 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">S</text></g></g><g id="doorW" style="display:none" transform="rotate(270 300 300)"><use href="#exit"/><g transform="rotate(-270 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">W</text></g></g><g id="plaque" style="display:none">
 <rect x="-24" y="-24" width="48" height="48" rx="3" fill="#10191b" stroke="#e6be79" stroke-width="3"/>
 <text id="wallNumber" y="13" fill="#fff7d9" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="bold"></text>
 </g></svg>
@@ -170,8 +174,8 @@ for(const path of paths){
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),admin=params.get('preview')==='play',demo=params.get('demo')==='1'&&!admin;
 const palette={
- Red:'#bc202f',Orange:'#ef7617',Yellow:'#ffdb32',Green:'#138444',
- Blue:'#185bc0',Purple:'#8037b7',Pink:'#ff80ba',Brown:'#754124'
+ Red:'#e22b37',Orange:'#ef7617',Yellow:'#ffdb32',Green:'#16a358',
+ Blue:'#287be7',Purple:'#994ce2',Pink:'#ff80ba',Brown:'#935332'
 };
 const stripeOrder=['Blue','Pink','Brown','Yellow','Purple','Red','Green','Orange'];
 const rugRooms={
@@ -181,7 +185,7 @@ const rugRooms={
 const rugs=new Map(Object.entries(rugRooms).flatMap(([color,ids])=>ids.split(' ').map(id=>[id,color])));
 const numbers={'42':4,'33':9,'52':0,'64':7,'24':6,'55':2,'37':9,'23':4};
 const wallCenters={N:'300 66',S:'300 534',W:'66 300',E:'534 300'};
-const initial=()=>({room:'31',seen:['31'],steps:0,lightsOn:false,leverOn:false});
+const initial=()=>({room:'31',seen:['31'],steps:0,lightsOn:true,leverOn:false});
 let state=initial();
 const plateRooms=['57','54'];
 const resetKey='perplexmas:maze:door-reset';
@@ -253,8 +257,9 @@ function render(){
  $('lever').setAttribute('aria-checked',String(!!state.leverOn));
  $('rug').setAttribute('fill',lit?(changed?'#858585':palette[color]):'#414752');
  $('bands').hidden=!(changed&&!lit);
- $('bands').style.background=$('bands').hidden?'none':'linear-gradient(to bottom,'+
-  stripeOrder.map((name,i)=>palette[name]+' '+(i*12.5)+'% '+((i+1)*12.5)+'%').join(',')+')';
+ if(!$('bands').hidden&&!$('bands').childElementCount){
+  $('bands').innerHTML=stripeOrder.map(name=>'<i style="--yarn:'+palette[name]+'"></i>').join('');
+ }
  $('plaque').style.display=number!==undefined?'inline':'none';
  $('wallNumber').textContent=number??'';
  if(number!==undefined){
