@@ -65,6 +65,14 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 #bands i:before,#bands i:after{content:"";width:1.55cqw;height:1.55cqw;background:#14121c88;transform:rotate(45deg)}
 #room #bands:not([hidden])+#place{inset:24% 30% auto;display:flex;align-items:center;justify-content:center;gap:1.6cqw}
 #bands:not([hidden])+#place #coord{font-size:4.8cqw}
+#keypad{width:min(92vw,340px);max-height:94dvh;text-align:center;background:linear-gradient(#15443d,#092723);box-shadow:0 12px 60px #000a}
+#digits{display:block;margin:12px 0 6px;background:#031714;color:#ffe0a3;font:600 clamp(21px,6vw,27px) monospace;letter-spacing:.24em;padding:12px 0;border:1px solid #91784d;border-radius:8px}
+#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+#keys button{font-size:21px;min-height:clamp(44px,7dvh,58px)}
+#keys button:active{background:#347462}
+#keys #submitCode{font-size:16px;background:#efd19a;color:#142e27}
+#codeStatus{font-size:14px;min-height:1.4em}
+#cancelCode{width:100%;background:transparent}
 </style></head>
 <body>
 <main hidden>
@@ -148,6 +156,13 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 <footer><span id="visited"></span><span id="moves"></span></footer>
 <nav><button id="view" hidden>View map</button><button id="reset">Start over</button></nav><button hidden id="relock">Reset door lock</button>
 </main>
+<dialog id="keypad" aria-labelledby="keyTitle">
+<small id="keyTitle">West door · Passcode</small>
+<output id="digits" aria-label="Entered digits"></output>
+<div id="codeStatus" role="status"></div>
+<div id="keys"><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="Backspace" aria-label="Delete last digit">⌫</button><button data-key="0">0</button><button data-key="Enter" id="submitCode" autofocus>Enter</button></div>
+<button id="cancelCode">Cancel</button>
+</dialog>
 <dialog id="sheet"><small><span id="mapTitle">Maze · Test map</span></small><svg id="map" viewBox="0 0 352 405" role="img" aria-label="All passages with the current room marked in gold"></svg><div>Gold · You &nbsp; / &nbsp; Green · Visited</div><form method="dialog"><button>Close map</button></form></dialog>
 <script src="puzzle-save.js?v=1"></script>
 <script>
@@ -194,6 +209,8 @@ function revision(){try{return localStorage.getItem(resetKey)||'0'}catch{return 
 let version=revision();
 let timer;
 function clearDoor(){
+ if(keypad.open)keypad.close();
+ state.codeSolved=false;
  state.doorOpen=false;
  state.press=null;
  state.doorVersion=version;
@@ -213,7 +230,7 @@ function pressFloor(){
 function updateDoor(){
  clearTimeout(timer);
  const here=plateRooms.includes(state.room);
- const locked=state.room==='38'&&!state.doorOpen;
+ const locked=state.room==='38'&&!(state.doorOpen&&state.codeSolved);
  $('lockIcon').hidden=!locked;
  $('W').setAttribute('aria-label',locked?'West door, locked':'West door');
  $('plate').hidden=!here;
@@ -225,7 +242,7 @@ function updateDoor(){
   $('hint').textContent='One button pressed · '+Math.max(1,Math.ceil(left/1000))+'s left';
   timer=setTimeout(updateDoor,Math.min(250,left+1));
  }else if(here){
-  $('hint').textContent=state.doorOpen?'Both buttons pressed. Door unlocked!':'Tap the floor button.';
+  $('hint').textContent=state.doorOpen?(state.codeSolved?'Door unlocked!':'Both buttons pressed.'):'Tap the floor button.';
  }else if(state.room==='63'){
   $('hint').textContent=state.leverOn?'The lever is down.':'Tap the lever to pull it.';
  }else if(locked){
@@ -274,11 +291,44 @@ function render(){
  if(demo){try{localStorage.setItem('maze-demo-v1',JSON.stringify(state))}catch{$('hint').textContent='Saving unavailable on this device.'}}
  else puzzleSave.write(state);
 }
+const passcode=stripeOrder.map(color=>numbers[Object.keys(numbers).find(id=>rugs.get(id)===color)]).join('');
+const keypad=$('keypad');
+let entry='';
+function displayCode(message='Enter eight digits.'){
+ $('digits').textContent=entry.padEnd(8,'–');
+ $('codeStatus').textContent=message;
+}
+function keyPress(key){
+ if(!keypad.open||state.room!=='38'||!state.lightsOn)return;
+ if(key==='Enter'){
+  if(entry.length!==8)return displayCode('Enter all eight digits.');
+  if(entry!==passcode){entry='';return displayCode('Incorrect code. Try again.')}
+  keypad.close();
+  acceptCode();
+  return;
+ }
+ if(key==='Backspace')entry=entry.slice(0,-1);
+ else if(/^[0-9]$/.test(key)&&entry.length<8)entry+=key;
+ displayCode(entry.length===8?'Press Enter to submit.':undefined);
+}
+$('keys').onclick=e=>keyPress(e.target.dataset.key);
+$('cancelCode').onclick=()=>keypad.close();
+function acceptCode(){
+ state.codeSolved=true;
+ if(state.doorOpen)move('W');
+ else{render();$('hint').textContent='Code accepted. The floor lock is still engaged.'}
+}
 function move(d){
+ if(keypad.open)return;
  const next=rooms.get(state.room)[d];
  if(!next)return;
+ if(state.room==='38'&&next==='28'&&!state.codeSolved){
+  if(!state.lightsOn){$('hint').textContent='The keypad has no power.';return}
+  entry='';displayCode();keypad.showModal();
+  return;
+ }
  if(state.room==='38'&&next==='28'&&!state.doorOpen){
-  $('hint').textContent='The west door is locked.';
+  $('hint').textContent='The floor lock is still engaged.';
   return;
  }
  state.room=next;state.steps++;
@@ -321,7 +371,7 @@ async function start(){
   canJump=true;
   $('relock').hidden=false;
   $('relock').onclick=()=>{
-   if(!confirm('Relock the door and clear the button timer for all maze saves in this browser?'))return;
+   if(!confirm('Reset the keypad, relock the door and clear the button timer for all maze saves in this browser?'))return;
    version=String(Date.now());
    try{localStorage.setItem(resetKey,version)}catch{alert('Could not save the reset.');return}
    clearDoor();render();
@@ -368,11 +418,18 @@ async function start(){
   render();
  };
  $('reset').onclick=()=>{if(confirm('Restart the maze? An unlocked door will stay open.')){
-  state={...initial(),doorOpen:state.doorOpen===true,doorVersion:version};render()
+  state={...initial(),codeSolved:state.codeSolved===true,doorOpen:state.doorOpen===true,doorVersion:version};render()
  }};
  for(const d of 'NWES')$(d).onclick=()=>move(d);
  document.addEventListener('keydown',e=>{
   const d={ArrowUp:'N',ArrowDown:'S',ArrowLeft:'W',ArrowRight:'E'}[e.key];
+  if(keypad.open){
+   if(e.key==="Enter"&&e.target===$('cancelCode'))return;
+   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^(?:[0-9]|Enter|Backspace)$/.test(e.key)){
+    e.preventDefault();if(!e.repeat)keyPress(e.key);
+   }
+   return;
+  }
   if(d&&!$('sheet').open){e.preventDefault();if(!e.repeat)move(d)}
  });
  document.querySelector('main').hidden=false;render();
