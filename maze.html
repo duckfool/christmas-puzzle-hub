@@ -202,6 +202,7 @@ const numbers={'42':4,'33':9,'52':0,'64':7,'24':6,'55':2,'37':9,'23':4};
 const wallCenters={N:'300 66',S:'300 534',W:'66 300',E:'534 300'};
 const initial=()=>({room:'31',seen:['31'],steps:0,lightsOn:true,leverOn:false});
 let state=initial();
+const buttonWindowMs=10000;
 const plateRooms=['57','54'];
 const resetKey='perplexmas:maze:door-reset';
 function revision(){try{return localStorage.getItem(resetKey)||'0'}catch{return '0'}}
@@ -218,7 +219,7 @@ function pressFloor(){
  if(state.doorOpen||!plateRooms.includes(state.room))return;
  const now=Date.now(), first=state.press;
  if(first && first.room!==state.room && plateRooms.includes(first.room) &&
-    now>=first.at && now-first.at<=30000){
+    now>=first.at && now-first.at<=buttonWindowMs){
   state.doorOpen=true;
   state.press=null;
  }else{
@@ -233,7 +234,7 @@ function updateDoor(){
  $('lockIcon').hidden=!locked;
  $('W').setAttribute('aria-label',locked?'West door, locked':'West door');
  $('plate').hidden=!here;
- const left=state.press?30000-(Date.now()-state.press.at):-1;
+ const left=state.press?buttonWindowMs-(Date.now()-state.press.at):-1;
  if(left<0)state.press=null;
  const active=!!state.press;
  $('plate').setAttribute('aria-pressed',String(!!state.doorOpen||state.press?.room===state.room));
