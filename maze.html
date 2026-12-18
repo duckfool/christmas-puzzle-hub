@@ -65,17 +65,15 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 #bands i:before,#bands i:after{content:"";width:1.55cqw;height:1.55cqw;background:#14121c88;transform:rotate(45deg)}
 #room #bands:not([hidden])+#place{inset:24% 30% auto;display:flex;align-items:center;justify-content:center;gap:1.6cqw}
 #bands:not([hidden])+#place #coord{font-size:4.8cqw}
-#keypad{width:min(92vw,340px);max-height:94dvh;text-align:center;background:linear-gradient(#15443d,#092723);box-shadow:0 12px 60px #000a}
-#digits{display:block;margin:12px 0 6px;background:#031714;color:#ffe0a3;font:600 clamp(21px,6vw,27px) monospace;letter-spacing:.24em;padding:12px 0;border:1px solid #91784d;border-radius:8px}
-#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
-#keys button{font-size:21px;min-height:clamp(44px,7dvh,58px)}
-#keys button:active{background:#347462}
-#keys #submitCode{font-size:16px;background:#efd19a;color:#142e27}
-#codeStatus{font-size:14px;min-height:1.4em}
-#cancelCode{width:100%;background:transparent}
-#room #panel{width:22%;height:20%;top:2%;left:39%;border:2px solid #d4b274;background:#122322;box-shadow:0 3px 6px #000a;color:#ffda87;font:700 3cqw system-ui}
-#panel:before{content:"";display:block;margin:0 auto 1cqw;width:10cqw;height:8cqw;background:radial-gradient(circle,#ffda87 38%,transparent 42%) 0 0/33.33% 33.33%}
-#panel:disabled{display:block!important;filter:brightness(.45) grayscale(1)}
+#keypad{position:absolute;inset:22% 24%;margin:0;min-width:0;padding:1.5cqw;display:grid;grid-template-rows:repeat(4,1fr);gap:1cqw;background:#231810;border:.7cqw solid #ac864c;border-radius:2cqw;box-shadow:0 0 0 .7cqw #241812,0 1cqw 2cqw #0009}
+#room #keypad button{display:block;position:static;width:100%;height:100%;color:#ffe5b4;font:600 5cqw Georgia;background:linear-gradient(#285047,#10332e);border:1px solid #b89b62;box-shadow:inset 0 -.65cqw #071a18;border-radius:1cqw}
+#keypad{grid-template-columns:repeat(3,1fr)}
+#room #keypad #submitCode{font:700 3.6cqw system-ui;color:#291c12;background:#e4bd77}
+#room #keypad button:active{transform:translateY(.4cqw);box-shadow:none}
+#room[data-light="off"] #keypad{filter:grayscale(1) brightness(.32)}
+#room #keypad:not([hidden])~#place{inset:3% 20% auto;display:flex;align-items:center;justify-content:center;gap:1.5cqw}
+#keypad:not([hidden])~#place #coord{font-size:4.5cqw}
+#digits{position:absolute;inset:10% 24% auto;background:#061613;color:#ffe0a3;font:600 5cqw/1.8 monospace;letter-spacing:.23em;border:1px solid #ad9159;border-radius:1cqw}
 </style></head>
 <body>
 <main hidden>
@@ -122,17 +120,17 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 
 </defs>
 <rect width="600" height="600" fill="url(#oak)"/><rect width="600" height="600" fill="url(#shade)"/>
-<rect x="195" y="192" width="210" height="222" rx="5" fill="#431e16" opacity=".7"/>
+<g id="carpet"><rect x="195" y="192" width="210" height="222" rx="5" fill="#431e16" opacity=".7"/>
 <path d="M202 190H398M202 411H398" stroke="#eed5a2" stroke-width="16" stroke-dasharray="4 5"/>
 <g id="rugSurface"><rect id="rug" x="195" y="194" width="210" height="212" fill="#414752" stroke="#551c1c" stroke-width="5"/>
 <rect id="rugShade" x="195" y="194" width="210" height="212" fill="#03091a" opacity=".72" style="display:none"/></g>
 <rect x="204" y="203" width="192" height="194" fill="none" stroke="#e1b16d" stroke-width="3"/>
 <rect x="213" y="212" width="174" height="176" fill="none" stroke="#e1b16d" stroke-width="4" stroke-dasharray="4 7"/>
-<g transform="rotate(0 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(90 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(180 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(270 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><rect id="shadow" width="600" height="600" fill="#03091a" opacity=".72"/><g id="doorN" style="display:none" transform="rotate(0 300 300)"><use href="#exit"/><g transform="rotate(0 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">N</text></g></g><g id="doorE" style="display:none" transform="rotate(90 300 300)"><use href="#exit"/><g transform="rotate(-90 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">E</text></g></g><g id="doorS" style="display:none" transform="rotate(180 300 300)"><use href="#exit"/><g transform="rotate(-180 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">S</text></g></g><g id="doorW" style="display:none" transform="rotate(270 300 300)"><use href="#exit"/><g transform="rotate(-270 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">W</text></g></g><g id="plaque" style="display:none">
+</g><g transform="rotate(0 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(90 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(180 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><g transform="rotate(270 300 300)"><use href="#wall"/><path d="M271 238H289L300 228L311 238H329M300 228V245" stroke="#efc280" stroke-width="3" fill="none"/></g><rect id="shadow" width="600" height="600" fill="#03091a" opacity=".72"/><g id="doorN" style="display:none" transform="rotate(0 300 300)"><use href="#exit"/><g transform="rotate(0 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">N</text></g></g><g id="doorE" style="display:none" transform="rotate(90 300 300)"><use href="#exit"/><g transform="rotate(-90 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">E</text></g></g><g id="doorS" style="display:none" transform="rotate(180 300 300)"><use href="#exit"/><g transform="rotate(-180 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">S</text></g></g><g id="doorW" style="display:none" transform="rotate(270 300 300)"><use href="#exit"/><g transform="rotate(-270 300 78)"><rect x="282" y="60" width="36" height="36" rx="6" fill="#26312c" stroke="#edc17b" stroke-width="2"/><text x="300" y="87" font-size="26" font-family="Georgia,serif" text-anchor="middle" fill="#fff3c9">W</text></g></g><g id="plaque" style="display:none">
 <rect x="-24" y="-24" width="48" height="48" rx="3" fill="#10191b" stroke="#e6be79" stroke-width="3"/>
 <text id="wallNumber" y="13" fill="#fff7d9" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="bold"></text>
 </g></svg>
-<button id="panel" hidden>Keypad</button><button type="button" id="plate" hidden aria-label="Floor button" aria-pressed="false"></button>
+<output id="digits" aria-label="Entered digits" hidden></output><fieldset id="keypad" aria-label="Final passcode" hidden><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="Backspace" aria-label="Delete last digit">⌫</button><button data-key="0">0</button><button data-key="Enter" id="submitCode">Enter</button></fieldset><button type="button" id="plate" hidden aria-label="Floor button" aria-pressed="false"></button>
 <span id="lockIcon" hidden aria-hidden="true"><svg viewBox="0 0 48 54">
 <path d="M12 24V16a12 12 0 0 1 24 0v8" fill="none" stroke="#181511" stroke-width="10"/>
 <path d="M12 24V16a12 12 0 0 1 24 0v8" fill="none" stroke="#fff1cb" stroke-width="5"/>
@@ -160,13 +158,7 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 <footer><span id="visited"></span><span id="moves"></span></footer>
 <nav><button id="view" hidden>View map</button><button id="reset">Start over</button></nav><button hidden id="relock">Reset door lock</button>
 </main>
-<dialog id="keypad" aria-labelledby="keyTitle">
-<small id="keyTitle">Final passcode</small>
-<output id="digits" aria-label="Entered digits"></output>
-<div id="codeStatus" role="status"></div>
-<div id="keys"><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="Backspace" aria-label="Delete last digit">⌫</button><button data-key="0">0</button><button data-key="Enter" id="submitCode">Enter</button></div>
-<button id="cancelCode">Cancel</button>
-</dialog>
+
 <dialog id="sheet"><small><span id="mapTitle">Maze · Test map</span></small><svg id="map" viewBox="0 0 352 405" role="img" aria-label="All passages with the current room marked in gold"></svg><div>Gold · You &nbsp; / &nbsp; Green · Visited</div><form method="dialog"><button>Close map</button></form></dialog>
 <script src="puzzle-progress.js?v=2"></script><script src="puzzle-save.js?v=1"></script>
 <script>
@@ -213,7 +205,7 @@ function revision(){try{return localStorage.getItem(resetKey)||'0'}catch{return 
 let version=revision();
 let timer;
 function clearDoor(){
- if(keypad.open)keypad.close();
+ entry="";
  state.mazeWon=false;
  state.doorOpen=false;
  state.press=null;
@@ -250,7 +242,7 @@ function updateDoor(){
  }else if(state.room==='63'){
   $('hint').textContent=state.leverOn?'The lever is down.':'Tap the lever to pull it.';
  }else if(state.room==='28'){
-  $('hint').textContent=state.mazeWon?'Maze complete!':state.lightsOn?'Tap the keypad to enter the final passcode.':'The keypad has no power.';
+  $('hint').textContent=state.mazeWon?'Maze complete!':state.lightsOn?'Enter the passcode on the floor.':'The keypad has no power.';
  }else if(locked){
   $('hint').textContent='The west door is locked.';
  }else{
@@ -271,9 +263,12 @@ function render(){
  }
  const changed=room==='38'&&state.leverOn===true;
  const lit=state.lightsOn===true;
- $('panel').hidden=room!=='28';
- $('panel').disabled=!lit;
- $('panel').textContent=state.mazeWon?'Solved':'Keypad';
+ $('carpet').style.display=room==='28'?'none':'';
+ keypad.hidden=room!=='28';
+ keypad.disabled=!lit||!!state.mazeWon;
+ $('digits').hidden=keypad.hidden||!lit;
+ if(keypad.hidden||keypad.disabled)entry='';
+ $('digits').textContent=state.mazeWon?'SOLVED':entry.padEnd(8,'–');
  $('lightSwitch').hidden=room!=='67';
  $('lightSwitch').setAttribute('aria-checked',String(state.lightsOn===true));
  updateDoor();
@@ -297,7 +292,7 @@ function render(){
   const wall=[...'NSWE'].find(dir=>!rooms.get(room)[dir]);
   $('plaque').setAttribute('transform','translate('+wallCenters[wall]+')');
  }
- $('description').textContent=(number!==undefined?'Wall number '+number+'. ':'')+(changed?(lit?'Gray rug.':'Rug stripes from top to bottom, '+stripeOrder.join(', ')+'.'):(lit?color+' rug.':''));
+ $('description').textContent=room==='28'?'Floor keypad.':(number!==undefined?'Wall number '+number+'. ':'')+(changed?(lit?'Gray rug.':'Rug stripes from top to bottom, '+stripeOrder.join(', ')+'.'):(lit?color+' rug.':''));
  if(demo){try{localStorage.setItem('maze-demo-v1',JSON.stringify(state))}catch{$('hint').textContent='Saving unavailable on this device.'}}
  else puzzleSave.write(state);
 }
@@ -306,13 +301,8 @@ const keypad=$('keypad');
 let entry='';
 function displayCode(message='Enter eight digits.'){
  $('digits').textContent=entry.padEnd(8,'–');
- $('codeStatus').textContent=message;
+ $('hint').textContent=message;
 }
-$('panel').onclick=()=>{
- if(state.room!=='28'||!state.lightsOn)return;
- if(state.mazeWon)return showWin();
- entry='';displayCode();keypad.showModal();
-};
 function showWin(){
  $('won').hidden=false;
  $('won').focus();
@@ -324,11 +314,11 @@ function acceptCode(){
  if(!demo&&!admin)window.recordPuzzleCompletion('maze');
 }
 function keyPress(key){
- if(!keypad.open||state.room!=='28'||!state.lightsOn)return;
+ if(keypad.disabled||state.room!=='28'||!state.lightsOn)return;
  if(key==='Enter'){
   if(entry.length!==8)return displayCode('Enter all eight digits.');
   if(entry!==passcode){entry='';return displayCode('Incorrect code. Try again.')}
-  keypad.close();
+  entry="";
   acceptCode();
   return;
  }
@@ -336,10 +326,10 @@ function keyPress(key){
  else if(/^[0-9]$/.test(key)&&entry.length<8)entry+=key;
  displayCode(entry.length===8?'Press Enter to submit.':undefined);
 }
-$('keys').onclick=e=>keyPress(e.target.dataset.key);
-$('cancelCode').onclick=()=>keypad.close();
+keypad.onclick=e=>{if(e.target.dataset.key)keyPress(e.target.dataset.key)};
+
 function move(d){
- if(keypad.open)return;
+
  const next=rooms.get(state.room)[d];
  if(!next)return;
  if(state.room==='38'&&next==='28'&&!state.doorOpen){
@@ -438,8 +428,8 @@ async function start(){
  for(const d of 'NWES')$(d).onclick=()=>move(d);
  document.addEventListener('keydown',e=>{
   const d={ArrowUp:'N',ArrowDown:'S',ArrowLeft:'W',ArrowRight:'E'}[e.key];
-  if(keypad.open){
-   if(e.key==="Enter"&&e.target===$('cancelCode'))return;
+  if(!keypad.hidden&&!keypad.disabled&&!$('sheet').open&&!d){
+   if(e.key==='Enter'&&e.target.tagName==='BUTTON'&&!keypad.contains(e.target))return;
    if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^(?:[0-9]|Enter|Backspace)$/.test(e.key)){
     e.preventDefault();if(!e.repeat)keyPress(e.key);
    }
