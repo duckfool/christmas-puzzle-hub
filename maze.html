@@ -135,6 +135,10 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 <rect x="136" y="23" width="328" height="86" rx="8" fill="#17211f" stroke="#deb674" stroke-width="4"/>
 <g fill="#fff0be"><rect x="159.5" y="43" width="30" height="12" rx="3"/><circle cx="202.5" cy="49" r="6"/><circle cx="221.5" cy="49" r="6"/><circle cx="261.5" cy="49" r="6"/><rect x="274.5" y="43" width="30" height="12" rx="3"/><circle cx="338.5" cy="49" r="6"/><rect x="351.5" y="43" width="30" height="12" rx="3"/><circle cx="394.5" cy="49" r="6"/><circle cx="434.5" cy="49" r="6"/></g>
 <g fill="#fff0be"><rect x="153" y="77" width="30" height="12" rx="3"/><rect x="190" y="77" width="30" height="12" rx="3"/><rect x="227" y="77" width="30" height="12" rx="3"/><rect x="264" y="77" width="30" height="12" rx="3"/><rect x="301" y="77" width="30" height="12" rx="3"/><circle cx="365" cy="83" r="6"/><circle cx="384" cy="83" r="6"/><circle cx="403" cy="83" r="6"/><circle cx="422" cy="83" r="6"/><circle cx="441" cy="83" r="6"/></g>
+</g><g id="morse22" style="display:none" aria-hidden="true">
+<rect x="82" y="491" width="436" height="86" rx="8" fill="#17211f" stroke="#deb674" stroke-width="4"/>
+<g fill="#fff0be"><rect x="97.5" y="512" width="20" height="10" rx="3"/><circle cx="127.5" cy="517" r="5"/><rect x="137.5" y="512" width="20" height="10" rx="3"/><circle cx="167.5" cy="517" r="5"/><rect x="192.5" y="512" width="20" height="10" rx="3"/><rect x="217.5" y="512" width="20" height="10" rx="3"/><rect x="242.5" y="512" width="20" height="10" rx="3"/><rect x="282.5" y="512" width="20" height="10" rx="3"/><circle cx="312.5" cy="517" r="5"/><rect x="322.5" y="512" width="20" height="10" rx="3"/><circle cx="352.5" cy="517" r="5"/><rect x="377.5" y="512" width="20" height="10" rx="3"/><rect x="402.5" y="512" width="20" height="10" rx="3"/><rect x="427.5" y="512" width="20" height="10" rx="3"/><circle cx="472.5" cy="517" r="5"/><rect x="482.5" y="512" width="20" height="10" rx="3"/></g>
+<g fill="#fff0be"><circle cx="135" cy="551" r="5"/><circle cx="150" cy="551" r="5"/><rect x="160" y="546" width="20" height="10" rx="3"/><rect x="185" y="546" width="20" height="10" rx="3"/><rect x="210" y="546" width="20" height="10" rx="3"/><circle cx="255" cy="551" r="5"/><rect x="265" y="546" width="20" height="10" rx="3"/><rect x="290" y="546" width="20" height="10" rx="3"/><rect x="315" y="546" width="20" height="10" rx="3"/><rect x="340" y="546" width="20" height="10" rx="3"/><rect x="380" y="546" width="20" height="10" rx="3"/><rect x="405" y="546" width="20" height="10" rx="3"/><circle cx="435" cy="551" r="5"/><circle cx="450" cy="551" r="5"/><circle cx="465" cy="551" r="5"/></g>
 </g></svg>
 <output id="digits" aria-label="Entered digits" hidden></output><fieldset id="keypad" aria-label="Final passcode" hidden><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="Backspace" aria-label="Delete last digit">⌫</button><button data-key="0">0</button><button data-key="Enter" id="submitCode">Enter</button></fieldset><button type="button" id="plate" hidden aria-label="Floor button" aria-pressed="false"></button>
 <span id="lockIcon" hidden aria-hidden="true"><svg viewBox="0 0 48 54">
@@ -302,13 +306,14 @@ function render(){
   $('bands').innerHTML=stripeOrder.map(name=>'<i style="--yarn:'+palette[name]+'"></i>').join('');
  }
  $('plaque').style.display=number!==undefined?'inline':'none';
+ $('morse22').style.display=room==='22'?'inline':'none';
  $('morse').style.display=room==='25'?'inline':'none';
  $('wallNumber').textContent=number??'';
  if(number!==undefined){
   const wall=[...'NSWE'].find(dir=>!rooms.get(room)[dir]);
   $('plaque').setAttribute('transform','translate('+wallCenters[wall]+')');
  }
- $('description').textContent=(room==='25'?'North wall. Dash dot dot, dot dash, dot dash dot, dot, five dashes, five dots. ':'')+(room==='28'?'Floor keypad.':(number!==undefined?'Wall number '+number+'. ':'')+(changed?(lit?'Gray rug.':'Rug stripes from top to bottom, '+stripeOrder.join(', ')+'.'):(lit?color+' rug.':'')));
+ $('description').textContent=(room==='22'?'South wall. dash dot dash dot, dash dash dash, dash dot dash dot, dash dash dash, dot dash, dot dot dash dash dash, dot dash dash dash dash, dash dash dot dot dot. ':room==='25'?'North wall. Dash dot dot, dot dash, dot dash dot, dot, five dashes, five dots. ':'')+(room==='28'?'Floor keypad.':(number!==undefined?'Wall number '+number+'. ':'')+(changed?(lit?'Gray rug.':'Rug stripes from top to bottom, '+stripeOrder.join(', ')+'.'):(lit?color+' rug.':'')));
  if(demo){try{localStorage.setItem('maze-demo-v1',JSON.stringify(state))}catch{$('hint').textContent='Saving unavailable on this device.'}}
  else puzzleSave.write(state);
 }
