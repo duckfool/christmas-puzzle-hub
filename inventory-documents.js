@@ -24,6 +24,7 @@
   }
 
   function metadata(item) {
+    if(item.journalPages)return {...metadata({...item,journalPages:null}),section:'document'};
     const text = String(item.description || '');
     const match = text.match(metadataPattern);
     const defaultUrl = defaultDocuments.get(item.item_id) || '';
@@ -45,7 +46,9 @@
   async function get(path) {
     const response = await fetch(api + path, { cache: 'no-store' });
     if (!response.ok) throw Error('Could not load ' + path.split('?')[0]);
-    return response.json();
+    const data=await response.json();
+    if(path==='/player-inventory'&&Array.isArray(data.items)&&window.MazeJournal)data.items=window.MazeJournal.combine(data.items);
+    return data;
   }
 
   async function visibleDocuments(items, username) {

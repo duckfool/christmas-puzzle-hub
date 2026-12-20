@@ -76,6 +76,14 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 #digits{position:absolute;inset:10% 24% auto;background:#061613;color:#ffe0a3;font:600 5cqw/1.8 monospace;letter-spacing:.23em;border:1px solid #ad9159;border-radius:1cqw}
 #countdown{position:absolute;top:2%;right:2%;z-index:3;pointer-events:none;display:grid;place-items:center;width:20%;height:17%;background:#102421f5;color:#ffe3a0;border:2px solid #c39960;border-radius:3cqw;font:800 12cqw/1 system-ui;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px #0009}
 #countdown[data-urgent="true"]{background:#731e21;color:white}
+#room #journalPickup{left:15%;top:60%;width:19%;height:19%;min-width:46px;min-height:46px;filter:drop-shadow(0 3px 3px #120800);transform:rotate(-11deg)}
+#journalPickup img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#bookFallback{font-size:11cqw}
+#journalReader{max-height:94dvh;padding:10px}
+#journalArt{display:block;width:100%;max-height:68dvh;object-fit:contain;margin:8px auto}
+#journalTabs{display:flex;gap:5px;justify-content:center}
+#journalTabs button{font-size:14px}
+#journalSetup{margin:8px}
 </style></head>
 <body>
 <main hidden>
@@ -164,14 +172,19 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 <rect x="39" y="22" width="42" height="19" rx="7" fill="#bc3827" stroke="#311616" stroke-width="3"/>
 <path d="M45 27H75" stroke="#ff9070" stroke-width="3" stroke-linecap="round"/></g></svg></button>
 <span id="countdown" role="timer" aria-label="Seconds remaining" hidden></span>
+<button id="journalPickup" hidden><img alt=""><span id="bookFallback" hidden>📖</span></button>
 <div id="bands" hidden aria-hidden="true"></div><div id="place" aria-live="polite"><small id="label"></small><span id="coord"></span><span id="description" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></span></div><button id="N" aria-label="North door" disabled></button><button id="E" aria-label="East door" disabled></button><button id="S" aria-label="South door" disabled></button><button id="W" aria-label="West door" disabled></button>
 </div>
 <footer><span id="visited"></span><span id="moves"></span></footer>
 <nav><button id="view" hidden>View map</button><button id="reset">Start over</button></nav><button hidden id="relock">Reset door lock</button>
+<button id="journalSetup" hidden>Set up Journal</button><div role="status" id="setupStatus"></div>
 </main>
-
+<dialog id="journalReader" aria-labelledby="journalStatus">
+<header><strong id="journalStatus"></strong><form method="dialog"><button>Close</button></form></header>
+<a id="journalFull" target="_blank" rel="noopener" hidden><img id="journalArt" alt=""></a>
+<div id="journalTabs"></div></dialog>
 <dialog id="sheet"><small><span id="mapTitle">Maze · Test map</span></small><svg id="map" viewBox="0 0 352 405" role="img" aria-label="All passages with the current room marked in gold"></svg><div>Gold · You &nbsp; / &nbsp; Green · Visited</div><form method="dialog"><button>Close map</button></form></dialog>
-<script src="puzzle-progress.js?v=2"></script><script src="puzzle-save.js?v=1"></script>
+<script src="maze-journal.js"></script><script src="puzzle-progress.js?v=2"></script><script src="puzzle-save.js?v=1"></script>
 <script>
 'use strict';
 // Each pair of digits is a column followed by a row. Only drawn paths connect.
@@ -269,6 +282,7 @@ function updateDoor(){
  }
 }
 function render(){
+ window.MazeJournal?.render(state.room,admin||demo,admin);
  $('won').hidden=!(state.mazeWon&&state.room==='28');
  const {room,seen,steps}=state;
  $('coord').textContent=room[0]+' · '+room[1];
@@ -448,6 +462,7 @@ async function start(){
  }};
  for(const d of 'NWES')$(d).onclick=()=>move(d);
  document.addEventListener('keydown',e=>{
+  if($('journalReader').open)return;
   const d={ArrowUp:'N',ArrowDown:'S',ArrowLeft:'W',ArrowRight:'E'}[e.key];
   if(!keypad.hidden&&!keypad.disabled&&!$('sheet').open&&!d){
    if(e.key==='Enter'&&e.target.tagName==='BUTTON'&&!keypad.contains(e.target))return;

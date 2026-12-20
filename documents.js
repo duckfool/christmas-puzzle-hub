@@ -57,6 +57,20 @@
       }
       article.append(files);
     }
+    if(item.journalPages){
+      for(const page of item.journalPages){
+        const details=document.createElement('details');
+        const title=document.createElement('summary');
+        title.textContent='Journal Entry '+page;
+        title.style.cssText='padding:14px 0;cursor:pointer;color:#ffe2a2;font-weight:bold';
+        const path=window.MazeJournal.url(page);
+        const full=link('',path);
+        const image=document.createElement('img');
+        image.alt=title.textContent;image.loading='lazy';image.src=path;
+        image.style.cssText='display:block;width:100%;height:auto';
+        full.append(image);details.append(title,full);article.append(details);
+      }
+    }
     return article;
   }
 
