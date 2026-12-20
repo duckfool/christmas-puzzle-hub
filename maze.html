@@ -221,7 +221,7 @@ for(const path of paths){
  });
 }
 const $=id=>document.getElementById(id);
-const params=new URLSearchParams(location.search),admin=params.get('preview')==='play',demo=params.get('demo')==='1'&&!admin;
+const params=new URLSearchParams(location.search),winPreview=params.get('preview')==='win',admin=winPreview||params.get('preview')==='play',demo=params.get('demo')==='1'&&!admin;
 const palette={
  Red:'#e22b37',Orange:'#ef7617',Yellow:'#ffdb32',Green:'#16a358',
  Blue:'#287be7',Purple:'#994ce2',Pink:'#ff80ba',Brown:'#935332'
@@ -429,6 +429,15 @@ async function start(){
  if(admin){
   const token=sessionStorage.getItem('perplex-mas-admin-token');
   if(!token||!(await (await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'})).json()).authenticated)return location.replace('admin.html');
+  if(winPreview){
+   $('back').href='admin.html';
+   $('back').textContent='Return to Admin';
+   $('resumeMaze').onclick=()=>location.assign('maze.html?preview=play');
+   document.querySelector('main').hidden=false;
+   state.mazeWon=true;
+   showWin();
+   return;
+  }
   canJump=true;
   $('relock').hidden=false;
   $('relock').onclick=()=>{
