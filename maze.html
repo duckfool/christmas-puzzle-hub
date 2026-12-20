@@ -84,13 +84,25 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 #journalTabs{display:flex;gap:5px;justify-content:center}
 #journalTabs button{font-size:14px}
 #journalSetup{margin:8px}
+#won{outline:none}
+#won h1{font-size:clamp(24px,6.8vw,34px);color:#ffdf96;margin:2dvh auto 6px;text-wrap:balance}
+#won p{margin:0 0 2dvh;font-size:clamp(15px,4vw,18px)}
+#photoLink{display:block;padding:0;margin:0 auto 2dvh;width:min(100%,46dvh)}
+#winPhoto{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 0 0 2px #c49b60,0 10px 24px #0006}
+#won:not([hidden])+#mazePlay{display:none}
 </style></head>
 <body>
 <main hidden>
 <header><small>10 Hours of Perplexmas</small><a href="home.html" id="back">Return to Puzzle Hub</a></header>
+<section id="won" tabindex="-1" hidden aria-labelledby="winTitle">
+<h1 id="winTitle">On our way to the New World!</h1>
+<p>Make sure all puzzles are completed</p>
+<a id="photoLink" target="_blank" rel="noopener"><img id="winPhoto" width="1152" height="1536" alt="A hand holding a model pirate ship with a straw hat skull on the sail in front of shelves of board games"></a>
+<button id="resumeMaze">Back to maze</button>
+</section>
+<div id="mazePlay">
 <h1>The Maze</h1>
 <p id="hint">Tap a door to enter the next room.</p>
-<section id="won" tabindex="-1" hidden><h1>Maze complete!</h1><p>Passcode accepted. You solved the maze.</p></section>
 <div id="room" data-light="off">
 <svg viewBox="0 0 600 600" aria-hidden="true">
 <defs>
@@ -175,10 +187,11 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 <button id="journalPickup" hidden><img alt=""><span id="bookFallback" hidden>📖</span></button>
 <div id="bands" hidden aria-hidden="true"></div><div id="place" aria-live="polite"><small id="label"></small><span id="coord"></span><span id="description" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></span></div><button id="N" aria-label="North door" disabled></button><button id="E" aria-label="East door" disabled></button><button id="S" aria-label="South door" disabled></button><button id="W" aria-label="West door" disabled></button>
 </div>
+<button id="reviewHint" hidden>View photo hint</button>
 <footer><span id="visited"></span><span id="moves"></span></footer>
 <nav><button id="view" hidden>View map</button><button id="reset">Start over</button></nav><button hidden id="relock">Reset door lock</button>
 <button id="journalSetup" hidden>Set up Journal</button><div role="status" id="setupStatus"></div>
-</main>
+</div></main>
 <dialog id="journalReader" aria-labelledby="journalStatus">
 <header><strong id="journalStatus"></strong><form method="dialog"><button>Close</button></form></header>
 <a id="journalFull" target="_blank" rel="noopener" hidden><img id="journalArt" alt=""></a>
@@ -283,7 +296,9 @@ function updateDoor(){
 }
 function render(){
  window.MazeJournal?.render(state.room,admin||demo,admin);
- $('won').hidden=!(state.mazeWon&&state.room==='28');
+ $('reviewHint').hidden=!state.mazeWon;
+ if(state.mazeWon&&state.room==='28')showWin();
+ else $('won').hidden=true;
  const {room,seen,steps}=state;
  $('coord').textContent=room[0]+' · '+room[1];
  $('label').textContent=room==='31'?'Start':'Room';
@@ -338,14 +353,19 @@ function displayCode(message='Enter eight digits.'){
  $('digits').textContent=entry.padEnd(8,'–');
  $('hint').textContent=message;
 }
+$('resumeMaze').onclick=()=>{$('won').hidden=true;$('reviewHint').focus()};
+$('reviewHint').onclick=showWin;
 function showWin(){
+ if(!state.mazeWon)return;
+ const photo='assets/maze/new-world.webp';
+ $('photoLink').href=photo;
+ if(!$('winPhoto').src)$('winPhoto').src=photo;
  $('won').hidden=false;
  $('won').focus();
 }
 function acceptCode(){
  state.mazeWon=true;
  render();
- showWin();
  if(!demo&&!admin)window.recordPuzzleCompletion('maze');
 }
 function keyPress(key){
@@ -364,6 +384,7 @@ function keyPress(key){
 keypad.onclick=e=>{if(e.target.dataset.key)keyPress(e.target.dataset.key)};
 
 function move(d){
+ if(!$('won').hidden)return;
 
  const next=rooms.get(state.room)[d];
  if(!next)return;
