@@ -392,6 +392,13 @@
     renderInventory();
   }
 
+  let ironReported = false;
+  function reportIron(data) {
+    if (previewMode || ironReported || !window.miningProgress.ironCleared(data)) return;
+    ironReported = true;
+    void window.recordPuzzleCompletion('minecraftmining', {silent:true});
+  }
+
   function update(data, animateStone) {
     for (const [number, room] of Object.entries(rooms)) {
       if (!room.state) continue;
@@ -412,6 +419,7 @@
     pickaxeIds = new Set(data.pickaxes.map(item => item.item_id));
     selectEquippedItem(equippedTool?.item_id);
     render(animateStone);
+    reportIron(data);
   }
 
   async function loadInventory() {
