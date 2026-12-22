@@ -197,7 +197,7 @@ nav{justify-content:center}#map{width:min(100%,48dvh);display:block;margin:auto}
 <a id="journalFull" target="_blank" rel="noopener" hidden><img id="journalArt" alt=""></a>
 <div id="journalTabs"></div></dialog>
 <dialog id="sheet"><small><span id="mapTitle">Maze · Test map</span></small><svg id="map" viewBox="0 0 352 405" role="img" aria-label="All passages with the current room marked in gold"></svg><div>Gold · You &nbsp; / &nbsp; Green · Visited</div><form method="dialog"><button>Close map</button></form></dialog>
-<script src="maze-journal.js"></script><script src="puzzle-progress.js?v=2"></script><script src="puzzle-save.js?v=1"></script>
+<script src="maze-journal.js"></script><script src="puzzle-progress.js?v=3"></script><script src="puzzle-save.js?v=1"></script>
 <script>
 'use strict';
 // Each pair of digits is a column followed by a row. Only drawn paths connect.
@@ -287,12 +287,25 @@ function updateDoor(){
  }else if(state.room==='63'){
   $('hint').textContent=state.leverOn?'The lever is down.':'Tap the lever to pull it.';
  }else if(state.room==='28'){
-  $('hint').textContent=state.mazeWon?'Maze complete!':state.lightsOn?'Enter the passcode on the floor.':'The keypad has no power.';
+  $('hint').textContent=state.mazeWon?'Passcode accepted.':state.lightsOn?'Enter the passcode on the floor.':'The keypad has no power.';
  }else if(locked){
   $('hint').textContent='The west door is locked.';
  }else{
   $('hint').textContent=state.room==='67'?'Tap the switch to turn the lights '+(state.lightsOn?'off.':'on.'):'Tap a door to enter the next room.';
  }
+}
+let completionPending=false;
+function checkExploration(){
+ if(admin||demo||completionPending||state.explorationSaved)return;
+ if(![...rooms.keys()].every(id=>state.seen.includes(id)))return;
+ completionPending=true;
+ const run=state;
+ window.recordPuzzleCompletion('maze',{silent:true,onSaved(){
+  completionPending=false;
+  if(state!==run){checkExploration();return}
+  state.explorationSaved=true;
+  puzzleSave.write(state);
+ }});
 }
 function render(){
  window.MazeJournal?.render(state.room,admin||demo,admin);
@@ -345,6 +358,7 @@ function render(){
  $('description').textContent=(room==='22'?'South wall. dash dot dash dot, dash dash dash, dash dot dash dot, dash dash dash, dot dash, dot dot dash dash dash, dot dash dash dash dash, dash dash dot dot dot. ':room==='25'?'North wall. Dash dot dot, dot dash, dot dash dot, dot, five dashes, five dots. ':'')+(room==='28'?'Floor keypad.':(number!==undefined?'Wall number '+number+'. ':'')+(changed?(lit?'Gray rug.':'Rug stripes from top to bottom, '+stripeOrder.join(', ')+'.'):(lit?color+' rug.':'')));
  if(demo){try{localStorage.setItem('maze-demo-v1',JSON.stringify(state))}catch{$('hint').textContent='Saving unavailable on this device.'}}
  else puzzleSave.write(state);
+ checkExploration();
 }
 const passcode=stripeOrder.map(color=>numbers[Object.keys(numbers).find(id=>rugs.get(id)===color)]).join('');
 const keypad=$('keypad');
@@ -366,7 +380,7 @@ function showWin(){
 function acceptCode(){
  state.mazeWon=true;
  render();
- if(!demo&&!admin)window.recordPuzzleCompletion('maze');
+
 }
 function keyPress(key){
  if(keypad.disabled||state.room!=='28'||!state.lightsOn)return;
