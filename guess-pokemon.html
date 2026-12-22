@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guess the Pokémon · Perplex-Mas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#24554b,#092929 70%);color:#fff8e9;min-height:100dvh;font:16px/1.5 system-ui}main{margin:auto;width:min(92%,470px);padding:16px 0 40px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header,footer{font-size:13px}header{border-bottom:1px solid #fff3;padding-bottom:12px}a,summary{color:#ffe0a1}h1,h2{font:normal clamp(30px,8vw,40px)/1.12 Georgia;text-align:center;margin:20px 0}small{display:block;color:#ffda90;text-align:center;font-weight:700;letter-spacing:.14em;text-transform:uppercase}.paper{background:repeating-linear-gradient(transparent 0 31px,#c8d0bc70 31px 32px),#fff4d8;color:#263f38;border-radius:5px;box-shadow:0 6px 0 #cead74,0 13px 25px #0004;margin:18px 0 24px;padding:18px 20px;overflow-wrap:anywhere}#intro{text-align:center;padding:32px 20px}#intro p{font:24px/1.35 Georgia;margin:18px auto 26px;max-width:260px}svg{width:104px;display:block;margin:auto}button,input{font:inherit;font-weight:650;border:1px solid #d8b978;background:#ffda93;color:#122e2a;border-radius:12px;padding:12px;min-height:48px;width:100%;touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.6;cursor:default}.secondary{background:#143936;color:#ffdfab}#begin{background:#194940;color:white}ol{list-style:none;padding:0}li{display:grid;grid-template-columns:34px 1fr;gap:8px;font:20px/1.45 Georgia;padding:10px 0}li span{font:700 14px/30px system-ui;color:#96512c}label{font-weight:600}input{background:#fffdf4;margin:8px 0 12px;font-weight:400}#message{margin:10px 0;text-align:center;color:#ffdfab}footer{border-top:1px solid #fff3;margin-top:22px;padding-top:12px}footer button{background:none;color:#ffe0a1;border:none;width:auto}summary{cursor:pointer}#finish{text-align:center} [hidden]{display:none!important}
+</style></head><body>
+<main id="app" hidden>
+<header><b>10 Hours of Perplexmas</b><a href="admin.html">Return to Admin</a></header>
+<h1>Guess the Pokémon</h1>
+<section id="intro" class="paper">
+<svg viewBox="0 0 110 96" aria-hidden="true" stroke="#173f37" stroke-width="3" stroke-linejoin="round"><g transform="rotate(-9 50 48)"><rect x="17" y="10" width="63" height="78" rx="5" fill="#387562"/><rect x="23" y="6" width="59" height="76" rx="4" fill="#fffdf1"/><path d="M16 19h13m-13 15h13M16 49h13M16 64h13M38 24h32M38 36h25M38 48h19M38 60h13" stroke-linecap="round"/></g><g transform="rotate(34 80 51)"><path d="M73 10h14v60l-7 16-7-16Z" fill="#ffcb68"/><path d="M73 22h14V10H73Z" fill="#e1806b"/><path d="M73 70h14L80 86Z" fill="#ffeaca"/><path d="M80 26v39"/></g></svg>
+<p>Get a pen and paper before you begin.</p><button id="begin">Begin</button></section>
+<section id="play" hidden>
+<small id="round"></small>
+<ol class="paper" id="hints"></ol>
+<div class="row" id="actions"><button id="hint" class="secondary">Hint</button><button id="guess">Guess</button></div>
+<form id="form" hidden><label for="answer">Which Pokémon is it?</label>
+<input id="answer" placeholder="Type a Pokémon name" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" required>
+<div class="row"><button class="secondary" id="cancel" type="button">Cancel</button><button>Submit guess</button></div></form>
+<p id="message" role="status"></p><button id="next" hidden>Next round</button>
+</section>
+<section id="finish" class="paper" hidden><h2>Three for three!</h2><p>You solved all three rounds.</p></section>
+<footer><details><summary>Preview answers</summary>Snowflake · Candy cane · Stocking</details><button id="reset">Start over</button></footer>
+</main><p id="error" hidden>Unable to verify admin access. <a href="admin.html">Return to Admin</a></p>
+<script src="puzzle-save.js?v=1"></script>
+<script>
+const rounds=[
+ {answers:['Snowflake'],hints:['I fall without getting hurt.','I have six sides.','I melt on your tongue.']},
+ {answers:['Candy cane'],hints:['I look like a walking stick.','I wear red and white stripes.','I taste like peppermint.']},
+ {answers:['Stocking'],hints:['I hang upside down from a mantel.','I have a heel and a toe.','Santa fills me with little gifts.']}
+];
+const $=id=>document.getElementById(id);
+const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/♀/g,'f').replace(/♂/g,'m').replace(/[^a-z0-9]/g,'');
+const initial=()=>({version:'sample1',index:-1,count:1,solved:false,draft:''});
+let state=initial();
+function draw(){
+ const {index,count,solved}=state,round=rounds[index];
+ $('intro').hidden=index!==-1;
+ $('finish').hidden=index!==rounds.length;
+ $('play').hidden=!round;
+ $('form').hidden=true;
+ $('message').textContent='';
+ $('answer').value=state.draft;
+ if(round){
+  $('round').textContent='Round '+(index+1)+' of '+rounds.length;
+  $('hints').replaceChildren();
+  round.hints.slice(0,count).forEach((text,i)=>{
+   const li=document.createElement('li'),n=document.createElement('span');
+   n.textContent=String(i+1).padStart(2,'0');
+   li.append(n,text);$('hints').append(li);
+  });
+  $('hint').disabled=count>=round.hints.length;
+  $('actions').hidden=solved;
+  $('next').hidden=!solved;
+  if(solved)$('message').textContent='Correct! '+round.answers[0];
+ }
+ puzzleSave.write(state);
+}
+function advance(){
+ state={...initial(),index:state.index+1};
+ draw();window.scrollTo(0,0);
+}
+async function start(){
+ const token=sessionStorage.getItem('perplex-mas-admin-token');
+ if(!token||new URLSearchParams(location.search).get('preview')!=='play')return location.replace('admin.html');
+ const res=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ if(!res.ok||!(await res.json()).authenticated)return location.replace('admin.html');
+ const saved=puzzleSave.read();
+ if(saved?.version===state.version)state=saved;
+ $('begin').onclick=$('next').onclick=advance;
+ $('hint').onclick=()=>{if(state.count<rounds[state.index].hints.length){state.count++;draw();$('actions').scrollIntoView({block:'nearest'})}};
+ $('guess').onclick=()=>{$('actions').hidden=true;$('form').hidden=false;$('answer').focus()};
+ $('cancel').onclick=()=>{draw();$('guess').focus()};
+ $('answer').oninput=()=>{state.draft=$('answer').value;puzzleSave.write(state);$('message').textContent=''};
+ $('form').onsubmit=e=>{
+  e.preventDefault();
+  const round=rounds[state.index];
+  if(!round||state.solved||$('form').hidden)return;
+  const answer=normalize($('answer').value);
+  if(!answer||!round.answers.some(a=>normalize(a)===answer)){
+   $('message').textContent=answer?'Try again, or cancel to reveal another hint.':'Enter a name.';
+   $('answer').focus();$('answer').select();return;
+  }
+  state.solved=true;state.draft='';
+  if(state.index===rounds.length-1)advance();else draw();
+ };
+ $('reset').onclick=()=>{if(confirm('Restart all three preview rounds?')){state=initial();draw()}};
+ draw();$('app').hidden=false;
+}
+start().catch(()=>{$('error').hidden=false});
+</script></body></html>
