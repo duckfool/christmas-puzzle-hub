@@ -57,6 +57,7 @@ function showItemDetail(item, isDocument){
 }
 
 function itemTile(item, isDocument){
+ if(item.item_id==='the_cipher')item={...item,name:'Christmas Card',image_url:new URL('assets/documents/cipher.webp?v=2',location.href).href};
  const button=document.createElement('button');
  button.type='button';
  button.className='inventory-tile';

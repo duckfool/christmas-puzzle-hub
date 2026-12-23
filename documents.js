@@ -27,7 +27,7 @@
     article.id = item.item_id;
     const title = document.createElement('h2');
     title.textContent = item.name || 'Document';
-    article.append(title);
+    if(item.item_id !== 'the_cipher') article.append(title);
     const { description, url } = docs.metadata(item);
     if (description) {
       const copy = document.createElement('p');
@@ -36,12 +36,12 @@
     }
     const target = docs.documentUrl(url);
     if (item.item_id === 'the_cipher') {
-      const artwork = 'assets/documents/cipher.webp';
+      const artwork = 'assets/documents/cipher.webp?v=2';
       const full = link('', artwork);
       const image = document.createElement('img');
       image.className = 'document-artwork';
       image.src = artwork;
-      image.alt = 'The Cipher, positions 1 through 10: V S J W U G U G S L. Positions 11 through 20: O G G F W K W N W F.';
+      image.alt = 'Christmas card: V S J W U G U G S L. O G G F W K W N W F.';
       full.append(image);
       article.append(full);
     } else if (item.item_id === 'map') {
