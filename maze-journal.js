@@ -50,6 +50,7 @@ async function collect(n){
  return combine(items).find(isBook).journalPages;
 }
 function show(n){
+ window.DocumentGlass.stop();
  const image=el('journalArt');
  image.src=url(n);image.alt='Journal Entry '+n;
  el('journalFull').href=image.src;
@@ -70,6 +71,9 @@ pickup.onclick=async()=>{
    const b=document.createElement('button');b.textContent='Entry '+page;
    b.onclick=()=>show(page);el('journalTabs').append(b);
   }
+  let unlocked=false;
+  try {unlocked=window.DocumentGlass.available(await inventory())} catch {}
+  window.DocumentGlass.attach(el('journalFull'),reader.querySelector('header'),unlocked);
   show(n);el('journalFull').hidden=false;
  }catch{el('journalStatus').textContent='Could not confirm this entry. Close and tap the book to retry.'}
  finally{busy=false}

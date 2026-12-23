@@ -2,7 +2,7 @@
 const INVENTORY_API='https://perplex-mas-inventory-api.duckfoolomw.workers.dev';
 'use strict';
 const docs=window.PerplexDocuments;
-let inventoryRequest=0;
+let inventoryRequest=0, glassUnlocked=false;
 
 function showInventorySection(section){
  for(const name of ['Items','Documents']){
@@ -53,6 +53,10 @@ function showItemDetail(item, isDocument){
  if(isDocument)link.href='documents.html#'+encodeURIComponent(item.item_id);
  else link.removeAttribute('href');
  document.getElementById('inventoryItemDescription').textContent=docs.metadata(item).description||'Discovered by your group';
+ const holder=document.getElementById('inventoryLens');
+ holder.replaceChildren();
+ const art=document.querySelector('#inventoryItemImage img');
+ if(isDocument&&glassUnlocked&&art)window.DocumentGlass.attach(art,holder,true,item.item_id==='the_cipher');
  detail.showModal();
 }
 
@@ -93,6 +97,7 @@ async function loadSharedInventory(){
   if(!Array.isArray(items))throw Error('Unexpected inventory response');
   const documents=await docs.visibleDocuments(items,username);
   if(request!==inventoryRequest||docs.player()!==username)return;
+  glassUnlocked=window.DocumentGlass.available(items);
   const physical=items.filter(item=>Number.isSafeInteger(Number(item.quantity)) &&
     Number(item.quantity)>0 && docs.metadata(item).section==='item');
   renderInventory(document.getElementById('inventoryItems'),physical,false);

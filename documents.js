@@ -22,7 +22,7 @@
     return anchor;
   }
 
-  function card(item) {
+  function card(item,unlocked) {
     const article = document.createElement('article');
     article.id = item.item_id;
     const title = document.createElement('h2');
@@ -62,6 +62,15 @@
       for (const [name, file] of scores) {
         const entry = document.createElement('li');
         entry.append(link(name + ' (PDF)', 'assets/documents/' + file + '_Sheet_Music.pdf'));
+        if(unlocked){
+          const score=document.createElement('details');
+          const summary=document.createElement('summary');
+          summary.textContent='Inspect '+name;
+          const page=document.createElement('img');
+          page.src='assets/documents/'+file+'_Sheet_Music.webp';
+          page.alt=name+' sheet music';page.loading='lazy';
+          score.append(summary,page);entry.prepend(score);
+        }
         files.append(entry);
       }
       article.append(files);
@@ -80,6 +89,7 @@
         full.append(image);details.append(title,full);article.append(details);
       }
     }
+    window.DocumentGlass.attach(article,article,unlocked,item.item_id==='the_cipher');
     return article;
   }
 
@@ -97,7 +107,9 @@
       if (!Array.isArray(items)) throw Error('Invalid inventory response');
       const documents = await docs.visibleDocuments(items, username);
       if (request !== requestId || docs.player() !== username) return;
-      list.replaceChildren(...documents.map(card));
+      window.DocumentGlass.stop();
+      const unlocked=window.DocumentGlass.available(items);
+      list.replaceChildren(...documents.map(item=>card(item,unlocked)));
       status.textContent = documents.length ? '' : 'Your group hasn’t unlocked any documents you can view yet.';
       const focus = document.getElementById(location.hash.slice(1));
       if (focus?.parentNode === list) focus.scrollIntoView();

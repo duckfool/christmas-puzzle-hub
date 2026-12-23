@@ -1,0 +1,28 @@
+
+.glass-toggle{width:46px;height:46px;display:inline-grid;place-items:center;flex:none;padding:0;background:#fbe1a6;color:#223b35;border:2px solid #ad8646;border-radius:50%;cursor:pointer;box-shadow:0 2px 6px #0004;touch-action:manipulation}
+.glass-toggle[aria-pressed=true]{background:#155448;color:white;box-shadow:0 0 0 3px #ffda88}
+.glass-toggle[hidden],.glass-mark[hidden],.glass-aim[hidden]{display:none!important}
+.manual-glass{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:12px;z-index:20}
+@media print{.manual-glass,.glass-toggle,.glass-lens,.glass-aim{display:none!important}}
+#documentList article{min-width:0}
+#documentList article>.glass-toggle{display:grid;position:sticky;top:7px;margin:0 0 8px auto;z-index:3}
+#documentList article a:has(img){display:block;width:100%;min-height:0}
+#documentList article img{width:100%;height:auto;display:block}
+#documentList summary{padding:12px 0;cursor:pointer}
+.inspecting{cursor:zoom-in;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.inspecting img,.inspecting a{cursor:zoom-in;-webkit-user-drag:none}
+.glass-lens,.glass-aim{box-sizing:content-box;position:fixed;transform:translate(-50%,-50%);pointer-events:none;z-index:2147483646;border-radius:50%;overflow:hidden}
+.glass-lens{width:min(180px,46vw,40dvh);aspect-ratio:1;isolation:isolate;border:5px solid #d1a559;background:#fff;box-shadow:0 0 0 2px #36291d,0 6px 22px #0007}
+.glass-lens>main{background:#f4efe3}
+.glass-lens .glass-toggle{visibility:hidden}
+.glass-lens>.glass-mark{position:absolute;top:20%;left:50%;transform:translate(-50%,-50%);color:#a22328;background:#fff;font:700 19px/1.1 Georgia,serif;white-space:nowrap;padding:2px 5px;border-radius:4px}
+.glass-aim{width:22px;height:22px;border:2px solid #ab2229;box-shadow:0 0 0 2px white}
+
+#inventoryLens:empty{display:none}
+#inventoryLens .glass-toggle{display:inline-grid}
+#journalFull:not([hidden]){display:block}
+#journalReader .glass-toggle{display:inline-grid}
+#journalReader .glass-toggle[hidden]{display:none}
+.glass-lens>img{display:block!important;object-fit:fill!important;border-radius:0!important}
+.glass-lens>article{box-sizing:border-box}
+.glass-lens>article>.glass-toggle{display:grid;margin:0 0 8px auto}
