@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Perplex-Mas | Item Manager</title>
-<style>:root{font-family:system-ui,sans-serif;color:#f7edda;background:#102821}body{max-width:1050px;margin:0 auto;padding:28px 18px}h1{font-family:Georgia,serif}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}a{color:#f9d889}.notice{background:#263b32;border:1px solid #bca16a;border-radius:12px;padding:16px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:#1b382e;border:1px solid #547363;border-radius:14px;padding:18px}.emoji{font-size:46px}.tag{display:inline-block;border-radius:30px;background:#355346;padding:5px 9px;margin:4px 4px 0 0;font-size:12px}button{padding:11px;border:0;border-radius:9px;background:#d6b46e;color:#17251d;font-weight:700;cursor:pointer;margin:4px}button:disabled{cursor:not-allowed;opacity:.55}input{padding:10px;border-radius:8px;border:1px solid #91a597;background:#fff;color:#111}label{display:block;margin:8px 0}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}select{padding:10px;border-radius:8px;background:white;color:#111;max-width:100%}.discovery-row{padding:10px 0;border-top:1px solid #547363}.discovery-row span{color:#dfd4bf}#discoveryResult[hidden],#discoveryQr[hidden],#discoveryQrLink[hidden],#discoveryQrDownload[hidden]{display:none}</style></head><body>
+<style>:root{font-family:system-ui,sans-serif;color:#f7edda;background:#102821}body{max-width:1050px;margin:0 auto;padding:28px 18px}h1{font-family:Georgia,serif}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}a{color:#f9d889}.notice{background:#263b32;border:1px solid #bca16a;border-radius:12px;padding:16px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:#1b382e;border:1px solid #547363;border-radius:14px;padding:18px}.emoji{font-size:46px}.tag{display:inline-block;border-radius:30px;background:#355346;padding:5px 9px;margin:4px 4px 0 0;font-size:12px}button{padding:11px;border:0;border-radius:9px;background:#d6b46e;color:#17251d;font-weight:700;cursor:pointer;margin:4px}button:disabled{cursor:not-allowed;opacity:.55}input{padding:10px;border-radius:8px;border:1px solid #91a597;background:#fff;color:#111}label{display:block;margin:8px 0}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}select{padding:10px;border-radius:8px;background:white;color:#111;max-width:100%}.discovery-row{padding:10px 0;border-top:1px solid #547363}.discovery-row span{color:#dfd4bf}#discoveryResult[hidden],#discoveryQr[hidden],#discoveryQrLink[hidden],#discoveryQrDownload[hidden]{display:none}</style><link rel="stylesheet" href="document-glass.css?v=1">
+<style>
+#glassPreview{box-sizing:border-box;width:min(96vw,660px);max-height:94dvh;background:#15362d;color:#fff4dd;border:1px solid #c7a667;border-radius:18px;padding:14px}
+#glassPreview::backdrop{background:#031710e0}
+#glassTools{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#glassSample{display:block;width:100%;height:auto;max-height:59dvh;object-fit:contain;margin:16px auto}
+#glassPreview p{margin:4px 0;font-size:15px;line-height:1.5}
+</style></head><body>
 <header><h1>🎄 Perplex-Mas Item Manager</h1><a href="home.html">Return to player hub</a></header>
 <section id="adminAuthGate" class="notice"><h2>Administrator verification</h2><p>Enter the ADMIN_SECRET saved in Cloudflare. It will be kept only for this browser session.</p><form id="adminAuthForm"><label for="adminSecretInput">Admin secret</label><input id="adminSecretInput" type="password" autocomplete="off" required><button type="submit">Unlock Item Manager</button></form><p id="adminAuthMessage" role="status"></p></section><section id="adminManagerContent" hidden><button id="adminSignOut" type="button">Sign out of Admin Manager</button><div class="notice"><strong>Live item catalog</strong><p>Item definitions are saved to Cloudflare. Adding an item does not unlock it for players. Lock/unlock controls update the new inventory quantity table. The player inventory uses the shared quantity table. Discovery codes can be generated below.</p></div>
 <section class="card" style="margin:20px 0"><h2>Puzzle Library</h2><p>Manage puzzles, releases, assignments and completion records.</p><button id="puzzleProgressRefresh" type="button">Refresh library</button><p id="puzzleProgressStatus" role="status"></p><p><a class="action" href="guess-pokemon.html?preview=play">Phase 2 · Guess the Pokémon · Admin preview</a></p><div id="puzzleProgressList"></div></section><div class="toolbar"><button id="addItemButton" type="button">+ Add new item</button><button id="refreshItemsButton" type="button">Refresh items</button><button disabled>Reset all discoveries</button><button disabled>Lock all items</button></div>
@@ -17,6 +24,12 @@
 <label><input id="itemCraftable" type="checkbox"> Crafting material</label>
 <button id="saveItemButton" type="submit">Save item</button><button id="cancelItemButton" type="button">Cancel</button>
 </form>
+<button id="inspectCard" type="button">Magnifying Glass Preview</button>
+<dialog id="glassPreview" aria-label="Magnifying Glass Preview">
+<div id="glassTools"><strong>Christmas Card</strong><button type="button" id="glassClose">Close</button></div>
+<img id="glassSample" alt="Christmas card with two rows of letters" width="1200" height="720" draggable="false">
+<p>Drag over a letter or hover with your mouse. Tap the magnifying glass to switch it on or off.</p>
+</dialog>
 <button id="craftPreviewButton" type="button">Crafting Table Preview</button><section id="craftPreview" hidden class="card" style="margin:20px 0"><h2>Player crafting preview (admin only)</h2><div id="craftPreviewMount"></div></section><button id="recipeOpen" type="button">🛠 Recipe Builder</button>
 <section id="recipeManager" class="card" hidden style="margin:24px 0">
 <h2>🛠 Crafting Recipe Builder</h2><p>Create the reward with Add new item first. Select a material and tap grid slots to place it. Select Empty / erase to remove a material.</p>
@@ -49,4 +62,25 @@
 <p id="discoveryStatus" role="status"></p>
 <div id="discoveryList"></div>
 </section><p id="itemManagerStatus" role="status">Loading saved items...</p><div id="itemCatalog" class="grid"></div>
-</section><script src="inventory-documents.js?v=1"></script><script src="admin-items.js?v=8"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="admin-discoveries.js?v=12"></script><script src="admin-recipes.js?v=2"></script><script src="crafting-table.js?v=5"></script><script src="crafting-preview.js?v=2"></script><script src="mining-progress.js?v=1"></script><script src="admin-puzzles.js?v=16"></script><script src="admin-auth.js?v=3"></script></body></html>
+</section><script src="inventory-documents.js?v=1"></script><script src="admin-items.js?v=8"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="admin-discoveries.js?v=12"></script><script src="admin-recipes.js?v=2"></script><script src="crafting-table.js?v=5"></script><script src="crafting-preview.js?v=2"></script><script src="mining-progress.js?v=1"></script><script src="admin-puzzles.js?v=16"></script><script src="document-glass.js?v=1"></script>
+<script>
+(()=>{
+ const dialog=document.getElementById('glassPreview');
+ const tools=document.getElementById('glassTools');
+ const card=document.getElementById('glassSample');
+ function openPreview(){
+  if(dialog.open||document.getElementById('adminManagerContent').hidden)return;
+  card.src='assets/documents/cipher.webp?v=3';
+  DocumentGlass.attach(card,tools,true,true);
+  dialog.showModal();
+  tools.querySelector('.glass-toggle').click();
+ }
+ document.getElementById('inspectCard').onclick=openPreview;
+ document.getElementById('glassClose').onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>DocumentGlass.stop());
+ document.getElementById('adminSignOut').addEventListener('click',()=>dialog.close());
+ function fromLink(){if(location.hash==='#glass')openPreview()}
+ document.addEventListener('perplex-admin-ready',fromLink);
+ window.addEventListener('hashchange',fromLink);
+})();
+</script><script src="admin-auth.js?v=3"></script></body></html>
