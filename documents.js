@@ -36,7 +36,7 @@
     }
     const target = docs.documentUrl(url);
     if (item.item_id === 'the_cipher') {
-      const artwork = 'assets/documents/cipher.webp?v=2';
+      const artwork = 'assets/documents/cipher.webp?v=3';
       const full = link('', artwork);
       const image = document.createElement('img');
       image.className = 'document-artwork';
