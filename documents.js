@@ -35,7 +35,16 @@
       article.append(copy);
     }
     const target = docs.documentUrl(url);
-    if (item.item_id === 'map') {
+    if (item.item_id === 'the_cipher') {
+      const artwork = 'assets/documents/cipher.webp';
+      const full = link('', artwork);
+      const image = document.createElement('img');
+      image.className = 'document-artwork';
+      image.src = artwork;
+      image.alt = 'The Cipher, positions 1 through 10: V S J W U G U G S L. Positions 11 through 20: O G G F W K W N W F.';
+      full.append(image);
+      article.append(full);
+    } else if (item.item_id === 'map') {
       const artwork = 'assets/documents/mining-expedition-map.webp';
       const fullSize = link('', artwork);
       const image = document.createElement('img');
