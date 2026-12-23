@@ -3,12 +3,11 @@
 const available=items=>items.some(item=>Number(item.quantity)>0 &&
  [item.item_id,item.name].some(value=>['magnifyingglass','magnifier'].includes(String(value).toLowerCase().replace(/[^a-z]/g,''))));
 const settings='YPVOKSOMIIKIOMVKQOEM';
-function markAt(x,y,last){
- if(last&&Math.abs(x-last.cx)<65&&Math.abs(y-last.cy+12)<103)return last;
- const col=Math.round((x-132)/104),row=Math.round((y-258)/180);
+function markAt(x,y){
+ const col=Math.round((x-132)/104),row=Math.round((y-270)/180);
  if(col<0||col>9||row<0||row>1)return null;
  const cx=132+104*col,cy=270+180*row;
- if(Math.abs(y-cy+12)>90||Math.abs(x-cx)>52)return null;
+ if(Math.abs(y-cy)>89||Math.abs(x-cx)>52)return null;
  return {cx,cy,mark:'A–'+settings[row*10+col]};
 }
 const create=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
@@ -27,23 +26,8 @@ function attach(surface,toolbar,enabled,cipher=false){
  toolbar.prepend(toggle);
  const lens=create('div','glass-lens'),aim=create('div','glass-aim'),mark=create('span','glass-mark');
  lens.setAttribute('aria-hidden','true');
- let source,copy,drag=null,selected=null,side=0,frame=0,point=null,goal=null;
- function glide(){
-  frame=0;
-  if(!goal)return;
-  const dx=goal.x-point.x,dy=goal.y-point.y;
-  if(Math.abs(dx)+Math.abs(dy)<0.45)point={...goal};
-  else{
-   point.x+=dx*.46;point.y+=dy*.46;
-   frame=requestAnimationFrame(glide);
-  }
-  lens.style.left=point.x+'px';lens.style.top=point.y+'px';
- }
- function hide(){
-  if(frame)cancelAnimationFrame(frame);
-  frame=side=0;selected=point=goal=null;
-  lens.remove();aim.remove();source=copy=null;
- }
+ let source,copy,drag=null;
+ function hide(){lens.remove();aim.remove();source=copy=null;drag=null}
  function stop(){
   hide();surface.classList.remove('inspecting');
   toggle.setAttribute('aria-pressed','false');
@@ -89,33 +73,21 @@ function attach(surface,toolbar,enabled,cipher=false){
   const r=lens.clientWidth/2,edge=r+10;
   const touch=e.pointerType!=='mouse';
   const centerX=Math.min(innerWidth-edge,Math.max(edge,e.clientX));
-  if(touch&&!side)side=rect.top+rect.height/2>=innerHeight/2?-1:1;
-  const centerY=touch?e.clientY+side*(edge+34):e.clientY;
-  goal={x:centerX,y:Math.min(innerHeight-edge,Math.max(edge,centerY))};
-  if(!point)point={...goal};
-  if(!frame)glide();
+  const centerY=touch?(e.clientY>2*edge+32?e.clientY-edge-32:e.clientY+edge+32):e.clientY;
+  lens.style.left=centerX+'px';
+  lens.style.top=Math.min(innerHeight-edge,Math.max(edge,centerY))+'px';
   aim.style.left=e.clientX+'px';aim.style.top=e.clientY+'px';
   aim.hidden=!touch;
-  const clue=cipher&&img?markAt(x*1200/w,y*720/h,selected):null;
-  selected=clue;
-  const z=cipher&&img?r/106*1200/w:img?2.6:2;
-  // Ease toward each letter's center while retaining continuous finger tracking.
-  const blend=(offset,span)=>offset*Math.min(1,Math.abs(offset)/span)*.28;
-  const sampleX=clue?(clue.cx+blend(x*1200/w-clue.cx,65))*w/1200:x;
-  const sampleY=clue?(clue.cy-20+blend(y*720/h-clue.cy+12,103)*.45)*h/720:y;
-  const dx=r-z*sampleX,dy=r-z*sampleY;
-  copy.style.transition=cipher?'transform 85ms ease-out':'none';
+  const clue=cipher&&img?markAt(x*1200/w,y*720/h):null;
+  const z=clue?Math.min(4,r/103*1200/w):img?2.6:2;
+  const dx=r-z*(clue?clue.cx*w/1200:x),dy=r-z*(clue?(clue.cy-26)*h/720:y);
   copy.style.transform='translate('+dx+'px,'+dy+'px) scale('+z+')';
-  if(clue){
-   mark.style.left=(dx+clue.cx*w/1200*z)+'px';
-   mark.style.top=(dy+(clue.cy-76)*h/720*z)+'px';
-  }
   mark.hidden=!clue;
   mark.textContent=clue?clue.mark:'';
  }
  surface.addEventListener('pointerdown',e=>{
   if(active!==stop||!e.isPrimary||e.target.closest('.glass-toggle,summary'))return;
-  e.preventDefault();selected=null;side=0;drag=e.pointerId;
+  e.preventDefault();drag=e.pointerId;
   e.target.setPointerCapture?.(drag);paint(e);
  });
  surface.addEventListener('pointermove',e=>{
@@ -123,8 +95,8 @@ function attach(surface,toolbar,enabled,cipher=false){
  });
  surface.addEventListener('pointerleave',hide);
  
- surface.addEventListener('pointercancel',()=>{drag=null;hide()});
- surface.addEventListener('pointerup',e=>{drag=null;if(e.pointerType!=='mouse')hide()});
+ surface.addEventListener('pointercancel',hide);
+ surface.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')hide()});
  surface.addEventListener('click',e=>{
   if(active===stop&&e.target.closest('a')&&e.target.closest('a').querySelector('img'))e.preventDefault();
  },true);
