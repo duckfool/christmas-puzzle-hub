@@ -30,15 +30,25 @@ button:focus-visible{outline:3px solid gold;z-index:2}
 button:disabled{cursor:default;opacity:.65}
 #status{font-size:14px;min-height:38px;margin:12px 0 0}
 small{color:#cbb7a9}
+#room>.burning{background:radial-gradient(ellipse at bottom,#ff982f55,transparent 72%),url(images/furnace-fire.gif) center/100% 100% no-repeat;pointer-events:none}
+#room>.lit{box-shadow:inset 0 6px 12px #ff8c2966}
+#room>#cache.open{background:#170f0a url(images/mining-chest.png) center/82% no-repeat;box-shadow:inset 0 0 0 3px #f6bd62,inset 0 0 15px #ab5e13}
+#gear{display:flex;justify-content:center;gap:10px;margin-top:18px}
+#gear button{min-height:48px;padding:8px 12px;background:#292329;border:2px solid #675049;font-size:14px}
+#gear button[aria-pressed=true]{border-color:#ffc56c;background:#492d20}
+#tool img{vertical-align:middle;width:28px;height:28px;object-fit:contain;margin-right:8px}
+#secret{color:#ffcf89;margin:14px auto 0}
 </style></head>
 <body><p id="gate">Checking admin access…</p><main hidden>
 <header>10 Hours of Perplex-Mas<a href="admin.html">Return to Admin</a></header>
 <h1>The Furnace</h1>
 <div id="room">
-<div></div><div></div><div></div><div></div><div></div>
+<div></div><div></div><div id="cache"></div><div></div><div></div>
 <div></div><div class="empty"></div><button id="oven" aria-label="Open furnace" aria-expanded="false" aria-controls="panel"></button><div class="empty"></div><div></div>
-<div class="rock"></div><div class="nether"></div><div></div><div class="nether"></div><div class="rock"></div>
+<div class="rock"></div><button class="nether" aria-label="Left netherrack"></button><div></div><button class="nether" aria-label="Right netherrack"></button><div class="rock"></div>
 </div>
+<p id="secret" role="status" hidden>Secret unlocked! A hidden compartment opened above the furnace.</p>
+<div id="gear"><button id="tool" aria-pressed="false"><img id="icon" hidden alt="">Flint and Steel</button><button id="resetFire" hidden>Reset fires</button></div>
 <section id="panel" hidden>
 <div id="choices"><button><img src="images/mining-iron-ore.jpeg" alt="">Iron Ore</button><button><img src="images/mining-ancient-debris.png" alt="">Ancient Debris</button></div>
 <p id="recipe"></p><button id="start">Smelt</button>
@@ -49,6 +59,50 @@ small{color:#cbb7a9}
 <script>
 const $=id=>document.getElementById(id),buttons=[...document.querySelectorAll('#choices button')];
 const outputs=['Iron Ingot','Netherite Scrap'],stock=[2,2],made=[0,0];
+const blocks=[...document.querySelectorAll('.nether')],spaces=[...document.querySelectorAll('.empty')];
+const fireKey='perplexmas:furnace:preview:fires';
+let fires=0,equipped=false;
+function renderFire(){
+ blocks.forEach((block,i)=>{
+   const lit=Boolean(fires & (1<<i));
+   spaces[i].classList.toggle('burning',lit);
+   block.classList.toggle('lit',lit);
+   block.setAttribute('aria-label',(i?'Right':'Left')+' netherrack'+(lit?', burning':''));
+ });
+ $('cache').classList.toggle('open',fires===3);
+ $('secret').hidden=fires!==3;
+ $('resetFire').hidden=!fires;
+ $('tool').setAttribute('aria-pressed',String(equipped));
+}
+function saveFire(){
+ renderFire();
+ try{localStorage.setItem(fireKey,String(fires))}catch{$('status').textContent='Fire progress could not be saved.'}
+}
+$('tool').onclick=()=>{
+ equipped=!equipped;
+ renderFire();
+ $('status').textContent=equipped?'Flint and Steel equipped.':'Flint and Steel put away.';
+};
+blocks.forEach((block,i)=>block.onclick=()=>{
+ if(!equipped||fires&(1<<i))return;
+ fires|=1<<i;
+ if(fires===3){equipped=false;$('status').textContent='Both fires are burning.'}
+ saveFire();
+});
+$('resetFire').onclick=()=>{
+ fires=0;equipped=false;$('status').textContent='Fires reset.';saveFire();
+};
+function loadFire(){
+ try{fires=Number(localStorage.getItem(fireKey))&3}catch{}
+ renderFire();
+ fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/player-inventory',{cache:'no-store'}).then(r=>r.json()).then(({items})=>{
+   const tool=items.find(x=>x.item_id==='flint_steel'&&Number(x.quantity)>0);
+   if(tool?.image_url?.startsWith('https://')){
+     $('icon').onload=()=>$('icon').hidden=false;
+     $('icon').src=tool.image_url;
+   }
+ }).catch(()=>{});
+}
 let coal=4,index=0,busy=false;
 function draw(){
  buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===index));b.disabled=busy||!stock[i]});
@@ -83,6 +137,6 @@ $('start').onclick=()=>{
  if(!token)return location.replace('admin.html');
  const res=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
  if(!res.ok||!(await res.json()).authenticated)return location.replace('admin.html');
- $('gate').hidden=true;document.querySelector('main').hidden=false;
+ loadFire();$('gate').hidden=true;document.querySelector('main').hidden=false;
 })().catch(()=>$('gate').textContent='Could not verify admin access. Refresh to retry.');
 </script></body></html>
