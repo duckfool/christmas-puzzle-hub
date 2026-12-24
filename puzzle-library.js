@@ -11,6 +11,9 @@ if(user===ADMIN.username){const e=message('Manage all puzzles in the Admin Puzzl
 message('Loading your puzzles…');
 try{
 const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/player-puzzles?username='+encodeURIComponent(user),{cache:'no-store'});if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data.puzzles))throw Error();
+if(!await phaseTwo.allowed(user,data.puzzles).catch(()=>false)){
+ data.puzzles=data.puzzles.filter(p=>p.puzzle_id!==phaseTwo.id);
+}
 let miningComplete = false;
 if (data.puzzles.some(puzzle => puzzle.puzzle_id === 'minecraftmining')) {
   const mine = await window.PerplexDocuments.get('/mining-stage').catch(() => null);

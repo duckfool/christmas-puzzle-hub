@@ -25,7 +25,7 @@ button:focus-visible{outline:3px solid #8feaff;outline-offset:1px}
 #side{flex:1;font-weight:650;color:#b9e6d5;text-align:left;padding-left:6px}
 @media(max-height:680px){main{padding-top:6px}h1{margin:5px 0}#message{margin:6px 0}header{padding-bottom:5px}}
 </style></head>
-<body><p id="gate">Checking admin access…</p>
+<body><p id="gate">Checking access…</p>
 <main hidden id="game">
 <header><b>10 Hours of Perplexmas</b><a href="admin.html">Return to Admin</a></header>
 <h1>Memory Grid</h1>
@@ -35,7 +35,7 @@ button:focus-visible{outline:3px solid #8feaff;outline-offset:1px}
 <p id="message" role="status"></p>
 <footer><button id="action">Begin</button><span hidden id="side"></span><button id="restart">Start over</button></footer>
 </main>
-<script src="puzzle-save.js?v=1"></script>
+<script src="phase-two.js?v=1"></script><script src="mining-progress.js?v=1"></script><script src="puzzle-progress.js?v=2"></script><script src="puzzle-save.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 const first=4,last=13,cells=[];
@@ -105,7 +105,7 @@ function pick(id){
  if(next<size){$('side').textContent='Next · '+(next+1);return}
  const done=size===last;
  puzzleSave.write({size:done?last:size+1,done});
- if(done){finish();return}
+ if(done){finish();window.recordPuzzleCompletion(phaseTwo.id);return}
  mode='between';
  panel('Round clear','All '+size+' in order! Next up, '+(size+1)+' squares in '+secondsFor(size+1)+' seconds.','Next round');
 }
@@ -118,14 +118,22 @@ function reset(){
 }
 async function start(){
  const token=sessionStorage.getItem('perplex-mas-admin-token');
- if(!token||new URLSearchParams(location.search).get('preview')!=='play')return location.replace('admin.html');
+ const preview=new URLSearchParams(location.search).get('preview');
+ if(preview!==null){
+ if(!token||!['play','win'].includes(preview))return location.replace('admin.html');
  const res=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
  if(!res.ok||!(await res.json()).authenticated)return location.replace('admin.html');
+ }else{
+   const user=sessionStorage.getItem('christmas-event-user');
+   if(!await phaseTwo.allowed(user))return location.replace('home.html');
+   const back=document.querySelector('header a');
+   back.href='home.html';back.textContent='Return to Puzzle Hub';
+ }
  for(let i=0;i<64;i++){
   const cell=document.createElement('button');
   cell.onclick=()=>pick(i);cells.push(cell);$('board').append(cell);
  }
- const saved=puzzleSave.read();
+ const saved=preview==='win'?{size:last,done:true}:puzzleSave.read();
  if(Number.isInteger(saved?.size)&&saved.size>=first&&saved.size<=15)size=Math.min(saved.size,last);
  ready();if(size===last&&(saved?.done||saved.size>last))finish();
  $('action').onclick=()=>{if(mode==='done')reset();begin()};
@@ -138,5 +146,5 @@ async function start(){
  });
  $('gate').hidden=true;$('game').hidden=false;
 }
-start().catch(()=>{$('gate').textContent='Unable to verify admin access. Refresh to retry.'});
+start().catch(()=>{$('gate').textContent='Unable to verify access. Refresh to retry.'});
 </script></body></html>
