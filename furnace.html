@@ -140,7 +140,7 @@ Furnace
   <form method="dialog"><p>Crafting uses materials from Group Inventory.</p><button type="submit" autofocus>Close</button></form>
   <div id="mine-craft-table"></div>
 </dialog>
-<script src="inventory-documents.js?v=1"></script>
+<script src="furnace-recipes.js?v=1"></script><script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
 <script>
@@ -283,34 +283,60 @@ function loadFire(){
  renderFire();
  startInventory();
 }
-const recipes={iron_ore:'iron_ingot',ancient_debris:'netherite_scrap'};
-const names={iron_ore:'Iron Ore',ancient_debris:'Ancient Debris',coal:'Coal',iron_ingot:'Iron Ingot',netherite_scrap:'Netherite Scrap'};
-const practice=()=>({iron_ore:2,ancient_debris:2,coal:4,iron_ingot:0,netherite_scrap:0});
-let stock=practice(),slots={material:null,fuel:null},active=null,busy=false,result=null;
+let recipes=Object.create(null),names=Object.create(null),catalog=[],quantities=Object.create(null),fuelId='coal';
+function practice(){
+ const ids=Object.keys(recipes);
+ const values=Object.create(null);
+ for(const key of Object.values(recipes))values[key]=0;
+ for(const id of ids)values[id]=2;
+ values[fuelId]=ids.length*2;return values;
+}
+async function readRecipes(token){
+ const endpoint='https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/';
+ const get=async path=>{
+   const url=new URL(endpoint+path);
+   if(sessionStorage.getItem('perplex-testing')==='1')url.searchParams.set('testing','1');
+   const r=await fetch(url,{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+   if(!r.ok)throw Error();return r.json();
+ };
+ const [data,items]=await Promise.all([get('recipes'),get('items')]);
+ catalog=items.items;fuelId=FurnaceRecipes.fuel(catalog)||'coal';
+ for(const item of catalog)names[item.item_id]=item.name;
+ for(const row of data.recipes.filter(FurnaceRecipes.owns)){
+   const r=FurnaceRecipes.decode(row);
+   if(!r.on||r.coal!==fuelId||!names[r.input]||!names[r.output])continue;
+   recipes[r.input]=r.output;quantities[r.input]=r.qty;
+ }
+ stock=practice();
+}
+let lastQty=0,stock=practice(),slots={material:null,fuel:null},active=null,busy=false,result=null;
 function accepts(slot,id){
- return slot==='fuel'?id==='coal':slot==='material'&&Object.hasOwn(recipes,id);
+ return slot==='fuel'?id===fuelId:slot==='material'&&Object.hasOwn(recipes,id);
 }
 function icon(id){
  const img=document.createElement('img');
- const src=inventory.find(item=>item.item_id===id)?.image_url;
+ const src=catalog.find(item=>item.item_id===id)?.image_url;
  const fallback={iron_ore:'images/mining-iron-ore.jpeg',ancient_debris:'images/mining-ancient-debris.png'};
  if(src?.startsWith('https://')||fallback[id]){
    img.src=src?.startsWith('https://')?src:fallback[id];img.alt='';return img;
  }
+ if(!['iron_ingot','netherite_scrap',fuelId].includes(id)){
+   const label=document.createElement('div');label.textContent=names[id].slice(0,3);return label;
+ }
  const mark=document.createElement('span');
  mark.style.cssText='position:static;width:100%;height:100%';
- mark.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true">'+(id==='coal'?
+ mark.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true">'+(id===fuelId?
  '<path fill="#19191e" d="M1 7H3V4H6V2H12V4H14V7H15V11H12V13H9V15H4V13H2V10H1Z"/><path fill="#494952" d="M3 7H5V5H7V4H11V6H8V8H5V10H3ZM9 10H13V12H9Z"/>':
  '<path fill="#342827" d="M1 8L7 3H14L16 8L10 13H2Z"/><path fill="'+(id==='iron_ingot'?'#f2f6fa':'#c57e60')+'" d="M2 8L8 4H14L9 8Z"/><path fill="'+(id==='iron_ingot'?'#a9b1bc':'#824937')+'" d="M2 9H9L14 5L15 8L10 12H3Z"/>')+'</svg>';
  return mark;
 }
 function place(id){
- const target=active||(id==='coal'?'fuel':'material');
+ const target=active||(id===fuelId?'fuel':'material');
  if(busy||!accepts(target,id)||!stock[id])return;
  slots[target]=id;active=null;result=null;draw();
 }
 function draw(note){
- const ready=accepts('material',slots.material)&&accepts('fuel',slots.fuel)&&stock[slots.material]>0&&stock.coal>0;
+ const ready=accepts('material',slots.material)&&accepts('fuel',slots.fuel)&&stock[slots.material]>0&&stock[fuelId]>0;
  for(const key of ['material','fuel']){
    const el=$(key),id=slots[key];
    el.disabled=busy;el.replaceChildren();
@@ -320,24 +346,27 @@ function draw(note){
  }
  const out=result||(ready?recipes[slots.material]:null);
  $('result').replaceChildren();$('result').setAttribute('aria-label',names[out]||'Empty output');
- if(out&&!busy)$('result').append(icon(out));
+ if(out&&!busy){
+   $('result').append(icon(out));
+   const count=document.createElement('span');count.textContent='×'+(result?lastQty:quantities[slots.material]);$('result').append(count);
+ }
  $('pack').replaceChildren();
  const order=Object.keys(stock);
- for(let i=0;i<36;i++){
+ for(let i=0;i<Math.max(36,order.length);i++){
    const id=order[i],count=stock[id]-Number(Object.values(slots).includes(id));
    const tile=document.createElement(count>0?'button':'div');tile.className='kiln-slot';
    if(count>0){
-     tile.disabled=busy||!accepts(active||(id==='coal'?'fuel':'material'),id);
+     tile.disabled=busy||!accepts(active||(id===fuelId?'fuel':'material'),id);
      tile.title=names[id];tile.setAttribute('aria-label',names[id]+' × '+count);
      tile.append(icon(id));const qty=document.createElement('b');qty.textContent=count;tile.append(qty);
      tile.onclick=()=>place(id);
    }
    $('pack').append(tile);
  }
- $('clearSlots').textContent=stock.coal?'Clear slots':'Reset preview';
+ $('clearSlots').textContent=stock[fuelId]?'Clear slots':'Reset preview';
  $('clearSlots').disabled=busy;
  $('start').disabled=busy||!ready;
- $('kilnNote').textContent=note||(active==='fuel'?'Select coal.':active?'Select Iron Ore or Ancient Debris.':ready?'Output · '+names[out]:'Select a material and coal from practice inventory.');
+ $('kilnNote').textContent=note||(active==='fuel'?'Select coal.':active?'Select a smeltable item.':ready?'Output · '+names[out]:'Select a material and coal from practice inventory.');
 }
 for(const key of ['material','fuel'])$(key).onclick=()=>{
  if(busy)return;
@@ -345,7 +374,7 @@ for(const key of ['material','fuel'])$(key).onclick=()=>{
 };
 $('clearSlots').onclick=()=>{
  if(busy)return;
- if(!stock.coal)stock=practice();
+ if(!stock[fuelId])stock=practice();
  slots={material:null,fuel:null};result=active=null;draw();
 };
 $('oven').onclick=()=>{
@@ -357,13 +386,13 @@ $('oven').onclick=()=>{
 };
 $('start').onclick=()=>{
  const id=slots.material;
- if(busy||$('panel').hidden||!accepts('material',id)||!accepts('fuel',slots.fuel)||!stock[id]||!stock.coal)return;
+ if(busy||$('panel').hidden||!accepts('material',id)||!accepts('fuel',slots.fuel)||!stock[id]||!stock[fuelId])return;
  busy=true;active=null;draw('Smelting…');$('panel').classList.add('working');$('room').classList.add('hot');
  setTimeout(()=>{
-   stock.coal--;stock[id]--;result=recipes[id];stock[result]++;
+   stock[fuelId]--;stock[id]--;result=recipes[id];lastQty=quantities[id];stock[result]+=lastQty;
    slots={material:null,fuel:null};busy=false;
    $('panel').classList.remove('working');$('room').classList.remove('hot');
-   draw('+1 '+names[result]+' added to practice inventory.');
+   draw('+'+lastQty+' '+names[result]+' added to practice inventory.');
  },2000);
 };
 (async()=>{
@@ -371,6 +400,8 @@ $('start').onclick=()=>{
  if(!token)return location.replace('admin.html');
  const res=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
  if(!res.ok||!(await res.json()).authenticated)return location.replace('admin.html');
+ try{await readRecipes(token)}catch{$('status').textContent='Unable to load furnace recipes. Refresh to retry.';$('oven').disabled=true}
+ if(!$('oven').disabled&&!Object.keys(recipes).length){$('oven').disabled=true;$('status').textContent='Set up an active recipe in Admin → Furnace Recipes.'}
  loadFire();$('gate').hidden=true;document.querySelector('main').hidden=false;
 })().catch(()=>$('gate').textContent='Could not verify admin access. Refresh to retry.');
 </script></body></html>
