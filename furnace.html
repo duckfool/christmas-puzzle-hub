@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Furnace · Perplex-Mas</title>
+<style>
+@font-face{font-family:blocks;src:url(assets/minecraft-seven.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at center,#38201b,#110f11 78%) fixed;color:#fff2d7;font:16px system-ui;text-align:center}
+main{width:min(94%,610px);margin:auto;padding:16px 0}
+header{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#dccabd}
+a{color:#ffce86;padding:12px 0}
+h1{font:clamp(32px,9vw,52px) blocks,monospace;text-shadow:0 4px #703422;margin:14px 0 20px}
+#room{display:grid;grid-template-columns:repeat(5,1fr);border:4px solid #090809;box-shadow:0 1px #73594c,0 10px 22px #0006}
+#room>*{aspect-ratio:1;background:url(images/mining-netherrack.webp) center/cover;image-rendering:pixelated;position:relative}
+#room .rock,#room :nth-child(n+11){background-image:url(images/mining-bedrock.jpeg)}
+button{cursor:pointer;color:inherit;padding:0;border:0;touch-action:manipulation;font:inherit}
+button:focus-visible{outline:3px solid gold;z-index:2}
+#lever img{position:absolute;width:183%;left:-65%;top:-25%;pointer-events:none;filter:drop-shadow(2px 3px 0 #0009);transform-origin:68% 40%}
+#lever{overflow:hidden}
+.hot #lever img{transform:scaleY(-1)}
+#room #oven{background-image:url(images/furnace.webp)}
+.hot #oven:after{content:"";position:absolute;inset:69% 19% 6%;background:linear-gradient(#f53,#fa0,#ffed91);clip-path:polygon(0 100%,0 50%,15% 65%,15% 15%,28% 15%,28% 43%,42% 43%,42% 0,60% 0,60% 65%,80% 65%,80% 30%,90% 30%,90% 70%,100% 70%,100% 100%)}
+.hot #oven{box-shadow:0 0 25px #fa641d,inset 0 -15px 22px #fc74175c;z-index:1}
+#panel{margin:20px auto 12px;background:#292329;border:2px solid #675049;padding:14px;box-shadow:inset 0 3px #47393b,0 4px #090709}
+#choices{display:flex;gap:10px}
+#choices button{flex:1;background:#161316;border:2px solid #605151;padding:10px 2px;font-size:14px}
+#choices [aria-pressed=true]{border-color:#ffc56c;background:#492d20}
+#choices img{display:block;width:42px;margin:0 auto 7px;image-rendering:pixelated}
+#recipe{font-size:14px;color:#ffcf89;margin:14px 0}
+#start{width:100%;min-height:46px;background:#924329;box-shadow:inset 0 3px #d77943,inset 0 -4px #5f2719;font:18px blocks,monospace}
+button:disabled{cursor:default;opacity:.65}
+#status{font-size:14px;min-height:38px;margin:12px 0 0}
+small{color:#cbb7a9}
+</style></head>
+<body><p id="gate">Checking admin access…</p><main hidden>
+<header>10 Hours of Perplex-Mas<a href="admin.html">Return to Admin</a></header>
+<h1>The Furnace</h1>
+<div id="room">
+<div></div><div></div><button class="rock" id="lever" aria-label="Pull lever to smelt"><img src="images/lever.webp" alt=""></button><div></div><div></div>
+<div></div><div></div><button id="oven" aria-label="Open furnace" aria-expanded="false" aria-controls="panel"></button><div></div><div></div>
+<div></div><div></div><div></div><div></div><div></div>
+</div>
+<section id="panel" hidden>
+<div id="choices"><button><img src="images/mining-iron-ore.jpeg" alt="">Iron Ore</button><button><img src="images/mining-ancient-debris.png" alt="">Ancient Debris</button></div>
+<p id="recipe"></p><button id="start">Pull lever</button>
+</section>
+<p id="status" role="status">Tap the furnace to load it.</p>
+<small>Admin preview · Practice inventory</small>
+</main>
+<script>
+const $=id=>document.getElementById(id),buttons=[...document.querySelectorAll('#choices button')];
+const outputs=['Iron Ingot','Netherite Scrap'],stock=[2,2],made=[0,0];
+let coal=4,index=0,busy=false;
+function draw(){
+ buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===index));b.disabled=busy||!stock[i]});
+ $('recipe').textContent=stock[index]+ (index?' debris':' ore')+' left · '+coal+' coal left → '+outputs[index];
+ $('start').disabled=busy||!stock[index]||!coal;
+ $('start').textContent=busy?'Smelting…':coal?'Pull lever':'Reset preview';
+ if(!coal)$('start').disabled=false;
+}
+buttons.forEach((b,i)=>b.onclick=()=>{index=i;draw();$('status').textContent='Pull the lever above the furnace to smelt.'});
+$('oven').onclick=()=>{
+ if(busy)return;
+ $('panel').hidden=!$('panel').hidden;
+ $('oven').setAttribute('aria-expanded',String(!$('panel').hidden));
+ $('status').textContent=$('panel').hidden?'Tap the furnace to load it.':'Choose a material. Each smelt uses one coal.';
+ draw();
+};
+$('lever').onclick=$('start').onclick=()=>{
+ if(busy)return;
+ if($('panel').hidden){$('oven').click();return}
+ if(!coal){stock.fill(2);made.fill(0);coal=4;index=0;draw();$('status').textContent='Practice inventory reset.';return}
+ if(!stock[index])return;
+ busy=true;draw();$('room').classList.add('hot');$('status').textContent='Smelting…';
+ setTimeout(()=>{
+   coal--;stock[index]--;made[index]++;
+   $('status').textContent='+1 '+outputs[index]+' · Iron Ingots × '+made[0]+' · Netherite Scrap × '+made[1];
+   if(!stock[index]&&coal)index=1-index;
+   $('room').classList.remove('hot');busy=false;draw();
+ },2000);
+};
+(async()=>{
+ const token=sessionStorage.getItem('perplex-mas-admin-token');
+ if(!token)return location.replace('admin.html');
+ const res=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ if(!res.ok||!(await res.json()).authenticated)return location.replace('admin.html');
+ $('gate').hidden=true;document.querySelector('main').hidden=false;
+})().catch(()=>$('gate').textContent='Could not verify admin access. Refresh to retry.');
+</script></body></html>
