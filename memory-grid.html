@@ -38,7 +38,9 @@ button:focus-visible{outline:3px solid #8feaff;outline-offset:1px}
 <script src="puzzle-save.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
-const first=3,last=15,duration=5000,cells=[];
+const first=3,last=15,cells=[];
+function secondsFor(n){return n>=13?7:n>=9?6:5}
+let duration;
 let size=first,mode='ready',order=[],next=0,deadline=0,frame=0;
 function progress(fraction){$('fill').style.transform='scaleX('+fraction+')'}
 function panel(phase,message,action=''){
@@ -63,7 +65,7 @@ function clear(){
 }
 function ready(){
  mode='ready';clear();progress(0);
- panel('Ready','You have 5 seconds to memorize the numbers. Then tap the blank tiles in order from 1 to '+size+'.',size===first?'Begin':'Continue');
+ panel('Ready','You have '+secondsFor(size)+' seconds to memorize the numbers. Then tap the blank tiles in order from 1 to '+size+'.',size===first?'Begin':'Continue');
 }
 function begin(){
  if(!['ready','retry','between'].includes(mode))return;
@@ -73,6 +75,7 @@ function begin(){
  order=Array.from({length:size},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
  order.forEach((id,i)=>setCell(id,'tile',String(i+1),'Number '+(i+1)));
  panel('Memorize','Remember where each number is.');
+ duration=secondsFor(size)*1000;
  deadline=performance.now()+duration;
  tick();
 }
@@ -104,7 +107,7 @@ function pick(id){
  puzzleSave.write({size:done?last:size+1,done});
  if(done){finish();return}
  mode='between';
- panel('Round clear','All '+size+' in order! Next up, '+(size+1)+' squares.','Next round');
+ panel('Round clear','All '+size+' in order! Next up, '+(size+1)+' squares in '+secondsFor(size+1)+' seconds.','Next round');
 }
 function finish(){
  mode='done';progress(1);
