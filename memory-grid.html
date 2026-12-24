@@ -38,7 +38,7 @@ button:focus-visible{outline:3px solid #8feaff;outline-offset:1px}
 <script src="puzzle-save.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
-const first=3,last=15,cells=[];
+const first=4,last=13,cells=[];
 function secondsFor(n){return n>=13?7:n>=9?6:5}
 let duration;
 let size=first,mode='ready',order=[],next=0,deadline=0,frame=0;
@@ -111,7 +111,7 @@ function pick(id){
 }
 function finish(){
  mode='done';progress(1);
- panel('Complete','All 13 rounds complete! You remembered all 15 squares in order.','Play again');
+ panel('Complete','All '+(last-first+1)+' rounds complete! You remembered all '+last+' squares in order.','Play again');
 }
 function reset(){
  size=first;puzzleSave.write({size,done:false});ready();
@@ -126,10 +126,10 @@ async function start(){
   cell.onclick=()=>pick(i);cells.push(cell);$('board').append(cell);
  }
  const saved=puzzleSave.read();
- if(Number.isInteger(saved?.size)&&saved.size>=first&&saved.size<=last)size=saved.size;
- ready();if(saved?.done&&size===last)finish();
+ if(Number.isInteger(saved?.size)&&saved.size>=first&&saved.size<=15)size=Math.min(saved.size,last);
+ ready();if(size===last&&(saved?.done||saved.size>last))finish();
  $('action').onclick=()=>{if(mode==='done')reset();begin()};
- $('restart').onclick=()=>{if(confirm('Start over with 3 squares?'))reset()};
+ $('restart').onclick=()=>{if(confirm('Start over with '+first+' squares?'))reset()};
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&mode==='study'){
    mode='retry';clear();progress(0);
