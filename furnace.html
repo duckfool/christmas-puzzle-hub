@@ -17,9 +17,6 @@ h1{font:clamp(32px,9vw,52px) blocks,monospace;text-shadow:0 4px #703422;margin:1
 #room>.rock{background-image:url(images/mining-bedrock.jpeg)}
 button{cursor:pointer;color:inherit;padding:0;border:0;touch-action:manipulation;font:inherit}
 button:focus-visible{outline:3px solid gold;z-index:2}
-#lever img{position:absolute;width:183%;left:-65%;top:-25%;pointer-events:none;filter:drop-shadow(2px 3px 0 #0009);transform-origin:68% 40%}
-#lever{overflow:hidden}
-.hot #lever img{transform:scaleY(-1)}
 #room #oven{background-image:url(images/furnace.webp)}
 .hot #oven:after{content:"";position:absolute;inset:69% 19% 6%;background:linear-gradient(#f53,#fa0,#ffed91);clip-path:polygon(0 100%,0 50%,15% 65%,15% 15%,28% 15%,28% 43%,42% 43%,42% 0,60% 0,60% 65%,80% 65%,80% 30%,90% 30%,90% 70%,100% 70%,100% 100%)}
 .hot #oven{box-shadow:0 0 25px #fa641d,inset 0 -15px 22px #fc74175c;z-index:1}
@@ -38,13 +35,13 @@ small{color:#cbb7a9}
 <header>10 Hours of Perplex-Mas<a href="admin.html">Return to Admin</a></header>
 <h1>The Furnace</h1>
 <div id="room">
-<div></div><div></div><button id="lever" aria-label="Pull lever to smelt"><img src="images/lever.webp" alt=""></button><div></div><div></div>
+<div></div><div></div><div></div><div></div><div></div>
 <div></div><div class="empty"></div><button id="oven" aria-label="Open furnace" aria-expanded="false" aria-controls="panel"></button><div class="empty"></div><div></div>
-<div class="rock"></div><div class="nether"></div><div class="nether"></div><div class="nether"></div><div class="rock"></div>
+<div class="rock"></div><div class="nether"></div><div></div><div class="nether"></div><div class="rock"></div>
 </div>
 <section id="panel" hidden>
 <div id="choices"><button><img src="images/mining-iron-ore.jpeg" alt="">Iron Ore</button><button><img src="images/mining-ancient-debris.png" alt="">Ancient Debris</button></div>
-<p id="recipe"></p><button id="start">Pull lever</button>
+<p id="recipe"></p><button id="start">Smelt</button>
 </section>
 <p id="status" role="status">Tap the furnace to load it.</p>
 <small>Admin preview · Practice inventory</small>
@@ -57,10 +54,10 @@ function draw(){
  buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===index));b.disabled=busy||!stock[i]});
  $('recipe').textContent=stock[index]+ (index?' debris':' ore')+' left · '+coal+' coal left → '+outputs[index];
  $('start').disabled=busy||!stock[index]||!coal;
- $('start').textContent=busy?'Smelting…':coal?'Pull lever':'Reset preview';
+ $('start').textContent=busy?'Smelting…':coal?'Smelt':'Reset preview';
  if(!coal)$('start').disabled=false;
 }
-buttons.forEach((b,i)=>b.onclick=()=>{index=i;draw();$('status').textContent='Pull the lever above the furnace to smelt.'});
+buttons.forEach((b,i)=>b.onclick=()=>{index=i;draw();$('status').textContent='Tap Smelt to start.'});
 $('oven').onclick=()=>{
  if(busy)return;
  $('panel').hidden=!$('panel').hidden;
@@ -68,7 +65,7 @@ $('oven').onclick=()=>{
  $('status').textContent=$('panel').hidden?'Tap the furnace to load it.':'Choose a material. Each smelt uses one coal.';
  draw();
 };
-$('lever').onclick=$('start').onclick=()=>{
+$('start').onclick=()=>{
  if(busy)return;
  if($('panel').hidden){$('oven').click();return}
  if(!coal){stock.fill(2);made.fill(0);coal=4;index=0;draw();$('status').textContent='Practice inventory reset.';return}
