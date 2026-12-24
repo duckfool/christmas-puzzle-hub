@@ -10,8 +10,10 @@ header{display:flex;align-items:center;justify-content:space-between;font-size:1
 a{color:#ffce86;padding:12px 0}
 h1{font:clamp(32px,9vw,52px) blocks,monospace;text-shadow:0 4px #703422;margin:14px 0 20px}
 #room{display:grid;grid-template-columns:repeat(5,1fr);border:4px solid #090809;box-shadow:0 1px #73594c,0 10px 22px #0006}
-#room>*{aspect-ratio:1;background:url(images/mining-netherrack.webp) center/cover;image-rendering:pixelated;position:relative}
-#room .rock,#room :nth-child(n+11){background-image:url(images/mining-bedrock.jpeg)}
+#room>*{aspect-ratio:1;background:url(images/furnace-brick.webp) center/cover;image-rendering:pixelated;position:relative}
+#room>.empty{background:none}
+#room>.nether{background-image:url(images/mining-netherrack.webp)}
+#room>.rock{background-image:url(images/mining-bedrock.jpeg)}
 button{cursor:pointer;color:inherit;padding:0;border:0;touch-action:manipulation;font:inherit}
 button:focus-visible{outline:3px solid gold;z-index:2}
 #lever img{position:absolute;width:183%;left:-65%;top:-25%;pointer-events:none;filter:drop-shadow(2px 3px 0 #0009);transform-origin:68% 40%}
@@ -35,9 +37,9 @@ small{color:#cbb7a9}
 <header>10 Hours of Perplex-Mas<a href="admin.html">Return to Admin</a></header>
 <h1>The Furnace</h1>
 <div id="room">
-<div></div><div></div><button class="rock" id="lever" aria-label="Pull lever to smelt"><img src="images/lever.webp" alt=""></button><div></div><div></div>
-<div></div><div></div><button id="oven" aria-label="Open furnace" aria-expanded="false" aria-controls="panel"></button><div></div><div></div>
-<div></div><div></div><div></div><div></div><div></div>
+<div></div><div></div><button id="lever" aria-label="Pull lever to smelt"><img src="images/lever.webp" alt=""></button><div></div><div></div>
+<div></div><div class="empty"></div><button id="oven" aria-label="Open furnace" aria-expanded="false" aria-controls="panel"></button><div class="empty"></div><div></div>
+<div class="rock"></div><div class="nether"></div><div class="nether"></div><div class="nether"></div><div class="rock"></div>
 </div>
 <section id="panel" hidden>
 <div id="choices"><button><img src="images/mining-iron-ore.jpeg" alt="">Iron Ore</button><button><img src="images/mining-ancient-debris.png" alt="">Ancient Debris</button></div>
