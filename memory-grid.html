@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory Grid · Perplex-Mas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#22534b,#082320 76%);color:#fff5d9;min-height:100vh;min-height:100dvh;font:16px/1.4 system-ui;text-align:center}
+[hidden]{display:none!important}main{width:min(95vw,490px);margin:auto;padding:12px 0 20px}
+header,.stats,footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header{font-size:13px;border-bottom:1px solid #ffffff30;padding:0 4px 10px}
+a{color:#ffdf99}h1{font:normal clamp(30px,5dvh,42px) Georgia;margin:12px 0;color:#fff0c2}
+.stats{font-size:14px;padding:0 5px;font-variant-numeric:tabular-nums}
+#track{height:5px;border-radius:5px;overflow:hidden;background:#ffffff24;margin:10px 4px}
+#fill{background:#ffd584;height:100%;transform-origin:left}
+#board{width:min(100%,max(288px,60dvh));aspect-ratio:1;margin:auto;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);gap:1%;padding:1.6%;border-radius:14px;background:#061f1e;box-shadow:0 10px 32px #00191566;container-type:inline-size;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{font:inherit;cursor:pointer;border:0;touch-action:manipulation}
+#board button{min-width:0;min-height:0;padding:0;background:#19413d;border-radius:14%;font-weight:750;font-size:6cqw;color:#1b342a;box-shadow:inset 0 1px #ffffff10;opacity:1;-webkit-tap-highlight-color:transparent}
+#board .tile{background:#ffdf9b;box-shadow:inset 0 -3px #ba844f}
+#board .hit{color:#d5ffec;background:#28705b}
+#board .miss{background:#ad3e41;color:white}
+#board button:disabled{cursor:default}
+button:focus-visible{outline:3px solid #8feaff;outline-offset:1px}
+#message{min-height:2.8em;margin:12px 4px 6px;text-wrap:balance}
+#action{min-height:48px;flex:1;font-weight:700;color:#11372e;background:#ffdb91;border-radius:12px}
+#restart{min-height:44px;color:#eedcb6;background:none;text-decoration:underline;font-size:14px}
+#side{flex:1;font-weight:650;color:#b9e6d5;text-align:left;padding-left:6px}
+@media(max-height:680px){main{padding-top:6px}h1{margin:5px 0}#message{margin:6px 0}header{padding-bottom:5px}}
+</style></head>
+<body><p id="gate">Checking admin access…</p>
+<main hidden id="game">
+<header><b>10 Hours of Perplexmas</b><a href="admin.html">Return to Admin</a></header>
+<h1>Memory Grid</h1>
+<div class="stats"><strong id="level"></strong><span id="phase"></span><b id="count"></b></div>
+<div id="track"><div id="fill"></div></div>
+<div id="board" role="group" aria-label="Eight by eight memory grid"></div>
+<p id="message" role="status"></p>
+<footer><button id="action">Begin</button><span hidden id="side"></span><button id="restart">Start over</button></footer>
+</main>
+<script src="puzzle-save.js?v=1"></script>
+<script>
+const $=id=>document.getElementById(id);
+const first=3,last=15,duration=5000,cells=[];
+let size=first,mode='ready',order=[],next=0,deadline=0,frame=0;
+function progress(fraction){$('fill').style.transform='scaleX('+fraction+')'}
+function panel(phase,message,action=''){
+ $('level').textContent='Round '+(size-first+1)+' / '+(last-first+1);
+ $('phase').textContent=phase;
+ $('count').textContent=size+' squares';
+ $('message').textContent=message;
+ $('action').hidden=!action;
+ $('action').textContent=action;
+ $('side').hidden=!!action;
+}
+function setCell(index,style,text,label){
+ const cell=cells[index];
+ cell.disabled=style!=='tile'||mode!=='recall';
+ cell.className=style;
+ cell.textContent=text;
+ cell.setAttribute('aria-label',label);
+}
+function clear(){
+ cancelAnimationFrame(frame);
+ cells.forEach((_,i)=>setCell(i,'','','Empty'));
+}
+function ready(){
+ mode='ready';clear();progress(0);
+ panel('Ready','You have 5 seconds to memorize the numbers. Then tap the blank tiles in order from 1 to '+size+'.',size===first?'Begin':'Continue');
+}
+function begin(){
+ if(!['ready','retry','between'].includes(mode))return;
+ if(mode==='between')size++;
+ mode='study';clear();next=0;
+ const pool=Array.from({length:64},(_,i)=>i);
+ order=Array.from({length:size},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+ order.forEach((id,i)=>setCell(id,'tile',String(i+1),'Number '+(i+1)));
+ panel('Memorize','Remember where each number is.');
+ deadline=performance.now()+duration;
+ tick();
+}
+function tick(){
+ if(mode!=='study')return;
+ const remaining=Math.max(0,deadline-performance.now());
+ progress(remaining/duration);
+ $('side').textContent=Math.ceil(remaining/1000)+' seconds';
+ if(remaining>0){frame=requestAnimationFrame(tick);return}
+ mode='recall';
+ order.forEach(id=>setCell(id,'tile','','Row '+(Math.floor(id/8)+1)+', column '+(id%8+1)));
+ panel('Your turn','Tap the blank tiles in ascending order.');
+ $('side').textContent='Next · 1';
+}
+function pick(id){
+ if(mode!=='recall'||cells[id].disabled)return;
+ if(id!==order[next]){
+  mode='retry';
+  cells.forEach(c=>c.disabled=true);
+  setCell(id,'miss','×','Incorrect');
+  panel('Try again','You were looking for '+(next+1)+'. Try this round with a new layout.','Retry round');
+  return;
+ }
+ next++;
+ setCell(id,'hit',String(next),'Correct '+next);
+ progress(next/size);
+ if(next<size){$('side').textContent='Next · '+(next+1);return}
+ const done=size===last;
+ puzzleSave.write({size:done?last:size+1,done});
+ if(done){finish();return}
+ mode='between';
+ panel('Round clear','All '+size+' in order! Next up, '+(size+1)+' squares.','Next round');
+}
+function finish(){
+ mode='done';progress(1);
+ panel('Complete','All 13 rounds complete! You remembered all 15 squares in order.','Play again');
+}
+function reset(){
+ size=first;puzzleSave.write({size,done:false});ready();
+}
+async function start(){
+ const token=sessionStorage.getItem('perplex-mas-admin-token');
+ if(!token||new URLSearchParams(location.search).get('preview')!=='play')return location.replace('admin.html');
+ const res=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ if(!res.ok||!(await res.json()).authenticated)return location.replace('admin.html');
+ for(let i=0;i<64;i++){
+  const cell=document.createElement('button');
+  cell.onclick=()=>pick(i);cells.push(cell);$('board').append(cell);
+ }
+ const saved=puzzleSave.read();
+ if(Number.isInteger(saved?.size)&&saved.size>=first&&saved.size<=last)size=saved.size;
+ ready();if(saved?.done&&size===last)finish();
+ $('action').onclick=()=>{if(mode==='done')reset();begin()};
+ $('restart').onclick=()=>{if(confirm('Start over with 3 squares?'))reset()};
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&mode==='study'){
+   mode='retry';clear();progress(0);
+   panel('Paused','Start this round again with a fresh layout.','Retry round');
+  }
+ });
+ $('gate').hidden=true;$('game').hidden=false;
+}
+start().catch(()=>{$('gate').textContent='Unable to verify admin access. Refresh to retry.'});
+</script></body></html>
