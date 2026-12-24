@@ -39,7 +39,7 @@ button:focus-visible{outline:3px solid #8feaff;outline-offset:1px}
 <script>
 const $=id=>document.getElementById(id);
 const first=4,last=13,cells=[];
-function secondsFor(n){return n>=13?7:n>=9?6:5}
+function secondsFor(n){return n>=11?8:n>=8?6:5}
 let duration;
 let size=first,mode='ready',order=[],next=0,deadline=0,frame=0;
 function progress(fraction){$('fill').style.transform='scaleX('+fraction+')'}
