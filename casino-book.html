@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Casino Book · Perplex-Mas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#092f28;color:#ffedc9;font:16px/1.5 system-ui}main{max-width:600px;padding:14px;margin:auto;text-align:center}header,nav{display:flex;align-items:center;justify-content:space-between;gap:6px}a{color:inherit}header a{padding:10px 0;font-size:14px}h1,h2{font:normal clamp(29px,8vw,42px) Georgia;margin:6px 0 12px}h2{font-size:26px}small{color:#eac784;letter-spacing:2px;font-size:11px}button{background:#ffe3a4;color:#18372f;border:0;border-radius:7px;padding:11px;font:inherit;min-height:44px}nav button{flex:1;padding:8px 0;border:1px solid #ac985e;background:transparent;color:#f8dfaa}nav button[aria-current]{background:#ffdfa3;color:#182d27}article{text-align:left;background:#fff6df;color:#2f251d;border-radius:10px;padding:18px;margin:12px 0;box-shadow:inset 0 0 0 4px #fff6df,inset 0 0 0 5px #b59250}article p{margin:10px 0}article h2{color:#165544}article a{display:inline-block;padding:8px 0}table{width:100%;font-size:13px;border-collapse:collapse}th,td{padding:6px 1px;border-bottom:1px solid #bca67c}#rules{font-size:14px;border-bottom:1px solid #bca67c;padding-bottom:10px}#status{max-width:360px;margin:12px auto}
+</style></head><body><main>
+<header><a href="documents.html#casino_book" id="back">← Documents</a><a href="home.html">Puzzle Hub</a></header>
+<img src="casino-book.svg" width="68" height="68" alt=""><br><small>PERPLEX-MAS ♦ SOLITWIST</small>
+<h1>The Casino Book</h1><div role="status" id="status">Checking group progress…</div>
+<button hidden id="retry">Check again</button>
+<section id="reader" hidden><nav aria-label="Chapters"></nav><article><h2 id="title"></h2><p id="rules"></p><div id="guide"></div><a id="reference" target="_blank" rel="noopener">Full reference ↗</a></article><a id="play" href="casino.html">Return to By the Book</a></section></main>
+<script src="phase-two.js?v=2"></script><script src="casino-access.js?v=1"></script>
+<script>
+const el=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+const preview=params.get('preview')==='final-win';
+if(params.get('from')==='casino'){el('back').href='casino.html';el('back').textContent='← Back to table'}
+if(preview){el('back').href='admin.html';el('back').textContent='← Admin'}
+let chapters,request=0;
+function page(){
+ if(!chapters)return;
+ const i=chapters.findIndex((_,n)=>location.hash==='#table-'+(n+1));
+ const current=i<0?0:i,c=chapters[current];
+ el('title').textContent=c.title;el('rules').textContent=c.rules;
+ el('guide').innerHTML=c.guide;el('reference').href=c.url;
+ document.querySelector('nav').replaceChildren(...chapters.map((chapter,n)=>{
+   const b=document.createElement('button');b.textContent='0'+(n+1);b.setAttribute('aria-label',chapter.title);
+   if(n===current)b.setAttribute('aria-current','page');
+   b.onclick=()=>{location.hash='table-'+(n+1)};return b;
+ }));
+}
+async function openBook(){
+ const seq=++request;
+ el('reader').hidden=el('retry').hidden=true;
+ el('status').textContent='Checking group progress…';
+ try{
+   let allowed=false;
+   if(preview){
+     const token=sessionStorage.getItem('perplex-mas-admin-token');
+     if(token){
+       const res=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{cache:'no-store',headers:{Authorization:'Bearer '+token}});
+       allowed=res.ok&&(await res.json()).authenticated;
+     }
+   }else allowed=await CasinoAccess.unlocked();
+   if(seq!==request)return;
+   if(!allowed){
+     el('status').textContent=!sessionStorage.getItem('christmas-event-user')?'Sign in through the Puzzle Hub to view group documents.':'Locked. Your group must reach the final victory in SoliTwist.';
+     el('retry').hidden=false;return;
+   }
+   if(!chapters){
+     const res=await fetch('casino-chapters.json?v=1');
+     if(!res.ok)throw Error();
+     chapters=await res.json();
+   }
+   if(seq!==request)return;
+   el('status').textContent=preview?'Admin preview':'';
+   page();el('reader').hidden=false;
+ }catch{if(seq===request){el('status').textContent='Could not load the book. Please retry.';el('retry').hidden=false}}
+}
+el('retry').onclick=openBook;
+addEventListener('hashchange',page);
+addEventListener('pageshow',event=>{if(event.persisted)openBook()});
+openBook();
+</script></body></html>

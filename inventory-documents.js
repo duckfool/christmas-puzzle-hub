@@ -54,6 +54,15 @@
   async function visibleDocuments(items, username) {
     if (!username) return [];
     const documents = items.filter(item => Number(item.quantity) > 0 && metadata(item).section === 'document');
+    if(window.CasinoAccess && !documents.some(item=>item.item_id==='casino_book')){
+      try{
+        if(await window.CasinoAccess.unlocked())documents.push({
+          item_id:'casino_book',name:'The Casino Book',quantity:1,max_quantity:1,
+          image_url:new URL('casino-book.svg',location.href).href,
+          description:encodeDescription('SoliTwist reward · Strategy guides for all five tables.','document','casino-book.html','casino_book')
+        });
+      }catch{ /* Other group documents remain usable if progress is offline. */ }
+    }
     if (!documents.some(item => item.item_id === manualId)) return documents;
 
     try {

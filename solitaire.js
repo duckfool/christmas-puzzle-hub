@@ -62,6 +62,21 @@ function pick(k,i,j){let c=pile(g,k,i)[j];if(!c||!c.up)return;if(selected?.k===k
 let finalVictoryShown = false;
 
 function showFinalVictory() {
+ const reward=$('casinoReward'),link=$('openCasinoBook');
+ link.style.display='none';
+ if(restorationPreview||sessionStorage.getItem('perplex-mas-admin-token')){
+   reward.textContent='Preview only · No group reward granted.';
+   link.href='casino-book.html?preview=final-win';
+   link.style.display='inline-block';
+ }else if(!sessionStorage.getItem('christmas-event-user')){
+   reward.textContent='Sign in through the Puzzle Hub and reopen SoliTwist to save your victory.';
+ }else{
+   reward.textContent='The Casino Book unlocks when your final victory is saved.';
+   void window.recordPuzzleCompletion('solitaire',{silent:true,onSaved(){
+     reward.textContent='Unlocked for everyone in Group Documents.';
+     link.style.display='inline-block';
+   }});
+ }
  $('game').classList.add('hidden');
  $('done').classList.add('hidden');
  $('finalVictory').classList.remove('hidden');
@@ -75,7 +90,7 @@ function checkFinalVictory() {
 
  finalVictoryShown = true;
  showFinalVictory();
- if (!restorationPreview) void window.recordPuzzleCompletion('solitaire');
+
 }
 
 $('returnFromVictory').onclick = () => {

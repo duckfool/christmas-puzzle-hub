@@ -25,5 +25,5 @@ window.phaseTwo=(()=>{
    if(pending.some(p=>p.puzzle_id!=='minecraftmining'))return false;
    return miningProgress.ironCleared(await read('/mining-stage'));
  }
- return {id,players,allowed};
+ return {id,players,allowed,puzzles};
 })();

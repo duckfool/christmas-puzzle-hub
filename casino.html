@@ -7,12 +7,12 @@
 <nav id=tabs aria-label="Preview a table"></nav>
 <div class=row><span id=step></span><span id=lives></span></div>
 <section class=felt id=table></section><div id=ask role=status></div><div id=moves></div>
-<footer><button id=book>♣ Pocket rulebook</button><span id=score></span><button id=reset>Restart ↻</button></footer>
+<footer><button id=book>♣ The Casino Book</button><span id=score></span><button id=reset>Restart ↻</button></footer>
 </main><dialog id=info></dialog>
 <script>
-const $=id=>document.getElementById(id),BJ=['Hit','Stand','Double','Split','Surrender'];
+const $=id=>document.getElementById(id);
 const games=[
-['Blackjack','blackjack/strategy/4-decks/',BJ,'Six decks. Dealer stands on soft 17 and checks for blackjack. Double after splitting and late surrender allowed.','Split aces and eights. Treat fives as hard 10. Surrender hard 16 against 9, 10 or ace and hard 15 against 10. Face cards count as 10. Double 9 against 3–6, 10 against 2–9, and 11 against 2–10. Otherwise hit those totals. Stand on hard 12 against 4–6 or hard 13–16 against 2–6. Otherwise hit unless surrender applies. On soft 18, double against 3–6, hit against 9, 10 or ace, and stand otherwise.',[
+["Blackjack",["Hit","Stand","Double","Split","Surrender"],[
 ['8s 8h','Td',3],['Ts 2h','6d',1],['Ad 7c','5h',2],['Qs 6h','9d',4],['5c 5s','Kd',0],
 ["Ac Ad","9s",3],
 ["9s 6c","Qd",4],
@@ -24,7 +24,7 @@ const games=[
 ["Ah 7h","9s",0],
 ["Kc 6s","6d",1],
 ["6d 5h","Ts",2]]],
-['Spanish 21','spanish-21/',BJ,'Six Spanish decks. No number tens. Face cards count as ten. Dealer stands on soft 17. Split aces can draw. Late surrender is available.','Split aces and eights first. For two-card hard hands, double 10 against 2–8 and 11 against any card. Hit other 10s and all 12s and 13s. Stand on 14 against 5–6 and 15–16 against 2–6. Otherwise hit those hands. Surrender hard 17 against an ace and stand against other cards. Hit soft 17 against 9.',[
+["Spanish 21",["Hit","Stand","Double","Split","Surrender"],[
 ['Qs 2h','6c',0],['Ac As','7d',3],['4c 7d','6s',2],['As 6h','9d',0],['Jd 7s','8c',1],
 ["Kh 3s","5c",0],
 ["4d 6h","8c",2],
@@ -36,7 +36,7 @@ const games=[
 ["Qh 4c","4s",0],
 ["Js 3d","5s",1],
 ["2d 9h","As",2]]],
-['Ultimate Texas Hold’em','ultimate-texas-hold-em/',['Check','Raise 4×'],'Preflop only. Choose the maximum raise or check to see the flop.','Raise any ace or pair of threes or higher. For unpaired hands led by a king, queen or jack, use the minimum kicker below.<br><br>Same suit — K2, Q6, J8<br>Different suits — K5, Q8, J10<br><br>Check everything else, including pocket twos.',[
+["Ultimate Texas Hold’em",["Check","Raise 4×"],[
 ['Ah 2c','',1],['2d 2s','',0],['Ks 4d','',0],['Kd 4d','',1],['7h 2s','',0],
 ["3s 3c","",1],
 ["Kh 5c","",1],
@@ -48,7 +48,7 @@ const games=[
 ["Js 9h","",0],
 ["Jh Tc","",1],
 ["Ts 9s","",0]]],
-['Pai Gow Poker','pai-gow-poker/house-way/foxwoods/',['Set front hand'],'Foxwoods House Way. Tap two cards for the front hand. The other five form the stronger back hand.','No pair? Keep the highest card in back and move the next two highest in front. With one pair or three of a kind below aces, keep that group in back and move the two highest singles in front. With three pairs, put the highest pair in front. For a full house, move the pair in front and keep the triple in back. With two pairs, normally move the lower pair in front. Keep both pairs in back if the higher pair is 7–10 and you can put an ace in front, or 3–6 and you can put a king or ace in front. In those cases, use your two highest singles in front.',[
+["Pai Gow Poker",["Set front hand"],[
 ['4h Qc 9d As 2s 7c Jh','','Qc Jh'],['8d 2s Kc 8h 4c Ad 6s','','Kc Ad'],['7d Js 7h 3s 9h Jd 3c','','Js Jd'],['Qc 5s Kh 2d Qs 5d 9h','','5s 5d'],['6d 6h 2c Ts Ah 6s 8d','','Ts Ah'],
 ["Ks 4d Jh 2c 8d Qs 6c","","Qs Jh"],
 ["2d 9c 4s Kh 7d 2h Qc","","Kh Qc"],
@@ -60,7 +60,7 @@ const games=[
 ["Qh 9h 5d 3s 9d 5h Kc","","5d 5h"],
 ["6c Qd 2d Kh 6h 2s 8c","","Kh Qd"],
 ["6h 3s Qh 9d 3h 6d Js","","3s 3h"]]],
-['Texas Hold’em · GTO Basics','https://poker-coaching.s3.amazonaws.com/tools/preflop-charts/online-6max-gto-charts.pdf#page=3',['Fold','Raise to 2.5 BB'],'No-limit Hold’em · Six players · 100 big blinds each. Nobody has entered the pot. Use the simplified PokerCoaching opening chart. Mixed strategies are reduced to one action for scoring.','Find your seat and hand type below. Raise with the listed hand or stronger in that column. Otherwise fold. These columns cover the hands in this round.<table><tr><th>Seat</th><th>Pairs</th><th>K–x off</th><th>Suited runs*</th></tr><tr><td>Lojack</td><td>66+</td><td>KJ+</td><td>T9+</td></tr><tr><td>Hijack</td><td>55+</td><td>KT+</td><td>76+</td></tr><tr><td>Cutoff</td><td>33+</td><td>KT+</td><td>76+</td></tr><tr><td>Button</td><td>22+</td><td>K8+</td><td>54+</td></tr></table>*Consecutive ranks in the same suit. T means ten. Off means different suits. BB means big blind.',[
+["Texas Hold’em · GTO Basics",["Fold","Raise to 2.5 BB"],[
 ['Kh Tc','Lojack',0],['8d 7d','Hijack',1],['4s 4c','Cutoff',1],['Kh Tc','Button',1],['5h 5s','Lojack',0],
 ["6h 6c","Lojack",1],
 ["9s 8s","Lojack",0],
@@ -75,7 +75,7 @@ const games=[
 ];
 const perTable=5,total=games.length*perTable;
 function deal(g){
- const ids=g[5].map((_,i)=>i);
+ const ids=g[2].map((_,i)=>i);
  for(let i=0;i<perTable;i++){
    const j=i+Math.floor(Math.random()*(ids.length-i));
    [ids[i],ids[j]]=[ids[j],ids[i]];
@@ -104,19 +104,19 @@ function render(){
  $('lives').textContent='♥'.repeat(3-miss)+'♡'.repeat(miss);$('lives').ariaLabel=3-miss+' lives left';
  $('score').textContent=right+' / '+total;$('moves').className='';$('ask').className='';$('book').disabled=over;
  if(over){$('table').innerHTML='<div class=finish><div class=tag>Perplex-Mas Casino</div><h2>'+(miss===3?'Out of lives':'All five tables cleared')+'</h2><strong>'+right+' / '+total+'</strong><p>Correct decisions</p></div>';$('ask').textContent=miss===3?'Three mistakes end the run.':'You played it by the book.';$('moves').replaceChildren(button('Play again',()=>start(),true));return}
- const [cards,up,answer]=g[5][state.deals[t][n]],pick=t===3;
+ const [cards,up,answer]=g[2][state.deals[t][n]],pick=t===3;
  let top=t<2?hand('Dealer',[up,null]):t===4?seats(up):'';
  $('table').innerHTML='<h2>'+g[0]+'</h2>'+(top?top+'<div class=arc></div>':'')+'<div class="'+(!top?'single':'')+'">'+hand(['Your hand','Your hand','Preflop · Your cards','Select two for the front','Your hole cards'][t],cards.split(' '),pick&&!feedback)+'</div>';
  if(feedback){let ok=feedback==='yes';$('ask').className=ok?'ok':'bad';$('ask').textContent=ok?'Correct · Well played':'Incorrect · One life lost';$('moves').replaceChildren(button(n===perTable-1?'Finish table':'Next hand',next,true));return}
  $('ask').textContent=pick?'Choose two cards · 0 / 2':'What’s your move?';
  $('moves').className=t<2?'five':'';
- $('moves').replaceChildren(...g[2].map((name,i)=>button(name,()=>{let ok=pick?picks.length===2&&picks.every(c=>answer.split(' ').includes(c)):i===answer;state.feedback=ok?'yes':'no';if(ok)state.right++;else state.miss++;render()},pick||i===1)));
+ $('moves').replaceChildren(...g[1].map((name,i)=>button(name,()=>{let ok=pick?picks.length===2&&picks.every(c=>answer.split(' ').includes(c)):i===answer;state.feedback=ok?'yes':'no';if(ok)state.right++;else state.miss++;render()},pick||i===1)));
  if(pick){const send=$('moves').firstChild;send.disabled=true;document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{let c=b.dataset.pick;if(picks.includes(c))picks=picks.filter(x=>x!==c);else if(picks.length<2)picks.push(c);b.setAttribute('aria-pressed',picks.includes(c));send.disabled=picks.length!==2;$('ask').textContent='Choose two cards · '+picks.length+' / 2'})}
 }
 function next(){state.feedback='';if(++state.n===perTable){state.done.push(state.t);state.n=0;if(state.done.length<games.length)do{state.t=(state.t+1)%games.length}while(state.done.includes(state.t))}render()}
 function popup(title,body,go){let d=$('info');d.innerHTML='<div class=tag>By the Book · Draft</div><h2>'+title+'</h2>'+body;if(go)d.append(button('Start fresh',()=>{d.close();go()},true));d.append(button(go?'Cancel':'Back to table',()=>d.close()));d.showModal()}
 function jump(i){if(i===state.t&&state.miss<3&&state.done.length<games.length)return;if(!state.right&&!state.miss)return start(i);popup(games[i][0],'<p>Starting here resets this run. The remaining tables will follow in order.</p>',()=>start(i))}
-$('book').onclick=()=>{let g=games[state.t];popup(g[0],'<p>'+g[3]+'</p><p>'+g[4]+'</p><p>Five random deals from 15 per table. The third mistake ends your run. Tap a table number to start there.</p><a target="_blank" rel="noopener" href="'+(g[1].startsWith("https:")?g[1]:"https://wizardofodds.com/games/"+g[1])+'">Full reference ↗</a>')};
+$('book').onclick=()=>{location.href='casino-book.html?from=casino#table-'+(state.t+1)};
 $('reset').onclick=()=>popup('Restart the run?','<p>Return to Blackjack with three lives.</p>',()=>start());
 try{const saved=localStorage.getItem(key);state=JSON.parse(saved||localStorage.getItem('pm-casino-draft-1'));if(!saved&&state&&(state.t>=4||state.done.some(i=>i>=4)||state.origin>=4))state=null}catch{}if(state&&!state.deals){
  // Keep previously played hands when upgrading an unfinished fixed-order run.

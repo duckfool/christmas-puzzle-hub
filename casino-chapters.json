@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Blackjack",
+    "url": "https://wizardofodds.com/games/blackjack/strategy/4-decks/",
+    "rules": "Six decks. Dealer stands on soft 17 and checks for blackjack. Double after splitting and late surrender allowed.",
+    "guide": "Split aces and eights. Treat fives as hard 10. Surrender hard 16 against 9, 10 or ace and hard 15 against 10. Face cards count as 10. Double 9 against 3–6, 10 against 2–9, and 11 against 2–10. Otherwise hit those totals. Stand on hard 12 against 4–6 or hard 13–16 against 2–6. Otherwise hit unless surrender applies. On soft 18, double against 3–6, hit against 9, 10 or ace, and stand otherwise."
+  },
+  {
+    "title": "Spanish 21",
+    "url": "https://wizardofodds.com/games/spanish-21/",
+    "rules": "Six Spanish decks. No number tens. Face cards count as ten. Dealer stands on soft 17. Split aces can draw. Late surrender is available.",
+    "guide": "Split aces and eights first. For two-card hard hands, double 10 against 2–8 and 11 against any card. Hit other 10s and all 12s and 13s. Stand on 14 against 5–6 and 15–16 against 2–6. Otherwise hit those hands. Surrender hard 17 against an ace and stand against other cards. Hit soft 17 against 9."
+  },
+  {
+    "title": "Ultimate Texas Hold’em",
+    "url": "https://wizardofodds.com/games/ultimate-texas-hold-em/",
+    "rules": "Preflop only. Choose the maximum raise or check to see the flop.",
+    "guide": "Raise any ace or pair of threes or higher. For unpaired hands led by a king, queen or jack, use the minimum kicker below.<br><br>Same suit — K2, Q6, J8<br>Different suits — K5, Q8, J10<br><br>Check everything else, including pocket twos."
+  },
+  {
+    "title": "Pai Gow Poker",
+    "url": "https://wizardofodds.com/games/pai-gow-poker/house-way/foxwoods/",
+    "rules": "Foxwoods House Way. Tap two cards for the front hand. The other five form the stronger back hand.",
+    "guide": "No pair? Keep the highest card in back and move the next two highest in front. With one pair or three of a kind below aces, keep that group in back and move the two highest singles in front. With three pairs, put the highest pair in front. For a full house, move the pair in front and keep the triple in back. With two pairs, normally move the lower pair in front. Keep both pairs in back if the higher pair is 7–10 and you can put an ace in front, or 3–6 and you can put a king or ace in front. In those cases, use your two highest singles in front."
+  },
+  {
+    "title": "Texas Hold’em · GTO Basics",
+    "url": "https://poker-coaching.s3.amazonaws.com/tools/preflop-charts/online-6max-gto-charts.pdf#page=3",
+    "rules": "No-limit Hold’em · Six players · 100 big blinds each. Nobody has entered the pot. Use the simplified PokerCoaching opening chart. Mixed strategies are reduced to one action for scoring.",
+    "guide": "Find your seat and hand type below. Raise with the listed hand or stronger in that column. Otherwise fold. These columns cover the hands in this round.<table><tr><th>Seat</th><th>Pairs</th><th>K–x off</th><th>Suited runs*</th></tr><tr><td>Lojack</td><td>66+</td><td>KJ+</td><td>T9+</td></tr><tr><td>Hijack</td><td>55+</td><td>KT+</td><td>76+</td></tr><tr><td>Cutoff</td><td>33+</td><td>KT+</td><td>76+</td></tr><tr><td>Button</td><td>22+</td><td>K8+</td><td>54+</td></tr></table>*Consecutive ranks in the same suit. T means ten. Off means different suits. BB means big blind."
+  }
+]
