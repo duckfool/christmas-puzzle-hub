@@ -6,12 +6,12 @@
 <body><p id="gate">Checking admin access…</p><main hidden>
 <header><span>10 Hours of Perplex-Mas</span><a href="admin.html">Return to Admin</a></header>
 <h1>Quick <em>Maths</em></h1>
-<section id="splash" class="panel"><div class="badge" id="badge">3s</div><h2 id="title">Beat the clock</h2><p id="intro">10 questions. 3 seconds each.<br>Tap the correct answer at least 8 times to win.</p><button class="go" id="start">Start round</button></section>
+<section id="splash" class="panel"><div class="badge" id="badge">3s</div><h2 id="title">Beat the clock</h2><p id="intro">Get 10 correct with 3 lives. You have 3 seconds per question.<br>Each wrong answer or timeout costs one life.</p><button class="go" id="start">Start round</button></section>
 <section id="play" class="panel" hidden><div class="stats"><span id="count"></span><span id="clock"></span><span id="score"></span></div>
 <div class="track"><div id="fill"></div></div><div id="problem" aria-live="polite"></div><div id="answers"></div><div id="feedback" role="status"></div></section>
 <small>ADMIN PREVIEW</small></main>
 <script>
-const $=id=>document.getElementById(id),limit=3000,goal=8;
+const $=id=>document.getElementById(id),limit=3000,goal=10,lives=3;
 const rand=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
 function shuffle(arr){
  for(let i=arr.length-1;i>0;i--){let j=rand(0,i);[arr[i],arr[j]]=[arr[j],arr[i]]}
@@ -32,7 +32,7 @@ function make(op){
 }
 function round(){
  const seen=new Set();
- return shuffle(['+','+','+','−','−','−','×','×','÷','÷']).map(op=>{
+ return shuffle(Array.from({length:goal+lives-1},(_,i)=>'+−×÷'[i%4])).map(op=>{
    let q;do{q=make(op)}while(seen.has(q.label));seen.add(q.label);return q;
  });
 }
@@ -48,10 +48,16 @@ function tick(){
  if(left<=0)return submit(null);
  meter(left);frame=requestAnimationFrame(tick);
 }
+function stats(attempts){
+ const lost=attempts-points;
+ $('count').textContent='♥'.repeat(lives-lost)+'♡'.repeat(lost);
+ $('count').style.color='#ff9482';
+ $('count').setAttribute('aria-label',(lives-lost)+' lives left');
+ $('score').textContent=points+' / '+goal;
+}
 function ask(){
  const q=questions[index];
- $('count').textContent='Question '+(index+1)+' / '+questions.length;
- $('score').textContent='Score '+points;
+ stats(index);
  $('problem').textContent=q.label;
  $('feedback').textContent='';
  $('answers').replaceChildren(...q.choices.map(n=>{
@@ -69,26 +75,26 @@ function submit(n){
  active=false;clearTimeout(timer);cancelAnimationFrame(frame);meter(Math.max(0,left));
  const q=questions[index];
  if(n===q.value)points++;else if(n===null)missed++;
- $('score').textContent='Score '+points;
+ stats(index+1);
  for(const b of $('answers').children){
    b.disabled=true;
    if(+b.textContent===q.value)b.className='right';
    else if(+b.textContent===n)b.className='wrong';
  }
  $('feedback').textContent=n===q.value?'Correct!':(n===null?'Time’s up! ':'Incorrect. ')+q.label+' = '+q.value;
- timer=setTimeout(()=>{index++;if(index===questions.length)finish();else ask()},750);
+ timer=setTimeout(()=>{index++;if(points>=goal||index-points>=lives)finish();else ask()},750);
 }
 function finish(){
  $('play').hidden=true;$('splash').hidden=false;
- $('badge').textContent=points+'/'+questions.length;
- $('title').textContent=points>=goal?'Quick Maths complete!':'Try again';
- $('intro').textContent=points+' correct · '+(questions.length-points-missed)+' wrong · '+missed+' timed out';
+ $('badge').textContent=points+'/'+goal;
+ $('title').textContent=points>=goal?'Quick Maths complete!':'Out of lives';
+ $('intro').textContent=points+' correct · '+(index-points-missed)+' wrong · '+missed+' timed out';
  $('start').textContent='Play again';
 }
 $('start').onclick=()=>{
  questions=round();index=points=missed=0;
  $('splash').hidden=true;$('play').hidden=false;
- $('answers').replaceChildren();$('count').textContent='Get ready';$('score').textContent='Score 0';$('feedback').textContent='';meter(limit);
+ $('answers').replaceChildren();stats(0);$('feedback').textContent='';meter(limit);
  let n=3;$('problem').textContent=n;
  const countdown=setInterval(()=>{if(--n)$('problem').textContent=n;else{clearInterval(countdown);ask()}},1000);
 };
