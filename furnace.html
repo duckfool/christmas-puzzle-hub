@@ -285,11 +285,12 @@ function loadFire(){
  startInventory();
 }
 let recipes=Object.create(null),names=Object.create(null),catalog=[],quantities=Object.create(null),fuelId='coal';
+const capacity=8,smeltMs=10000;
 function practice(){
  const ids=Object.keys(recipes);
  const values=Object.create(null);
  for(const key of Object.values(recipes))values[key]=0;
- for(const id of ids)values[id]=9;
+ for(const id of ids)values[id]=capacity;
  values[fuelId]=ids.length;return values;
 }
 async function readRecipes(token){
@@ -331,7 +332,7 @@ function icon(id){
  '<path fill="#342827" d="M1 8L7 3H14L16 8L10 13H2Z"/><path fill="'+(id==='iron_ingot'?'#f2f6fa':'#c57e60')+'" d="M2 8L8 4H14L9 8Z"/><path fill="'+(id==='iron_ingot'?'#a9b1bc':'#824937')+'" d="M2 9H9L14 5L15 8L10 12H3Z"/>')+'</svg>';
  return mark;
 }
-const capacity=9,smeltMs=10000;
+
 let remaining=0,deadline=0;
 const storageKey='perplexmas:furnace:practice:v2';
 function signature(){return JSON.stringify([fuelId,recipes,quantities])}
@@ -341,9 +342,9 @@ function saveKiln(){
 function restoreKiln(){
  let saved;
  try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{return}
- if(!saved||saved.signature!==signature()||!Number.isInteger(saved.remaining)||saved.remaining<0||saved.remaining>capacity||
+ if(!saved||saved.signature!==signature()||!Number.isInteger(saved.remaining)||saved.remaining<0||saved.remaining>9||
  !Object.keys(stock).every(id=>Number.isSafeInteger(saved.stock?.[id])&&saved.stock[id]>=0))return;
- stock=saved.stock;remaining=saved.remaining;
+ stock=saved.stock;remaining=Math.min(capacity,saved.remaining);
  if(saved.deadline&&accepts('material',saved.slots?.material)&&stock[saved.slots.material]&&remaining){
    slots=saved.slots;deadline=saved.deadline;
    $('panel').hidden=false;$('status').hidden=true;$('oven').setAttribute('aria-expanded','true');
@@ -360,7 +361,7 @@ function place(id){
 }
 function draw(note){
  const ready=readyToSmelt();
- $('fuelNote').textContent=remaining?'Fuel remaining · '+remaining+' / 9 smelts':'1 coal · 9 smelts · 10 seconds each';
+ $('fuelNote').textContent=remaining?'Fuel remaining · '+remaining+' / '+capacity+' smelts':'1 coal · '+capacity+' smelts · 10 seconds each';
  for(const key of ['material','fuel']){
    const el=$(key),id=key==='fuel'&&remaining?fuelId:slots[key];
    el.disabled=busy||(key==="fuel"&&remaining>0);el.replaceChildren();
