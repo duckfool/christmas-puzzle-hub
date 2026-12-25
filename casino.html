@@ -100,7 +100,7 @@ function button(name,fn,gold=false){const b=document.createElement('button');b.t
 function render(){
  save();picks=[];const {t,n,miss,right,done,feedback}=state,g=games[t],over=miss>=3||done.length===games.length;
  $('tabs').replaceChildren(...games.map((x,i)=>{let b=button(done.includes(i)?'✓':'0'+(i+1),()=>jump(i));b.className=i===t?'current':done.includes(i)?'done':'';b.title=x[0];b.setAttribute('aria-label',x[0]);return b}));
- $('step').textContent='TABLE 0'+(t+1)+' / 0'+games.length+'   ·   HAND '+(n+1)+' / 5';
+ $('step').textContent='TABLE 0'+(t+1)+' / 0'+games.length+'   ·   HAND '+(done.length===games.length?perTable:n+1)+' / '+perTable;
  $('lives').textContent='♥'.repeat(3-miss)+'♡'.repeat(miss);$('lives').ariaLabel=3-miss+' lives left';
  $('score').textContent=right+' / '+total;$('moves').className='';$('ask').className='';$('book').disabled=over;
  if(over){$('table').innerHTML='<div class=finish><div class=tag>Perplex-Mas Casino</div><h2>'+(miss===3?'Out of lives':'All five tables cleared')+'</h2><strong>'+right+' / '+total+'</strong><p>Correct decisions</p></div>';$('ask').textContent=miss===3?'Three mistakes end the run.':'You played it by the book.';$('moves').replaceChildren(button('Play again',()=>start(),true));return}
