@@ -31,7 +31,7 @@ button:focus-visible{outline:3px solid gold;z-index:2}
 #pack{display:grid;grid-template-columns:repeat(9,1fr);gap:1px;margin-top:5px}
 #pack>*{width:100%;position:relative;min-height:0}
 #pack>:nth-child(n+28){margin-top:6px}
-#pack b{position:absolute;right:3px;bottom:1px;text-shadow:1px 1px #111;font:13px blocks,monospace}
+.kiln-slot{position:relative;touch-action:manipulation}#result:disabled{opacity:1}#panel .kiln-slot b{position:absolute;right:3px;bottom:1px;text-shadow:1px 1px #111;font:13px blocks,monospace}
 #pack button:disabled{opacity:1;cursor:default}
 #pack button:disabled>*{opacity:.42}
 #panel button:focus-visible{outline:3px solid #754c13;z-index:2}
@@ -116,11 +116,11 @@ Furnace
 </svg>
 <button id="fuel" class="kiln-slot" aria-label="Fuel"></button></div>
 <svg width="58" viewBox="0 0 40 30" aria-hidden="true"><defs><clipPath id="progressClip"><rect id="arrow" width="0" height="30"/></clipPath></defs><path fill="#888" d="M0 10H23V0L40 15 23 30V20H0Z"/><path clip-path="url(#progressClip)" fill="#fff" d="M0 10H23V0L40 15 23 30V20H0Z"/></svg>
-<div class="kiln-slot kiln-output" id="result" role="img" aria-label="Empty output"></div></div>
+<button class="kiln-slot kiln-output" id="result" aria-label="Empty output" disabled></button></div>
 <div style="text-align:left">Inventory</div><div id="pack"></div>
 <div id="fuelNote" style="margin-top:8px;font:14px system-ui"></div>
 <p id="kilnNote" role="status"></p>
-<div id="actions"><button id="clearSlots">Clear slots</button><button id="start">Smelt</button></div>
+<div id="actions"><button id="clearSlots">Clear slots</button></div>
 </section>
 <p id="status" role="status">Tap the furnace to load it.</p>
     <div class="inventory-panel">
@@ -338,11 +338,12 @@ function icon(id){
  return mark;
 }
 
+let counts={material:0,fuel:0};
 let remaining=0,deadline=0;
 const storageKey='perplexmas:furnace:practice:v2';
 function signature(){return JSON.stringify([fuelId,recipes,quantities])}
 function saveKiln(){
- try{localStorage.setItem(storageKey,JSON.stringify({signature:signature(),stock,remaining,deadline,slots}))}catch{}
+ try{localStorage.setItem(storageKey,JSON.stringify({signature:signature(),stock,remaining,deadline,slots,counts,result,lastQty}))}catch{}
 }
 function restoreKiln(){
  let saved;
@@ -350,105 +351,124 @@ function restoreKiln(){
  if(!saved||saved.signature!==signature()||!Number.isInteger(saved.remaining)||saved.remaining<0||saved.remaining>9||
  !Object.keys(stock).every(id=>Number.isSafeInteger(saved.stock?.[id])&&saved.stock[id]>=0))return;
  stock=saved.stock;remaining=Math.min(capacity,saved.remaining);
- if(saved.deadline&&accepts('material',saved.slots?.material)&&stock[saved.slots.material]&&remaining){
-   slots=saved.slots;deadline=saved.deadline;
-   $('panel').hidden=false;$('status').hidden=true;$('oven').setAttribute('aria-expanded','true');
-   runTimer();
+ for(const key of ['material','fuel']){
+   const id=saved.slots?.[key],qty=saved.counts?.[key]??1;
+   if(accepts(key,id)&&Number.isSafeInteger(qty)&&qty>0&&qty<=stock[id]){
+     slots[key]=id;counts[key]=qty;
+   }
  }
+ if(Object.values(recipes).includes(saved.result)&&Number.isSafeInteger(saved.lastQty)&&saved.lastQty>0){
+   result=saved.result;lastQty=saved.lastQty;
+ }
+ if(counts.material&&remaining&&Number.isSafeInteger(saved.deadline)&&saved.deadline>0)deadline=saved.deadline;
+ if(deadline||result||counts.material||counts.fuel){
+   $('panel').hidden=false;$('status').hidden=true;$('oven').setAttribute('aria-expanded','true');
+ }
+ updateKiln();
 }
-function readyToSmelt(){
- return accepts('material',slots.material)&&stock[slots.material]>0&&(remaining>0||(slots.fuel===fuelId&&stock[fuelId]>0));
+// Stacks reserve stock until consumed. Finished items stay separate until collected.
+function canPlace(key,id){
+ return accepts(key,id)&&(!slots[key]||slots[key]===id)&&stock[id]>counts[key];
 }
 function place(id){
  const target=active||(id===fuelId?'fuel':'material');
- if(busy||(remaining&&target==='fuel')||!accepts(target,id)||!stock[id])return;
- slots[target]=id;active=null;result=null;draw();
+ if(!canPlace(target,id))return;
+ slots[target]=id;counts[target]++;active=null;updateKiln();
 }
-function draw(note){
+function consume(key){
+ stock[slots[key]]--;
+ if(!--counts[key])slots[key]=null;
+}
+function updateKiln(){
+ const now=Date.now();
+ let start=now;
+ while(counts.material&&(!result||result===recipes[slots.material])){
+   if(!remaining){
+     if(!counts.fuel)break;
+     consume('fuel');remaining=capacity;
+   }
+   if(!deadline)deadline=start+smeltMs;
+   if(deadline>now)break;
+   start=deadline;deadline=0;
+   result=recipes[slots.material];lastQty+=quantities[slots.material];
+   remaining--;consume('material');
+ }
+ const wasBusy=busy;
+ busy=!!deadline;
+ $('room').classList.toggle('hot',busy);
+ $('panel').classList.toggle('working',busy);
+ saveKiln();draw();
+ if(busy&&!wasBusy)requestAnimationFrame(tick);
+}
+function tick(){
+ if(Date.now()>=deadline){
+   updateKiln();
+   if(!busy)return;
+ }
+ const left=Math.max(0,deadline-Date.now());
+ $('arrow').setAttribute('width',40*(1-left/smeltMs));
+ const msg='Smelting '+names[slots.material]+' · '+Math.ceil(left/1000)+'s';
+ if($('kilnNote').textContent!==msg)$('kilnNote').textContent=msg;
+ requestAnimationFrame(tick);
+}
+function stack(el,id,qty,label){
+ el.replaceChildren();
+ el.setAttribute('aria-label',label+(id?names[id]+' × '+qty:'empty'));
+ if(!id)return;
+ el.append(icon(id));
+ const count=document.createElement('b');count.textContent=qty;el.append(count);
+}
+function draw(){
  const quarters=Math.ceil(remaining*4/capacity);
  $('fuelLevel').setAttribute('y',16-quarters*4);
  $('heat').setAttribute('aria-label','Fuel remaining: '+remaining+' of '+capacity);
  if(!busy)$('arrow').setAttribute('width',result?40:0);
- const ready=readyToSmelt();
  $('fuelNote').textContent=remaining?'Fuel remaining · '+remaining+' / '+capacity+' smelts':'1 coal · '+capacity+' smelts · 10 seconds each';
  for(const key of ['material','fuel']){
-   const el=$(key),id=key==='fuel'&&remaining?fuelId:slots[key];
-   el.disabled=busy||(key==="fuel"&&remaining>0);el.replaceChildren();
-   if(id)el.append(icon(id));
+   const el=$(key);
+   stack(el,slots[key],counts[key],key==='fuel'?'Fuel: ':'Material: ');
    el.setAttribute('aria-pressed',String(active===key));
-   el.setAttribute('aria-label',(key==='fuel'?'Fuel':'Smeltable item')+': '+(names[id]||'empty'));
  }
- const out=result||(ready?recipes[slots.material]:null);
- $('result').replaceChildren();$('result').setAttribute('aria-label',names[out]||'Empty output');
- if(out&&!busy){
-   $('result').append(icon(out));
-   const count=document.createElement('span');count.textContent='×'+(result?lastQty:quantities[slots.material]);$('result').append(count);
- }
+ stack($('result'),result,lastQty,'Collect ');
+ $('result').disabled=!result;
  $('pack').replaceChildren();
  const order=Object.keys(stock);
  for(let i=0;i<Math.max(36,order.length);i++){
-   const id=order[i],count=stock[id]-Number(Object.values(slots).includes(id));
+   const id=order[i],count=stock[id]-(id===slots.material?counts.material:0)-(id===slots.fuel?counts.fuel:0);
    const tile=document.createElement(count>0?'button':'div');tile.className='kiln-slot';
    if(count>0){
-     tile.disabled=busy||(remaining>0&&id===fuelId)||!accepts(active||(id===fuelId?'fuel':'material'),id);
+     tile.disabled=!canPlace(active||(id===fuelId?'fuel':'material'),id);
      tile.title=names[id];tile.setAttribute('aria-label',names[id]+' × '+count);
      tile.append(icon(id));const qty=document.createElement('b');qty.textContent=count;tile.append(qty);
      tile.onclick=()=>place(id);
    }
    $('pack').append(tile);
  }
- $('clearSlots').textContent=(remaining||stock[fuelId])?'Clear slots':'Reset preview';
- $('clearSlots').disabled=busy;
- $('start').disabled=busy||!ready;
- $('kilnNote').textContent=note||(active==='fuel'?'Select coal.':active?'Select a smeltable item.':ready?'Output · '+names[out]:remaining?'Select another material.':'Select a material and coal from practice inventory.');
+ $('clearSlots').textContent=busy?'Clear queue':!remaining&&!stock[fuelId]&&!result&&!counts.material?'Reset preview':'Clear slots';
+ if(!busy)$('kilnNote').textContent=result?'Tap the output to collect.':active==='fuel'?'Select coal.':active?'Select a smeltable item.':counts.material?'Add coal.':'Tap items repeatedly to stack.';
 }
 for(const key of ['material','fuel'])$(key).onclick=()=>{
- if(busy)return;
- active=active===key?null:key;slots[key]=null;result=null;draw();
+ const filled=counts[key]>0;
+ counts[key]=key==='material'&&busy?1:0;
+ if(!counts[key])slots[key]=null;
+ active=filled||active===key?null:key;
+ updateKiln();
+};
+$('result').onclick=()=>{
+ if(!result)return;
+ stock[result]+=lastQty;result=null;lastQty=0;active=null;updateKiln();
 };
 $('clearSlots').onclick=()=>{
- if(busy)return;
- if(!remaining&&!stock[fuelId]){stock=practice();saveKiln()}
- slots={material:null,fuel:null};result=active=null;draw();
+ if(!busy&&!remaining&&!stock[fuelId]&&!result&&!counts.material)stock=practice();
+ counts={material:busy?1:0,fuel:0};
+ slots={material:busy?slots.material:null,fuel:null};active=null;updateKiln();
 };
 $('oven').onclick=()=>{
- if(busy)return;
  $('panel').hidden=!$('panel').hidden;
  $('oven').setAttribute('aria-expanded',String(!$('panel').hidden));
  $('status').hidden=!$('panel').hidden;
- draw();
+ updateKiln();
 };
-$('start').onclick=()=>{
- if(busy||$('panel').hidden||!readyToSmelt())return;
- if(!remaining){stock[fuelId]--;remaining=capacity}
- slots.fuel=null;
- deadline=Date.now()+smeltMs;saveKiln();runTimer();
-};
-function runTimer(){
- busy=true;active=null;draw('Smelting…');
- const end=deadline;
- function paint(){
-   if(!busy||deadline!==end)return;
-   const fraction=Math.max(0,Math.min(1,1-(end-Date.now())/smeltMs));
-   $('arrow').setAttribute('width',40*fraction);
-   if(fraction<1)requestAnimationFrame(paint);
- }
- paint();
- $('panel').classList.add('working');$('room').classList.add('hot');
- function tick(){
-   const left=deadline-Date.now();
-   if(left>0){
-     $('kilnNote').textContent='Smelting '+names[slots.material]+' · '+Math.ceil(left/1000)+'s';
-     setTimeout(tick,Math.min(left,250));return;
-   }
-   const id=slots.material;
-   remaining--;stock[id]--;result=recipes[id];lastQty=quantities[id];stock[result]+=lastQty;
-   slots={material:null,fuel:null};busy=false;deadline=0;saveKiln();
-   $('panel').classList.remove('working');$('room').classList.remove('hot');
-   draw('+'+lastQty+' '+names[result]+' added to practice inventory.');
- }
- tick();
-}
 (async()=>{
  const token=sessionStorage.getItem('perplex-mas-admin-token');
  if(!token)return location.replace('admin.html');
