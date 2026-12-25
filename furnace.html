@@ -24,13 +24,10 @@ button:focus-visible{outline:3px solid gold;z-index:2}
 #panel{margin:14px auto 0;max-width:450px;padding:10px;font:16px blocks,monospace}
 #panel [hidden]{display:none}
 #panel .kiln-layout{gap:16px;margin:6px auto}
-#stack{display:grid;grid-template-rows:50px 30px 50px;width:50px;justify-items:stretch}
+#stack{display:grid;grid-template-rows:50px 40px 50px;width:50px;justify-items:stretch}
 #stack button{width:100%;position:relative}
 #stack [aria-pressed=true]{outline:3px solid #fff;z-index:1}
-#heat{height:30px;width:30px;justify-self:center;color:#818181}
-#panel.working #heat{color:#ea661f}
-.working #arrow{animation:fill 10s linear forwards}
-@keyframes fill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+#heat{height:36px;width:42px;place-self:center}
 #pack{display:grid;grid-template-columns:repeat(9,1fr);gap:1px;margin-top:5px}
 #pack>*{width:100%;position:relative;min-height:0}
 #pack>:nth-child(n+28){margin-top:6px}
@@ -108,9 +105,17 @@ button.inventory-slot { cursor: pointer; }
 Furnace
 <div class="kiln-layout"><div id="stack">
 <button id="material" class="kiln-slot" aria-label="Smeltable item"></button>
-<svg viewBox="0 0 24 24" id="heat" aria-hidden="true"><path fill="currentColor" d="M4 21V17H2V12H4V7H6V3H8V10H6V15H8V21ZM11 21V18H9V13H11V9H13V4H15V12H13V16H15V21ZM18 21V16H16V12H18V6H20V10H22V16H20V21Z"/></svg>
+<svg id="heat" viewBox="0 0 21 16" role="img" aria-label="No fuel" shape-rendering="crispEdges">
+<defs>
+<path id="tongue" d="M2 0H4V3H5V6H4V8H6V14H5V16H1V14H0V9H1V6H2V4H3V2H2Z"/>
+<g id="fireColor"><use href="#tongue" fill="#d34616"/><path fill="#ffad12" d="M3 3H4V6H3V9H5V14H4V15H2V14H1V10H2V7H3Z"/><path fill="#fff478" d="M2 9H3V11H4V14H2Z"/><path fill="white" d="M2 12H4V15H2Z"/></g>
+<clipPath id="fuelClip"><rect id="fuelLevel" width="21" y="16" height="16"/></clipPath>
+</defs>
+<g fill="#878787"><use href="#tongue"/><use href="#tongue" x="7"/><use href="#tongue" x="14"/></g>
+<g clip-path="url(#fuelClip)"><use href="#fireColor"/><use href="#fireColor" x="7"/><use href="#fireColor" x="14"/></g>
+</svg>
 <button id="fuel" class="kiln-slot" aria-label="Fuel"></button></div>
-<svg width="48" viewBox="0 0 40 30" aria-hidden="true"><path fill="#888" d="M0 10H23V0L40 15 23 30V20H0Z"/><path id="arrow" fill="#fff" style="clip-path:inset(0 100% 0 0)" d="M0 10H23V0L40 15 23 30V20H0Z"/></svg>
+<svg width="58" viewBox="0 0 40 30" aria-hidden="true"><defs><clipPath id="progressClip"><rect id="arrow" width="0" height="30"/></clipPath></defs><path fill="#888" d="M0 10H23V0L40 15 23 30V20H0Z"/><path clip-path="url(#progressClip)" fill="#fff" d="M0 10H23V0L40 15 23 30V20H0Z"/></svg>
 <div class="kiln-slot kiln-output" id="result" role="img" aria-label="Empty output"></div></div>
 <div style="text-align:left">Inventory</div><div id="pack"></div>
 <div id="fuelNote" style="margin-top:8px;font:14px system-ui"></div>
@@ -360,6 +365,10 @@ function place(id){
  slots[target]=id;active=null;result=null;draw();
 }
 function draw(note){
+ const quarters=Math.ceil(remaining*4/capacity);
+ $('fuelLevel').setAttribute('y',16-quarters*4);
+ $('heat').setAttribute('aria-label','Fuel remaining: '+remaining+' of '+capacity);
+ if(!busy)$('arrow').setAttribute('width',result?40:0);
  const ready=readyToSmelt();
  $('fuelNote').textContent=remaining?'Fuel remaining · '+remaining+' / '+capacity+' smelts':'1 coal · '+capacity+' smelts · 10 seconds each';
  for(const key of ['material','fuel']){
@@ -417,7 +426,14 @@ $('start').onclick=()=>{
 };
 function runTimer(){
  busy=true;active=null;draw('Smelting…');
- $('arrow').style.animationDelay=Math.min(0,deadline-Date.now()-smeltMs)+'ms';
+ const end=deadline;
+ function paint(){
+   if(!busy||deadline!==end)return;
+   const fraction=Math.max(0,Math.min(1,1-(end-Date.now())/smeltMs));
+   $('arrow').setAttribute('width',40*fraction);
+   if(fraction<1)requestAnimationFrame(paint);
+ }
+ paint();
  $('panel').classList.add('working');$('room').classList.add('hot');
  function tick(){
    const left=deadline-Date.now();
