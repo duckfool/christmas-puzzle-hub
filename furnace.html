@@ -92,8 +92,14 @@ button.inventory-slot { cursor: pointer; }
 .mine-craft-dialog form button { min-height: 44px; padding: 5px 12px; }
 .mine-craft-dialog form button{background:#364431;color:var(--gold)}
 #resetFire{background:none;color:#cbb7a9;padding:12px;font-size:13px}
+#hint{width:min(90vw,420px);padding:32px 20px;background:#271916;color:#fff2d7;border:2px solid #bd773a;box-shadow:0 0 48px #f8682233}
+#hint::backdrop{background:#100905e8}
+#hint small{letter-spacing:3px;color:#ffbc72}
+#hintTitle{font:32px blocks,monospace;margin:16px 0}
+#hintContent{min-height:68px}
+#hint button,#reopen{min-height:44px;padding:10px 20px;background:#ffce86;color:#271916;border:0;font-weight:bold}
 </style></head>
-<body><p id="gate">Checking admin access…</p><main hidden>
+<body><p id="gate">Checking access…</p><main hidden>
 <header>10 Hours of Perplex-Mas<a href="admin.html">Return to Admin</a></header>
 <h1>The Furnace</h1>
 <div id="room">
@@ -140,8 +146,14 @@ Furnace
       </div>
     </div>
 <p id="inventoryError" role="status" hidden>Inventory unavailable. Tap refresh to retry.</p>
-<small>Admin preview · Practice smelting</small> <button id="resetFire" hidden>Reset fires</button>
+<button id="reopen" hidden>View hint</button><small id="previewLabel">Admin preview · Practice smelting</small> <button id="resetFire" hidden>Reset fires</button>
 </main>
+<dialog id="hint" aria-labelledby="hintTitle">
+ <small>THE FURNACE</small>
+ <h2 id="hintTitle">Hidden Hint</h2>
+ <div id="hintContent"><!-- Add hint here --></div>
+ <form method="dialog"><button autofocus>Back to furnace</button></form>
+</dialog>
 <dialog class="mine-craft-dialog" id="mine-crafting" aria-label="Crafting">
   <form method="dialog"><p>Crafting uses materials from Group Inventory.</p><button type="submit" autofocus>Close</button></form>
   <div id="mine-craft-table"></div>
@@ -149,10 +161,19 @@ Furnace
 <script src="furnace-recipes.js?v=1"></script><script src="inventory-documents.js?v=1"></script>
 <script src="crafting-table.js?v=5"></script>
 <script src="crafting-access.js?v=6"></script>
-<script>
+<script src="puzzle-progress.js?v=2"></script><script>
 const $=id=>document.getElementById(id);
 const blocks=[...document.querySelectorAll('.nether')],spaces=[...document.querySelectorAll('.empty')];
-const fireKey='perplexmas:furnace:preview:fires';
+const previewMode=new URLSearchParams(location.search).get('preview');
+const isPreview=!!sessionStorage.getItem('perplex-mas-admin-token');
+const furnaceUser=sessionStorage.getItem('christmas-event-user');
+const fireKey=isPreview?'perplexmas:furnace:preview:fires':'perplexmas:furnace:'+furnaceUser+':fires';
+let solved=false;
+function showHint(){
+ $('reopen').hidden=false;
+ if(!$('hint').open)$('hint').showModal();
+}
+$('reopen').onclick=showHint;
 let fires=0;
 const inventoryGrid=$('inventory-grid'),check=$('check'),craftOpen=$('mine-craft-open'),craftDialog=$('mine-crafting');
 const crafting=window.PerplexGroupCrafting,obsidianItem='obsidian';
@@ -270,22 +291,31 @@ function renderFire(){
    block.classList.toggle('lit',lit);
    block.setAttribute('aria-label',(i?'Right':'Left')+' netherrack'+(lit?', burning':''));
  });
- $('resetFire').hidden=!fires;
+ $('resetFire').hidden=!isPreview||!fires;
+ $('reopen').hidden=!solved&&!fires;
 }
 function saveFire(){
  renderFire();
  try{localStorage.setItem(fireKey,String(fires))}catch{$('status').textContent='Fire progress could not be saved.'}
 }
 blocks.forEach((block,i)=>block.onclick=()=>{
- if(loading||equippedTool?.item_id!=='flint_steel'||fires&(1<<i))return;
+ if(loading||equippedTool?.item_id!=='flint_steel')return;
+ if(fires&(1<<i))return showHint();
+ const first=!fires;
  fires|=1<<i;
  saveFire();
+ if(first){
+   showHint();
+   if(!isPreview&&!solved)window.recordPuzzleCompletion('furnace',{silent:true,onSaved(){solved=true}});
+ }
 });
 $('resetFire').onclick=()=>{
- fires=0;$('status').textContent='Fires reset.';saveFire();
+ solved=false;fires=0;$('status').textContent='Fires reset.';saveFire();
 };
 function loadFire(){
- try{fires=Number(localStorage.getItem(fireKey))&3}catch{}
+ if(isPreview||solved){
+   try{fires=Number(localStorage.getItem(fireKey))&3}catch{}
+ }
  renderFire();
  startInventory();
 }
@@ -471,11 +501,25 @@ $('oven').onclick=()=>{
 };
 (async()=>{
  const token=sessionStorage.getItem('perplex-mas-admin-token');
- if(!token)return location.replace('admin.html');
+ if(!token){
+   if(new URLSearchParams(location.search).has('preview'))return location.replace('admin.html');
+   if(!furnaceUser)return location.replace('home.html');
+   const response=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/player-puzzles?username='+encodeURIComponent(furnaceUser),{cache:'no-store'});
+   if(!response.ok)throw Error();
+   const assignment=(await response.json()).puzzles.find(p=>p.puzzle_id==='furnace');
+   if(!assignment)return location.replace('home.html');
+   solved=Number(assignment.completed)===1;
+   const back=document.querySelector('header a');
+   back.href='home.html';back.textContent='Return to Puzzle Hub';
+   $('previewLabel').hidden=true;
+   $('oven').disabled=true;$('status').textContent='';
+ }else{
  const res=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
  if(!res.ok||!(await res.json()).authenticated)return location.replace('admin.html');
  try{await readRecipes(token)}catch{$('status').textContent='Unable to load furnace recipes. Refresh to retry.';$('oven').disabled=true}
  if(!$('oven').disabled&&!Object.keys(recipes).length){$('oven').disabled=true;$('status').textContent='Set up an active recipe in Admin → Furnace Recipes.'}
+ }
  loadFire();$('gate').hidden=true;document.querySelector('main').hidden=false;
-})().catch(()=>$('gate').textContent='Could not verify admin access. Refresh to retry.');
+ if(isPreview&&previewMode==='win')showHint();
+})().catch(()=>$('gate').textContent='Could not verify access. Refresh to retry.');
 </script></body></html>

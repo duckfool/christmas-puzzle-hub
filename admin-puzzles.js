@@ -18,6 +18,7 @@ const snowfield = {
  icon: '❄️',
  page_url: 'minesweeper.html'
 };
+const furnace = {puzzle_id:'furnace',title:'The Furnace',description:'Explore the furnace room.',icon:'🔥',page_url:'furnace.html'};
 const maze = {
  puzzle_id:'maze', title:'The Maze', description:'Find your way through the rooms.', icon:'🧭', page_url:'maze.html'
 };
@@ -105,7 +106,7 @@ function phasePanel(lib,pr){
 async function loadLibrary(){
  const library=await api('puzzle-library');
  const registeredIds=new Set(library.puzzles.map(puzzle=>puzzle.puzzle_id));
- const missing=[earWorm,snowfield,mining,crossword,maze,memory].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
+ const missing=[earWorm,snowfield,mining,crossword,maze,memory,furnace].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
  for(const puzzle of missing)await api('puzzle-library',puzzle);
  return missing.length?api('puzzle-library'):library;
 }
