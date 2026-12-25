@@ -125,7 +125,7 @@ Furnace
 <button class="kiln-slot kiln-output" id="result" aria-label="Empty output" disabled></button></div>
 <div style="text-align:left">Inventory</div><div id="pack"></div>
 <div id="fuelNote" style="margin-top:8px;font:14px system-ui"></div>
-<p id="kilnNote" role="status"></p>
+<p id="transferError" role="alert" hidden></p><p id="kilnNote" role="status"></p>
 <div id="actions"><button id="clearSlots">Clear slots</button></div>
 </section>
 <p id="status" role="status">Tap the furnace to load it.</p>
@@ -277,7 +277,11 @@ async function refresh(){
  }
 }
 function startInventory(){
- check.onclick=refresh;
+ check.onclick=()=>{refresh();live()};
+ if(!isPreview){
+   setInterval(()=>{if(!document.hidden&&(!$('panel').hidden||!liveLoad))live()},5000);
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)live()});
+ }
  craftOpen.onclick=openCrafting;
  document.addEventListener('visibilitychange',()=>{
    if(!document.hidden&&!craftDialog.open&&performance.now()-lastRefreshAt>=30000)refresh();
@@ -347,6 +351,55 @@ async function readRecipes(token){
  stock=practice();restoreKiln();
 }
 let lastQty=0,stock=practice(),slots={material:null,fuel:null},active=null,busy=false,result=null;
+let liveRev=-1,liveChain=Promise.resolve(),livePending=0,liveTimer,liveLoad=false;
+function live(action='read',args={}){
+ if(isPreview||action==='read'&&livePending)return liveChain;
+ livePending++;
+ liveChain=liveChain.then(async()=>{
+   const read=action==='read';
+   const endpoint='https://perplex-mas-inventory-api.duckfoolomw.workers.dev/furnace';
+   const response=await fetch(endpoint,read?{cache:'no-store'}:{
+     method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({action,rev:liveRev,...args})
+   });
+   const data=await response.json();
+   if(!response.ok||!data.success)throw Error(data.error||'Furnace unavailable.');
+   const s=data.state,changed=liveRev!==data.rev;
+   liveRev=data.rev;catalog=data.items;fuelId=data.fuel;
+   recipes=Object.create(null);quantities=Object.create(null);stock=Object.create(null);
+   for(const r of data.recipes){recipes[r.input]=r.output;quantities[r.input]=r.qty}
+   for(const i of catalog){stock[i.item_id]=Number(i.quantity);names[i.item_id]=i.name}
+   slots={material:s.input,fuel:s.coal?fuelId:null};counts={material:s.count,fuel:s.coal};
+   result=s.output;lastQty=s.qty;remaining=s.heat;busy=!!s.end;
+   deadline=busy?Date.now()+Math.max(0,s.end-data.now):0;
+   $('room').classList.toggle('hot',busy);$('panel').classList.toggle('working',busy);
+   $('oven').disabled=false;$('status').textContent='Tap the furnace to load it.';
+   liveLoad=true;
+   draw();
+   clearTimeout(liveTimer);
+   if(busy)livePaint();
+   if(changed&&!read||changed&&inventory.length)refresh();
+ }).catch(e=>{
+   liveLoad=false;
+   $('status').textContent='Furnace unavailable. Tap refresh to retry.';
+   $('kilnNote').textContent=e.message;
+   $('transferError').textContent=e.message;
+   $('transferError').hidden=false;
+ }).finally(()=>{livePending--});
+ return liveChain;
+}
+function livePaint(){
+ const left=Math.max(0,deadline-Date.now());
+ $('arrow').setAttribute('width',40*(1-left/smeltMs));
+ if(!left){live();return}
+ $('kilnNote').textContent='Smelting '+names[slots.material]+' · '+Math.ceil(left/1000)+'s';
+ liveTimer=setTimeout(livePaint,Math.min(100,left));
+}
+function liveAction(action,args){
+ $('transferError').hidden=true;
+ if(!liveLoad)return live();
+ live(action,args);
+}
 function accepts(slot,id){
  return slot==='fuel'?id===fuelId:slot==='material'&&Object.hasOwn(recipes,id);
 }
@@ -398,11 +451,12 @@ function restoreKiln(){
 }
 // Stacks reserve stock until consumed. Finished items stay separate until collected.
 function canPlace(key,id){
- return accepts(key,id)&&(!slots[key]||slots[key]===id)&&stock[id]>counts[key];
+ return accepts(key,id)&&(!slots[key]||slots[key]===id)&&stock[id]>(isPreview?counts[key]:0);
 }
 function place(id){
  const target=active||(id===fuelId?'fuel':'material');
  if(!canPlace(target,id))return;
+ if(!isPreview){active=null;return liveAction('place',{item:id})}
  slots[target]=id;counts[target]++;active=null;updateKiln();
 }
 function consume(key){
@@ -464,7 +518,7 @@ function draw(){
  $('pack').replaceChildren();
  const order=Object.keys(stock);
  for(let i=0;i<Math.max(36,order.length);i++){
-   const id=order[i],count=stock[id]-(id===slots.material?counts.material:0)-(id===slots.fuel?counts.fuel:0);
+   const id=order[i],count=!isPreview?stock[id]:stock[id]-(id===slots.material?counts.material:0)-(id===slots.fuel?counts.fuel:0);
    const tile=document.createElement(count>0?'button':'div');tile.className='kiln-slot';
    if(count>0){
      tile.disabled=!canPlace(active||(id===fuelId?'fuel':'material'),id);
@@ -474,11 +528,16 @@ function draw(){
    }
    $('pack').append(tile);
  }
- $('clearSlots').textContent=busy?'Clear queue':!remaining&&!stock[fuelId]&&!result&&!counts.material?'Reset preview':'Clear slots';
+ $('clearSlots').textContent=busy?'Clear queue':isPreview&&!remaining&&!stock[fuelId]&&!result&&!counts.material?'Reset preview':'Clear slots';
  if(!busy)$('kilnNote').textContent=result?'Tap the output to collect.':active==='fuel'?'Select coal.':active?'Select a smeltable item.':counts.material?'Add coal.':'Tap items repeatedly to stack.';
 }
 for(const key of ['material','fuel'])$(key).onclick=()=>{
  const filled=counts[key]>0;
+ if(!isPreview){
+   active=filled||active===key?null:key;
+   if(filled)return liveAction('clear',{slot:key});
+   draw();return;
+ }
  counts[key]=key==='material'&&busy?1:0;
  if(!counts[key])slots[key]=null;
  active=filled||active===key?null:key;
@@ -486,9 +545,11 @@ for(const key of ['material','fuel'])$(key).onclick=()=>{
 };
 $('result').onclick=()=>{
  if(!result)return;
+ if(!isPreview)return liveAction('collect');
  stock[result]+=lastQty;result=null;lastQty=0;active=null;updateKiln();
 };
 $('clearSlots').onclick=()=>{
+ if(!isPreview){active=null;return liveAction('clear')}
  if(!busy&&!remaining&&!stock[fuelId]&&!result&&!counts.material)stock=practice();
  counts={material:busy?1:0,fuel:0};
  slots={material:busy?slots.material:null,fuel:null};active=null;updateKiln();
@@ -497,6 +558,7 @@ $('oven').onclick=()=>{
  $('panel').hidden=!$('panel').hidden;
  $('oven').setAttribute('aria-expanded',String(!$('panel').hidden));
  $('status').hidden=!$('panel').hidden;
+ if(!isPreview)return live();
  updateKiln();
 };
 (async()=>{
@@ -512,7 +574,7 @@ $('oven').onclick=()=>{
    const back=document.querySelector('header a');
    back.href='home.html';back.textContent='Return to Puzzle Hub';
    $('previewLabel').hidden=true;
-   $('oven').disabled=true;$('status').textContent='';
+   $('oven').disabled=true;$('status').textContent='Loading furnace…';live();
  }else{
  const res=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
  if(!res.ok||!(await res.json()).authenticated)return location.replace('admin.html');

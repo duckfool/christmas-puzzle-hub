@@ -118,11 +118,23 @@ async function readKiln(){
      const missing=[input,coal].filter(id=>!Number(find(id)?.craftable));
      if(missing.length)throw Error('Enable Crafting material in Item Manager for '+missing.map(label).join(', ')+', then refresh.');
      await api('/admin/recipes',old?'PUT':'POST',payload);
-     await readKiln();return 'Saved. Reopen the furnace preview to test.';
+     await readKiln();return 'Recipe saved.';
    });
  };
- return saved.length?'':'No saved recipes. Choose a starter recipe below.';
+ if(sessionStorage.getItem('perplex-testing')==='1')return 'Testing mode. Live recipes unchanged.';
+ if(!coal)throw Error('Coal missing. Live recipes unchanged.');
+ const recipes=saved.filter(r=>r.on&&r.coal===coal).map(({input,output,qty})=>({input,output,qty}));
+ try{await api('/admin/furnace','POST',{fuel:coal,recipes})}catch(e){throw Error('Live sync failed. Check the furnace Worker and refresh. '+e.message)}
+ return recipes.length+' active recipes synced to the shared furnace.';
 }
+$('kilnRelease').onclick=()=>kilnRun(async()=>{
+ if(sessionStorage.getItem('perplex-testing')==='1')throw Error('Exit testing mode before releasing.');
+ await readKiln();
+ const data=await api('/furnace');
+ if(!data.success||!data.recipes.length)throw Error('Add an active recipe before releasing.');
+ await api('/admin/puzzle-status','POST',{puzzle_id:'furnace',status:'released'});
+ return 'Furnace released. Check assignments in Puzzle Manager.';
+});
 function openKiln(){
  manager.hidden=false;manager.scrollIntoView({block:'start'});kilnRun(readKiln);
 }
