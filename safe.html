@@ -84,7 +84,7 @@ dial.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId)return;
  const a=angle(e),prev=drag.last;drag.last=a;
  if(a===null||prev===null)return;
- drag.delta+=((a-prev+540)%360)-180;
+ drag.delta+=0.8*(((a-prev+540)%360)-180);
  const steps=Math.sign(drag.delta)*Math.floor(Math.abs(drag.delta)/3.6+0.32);
  if(steps){turn(steps);drag.delta-=steps*3.6}
 };
