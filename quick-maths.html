@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quick Maths · Perplex-Mas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091e20;color:#fff6df;font:16px system-ui;text-align:center;min-height:100dvh;background-image:radial-gradient(ellipse at top,#184740,transparent 75%)}[hidden]{display:none!important}main{width:min(92%,460px);margin:auto;padding:15px 0}header,.stats{display:flex;justify-content:space-between;align-items:center;font-size:13px}header{color:#ebd8ae}a{color:inherit;padding:10px 0}h1{font:italic 900 clamp(36px,10vw,52px)/1 system-ui;letter-spacing:-2px;margin:clamp(12px,4vh,36px) 0}h1 em{color:#ffce67}.panel{padding:clamp(15px,4vw,24px);background:#103332;border:1px solid #467166;border-radius:24px;box-shadow:0 15px 45px #0003}.stats{font-weight:700;font-variant-numeric:tabular-nums}#clock{font-size:22px;color:#ffce67}.track{height:9px;background:#061d1d;border-radius:8px;overflow:hidden;margin:14px 0 0}#fill{height:100%;background:#ffce67;transform-origin:left}#problem{font:bold clamp(43px,12vw,66px) system-ui;letter-spacing:-2px;display:grid;place-items:center;min-height:clamp(85px,18dvh,154px)}#answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}button{touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer;border:none;border-radius:15px;background:#fff4d6;color:#102b2b;box-shadow:0 5px #b7aa85;font:bold 36px system-ui;min-height:clamp(66px,13dvh,108px)}button:active:enabled{transform:translateY(3px);box-shadow:none}button:disabled{opacity:1;-webkit-text-fill-color:currentColor;cursor:default}.right{background:#81e4a7;box-shadow:0 5px #488662}.wrong{background:#ff9482;box-shadow:0 5px #ab574b}#feedback{margin-top:21px;min-height:24px;font-weight:650}.go{width:100%;min-height:57px;font-size:20px;background:#ffce67;box-shadow:0 5px #ac7f31;margin:10px 0}#splash{padding-block:32px}.badge{display:inline-grid;place-items:center;border:7px solid #ffce67;border-right-color:#507365;width:134px;height:134px;border-radius:50%;font:bold 42px system-ui;letter-spacing:-2px;color:#ffce67}h2{font-size:26px;margin:24px 0 10px}p{line-height:1.55;color:#d2e3d9}small{display:block;letter-spacing:2px;color:#9bb8ab;margin:20px auto;font-size:10px}@media(max-height:590px){main{padding-top:0}h1{font-size:30px;margin:6px}#splash{padding-block:14px}.badge{height:94px;width:94px;font-size:30px}}
+</style></head>
+<body><p id="gate">Checking admin access…</p><main hidden>
+<header><span>10 Hours of Perplex-Mas</span><a href="admin.html">Return to Admin</a></header>
+<h1>Quick <em>Maths</em></h1>
+<section id="splash" class="panel"><div class="badge" id="badge">3s</div><h2 id="title">Beat the clock</h2><p id="intro">10 questions. 3 seconds each.<br>Tap the correct answer at least 8 times to win.</p><button class="go" id="start">Start round</button></section>
+<section id="play" class="panel" hidden><div class="stats"><span id="count"></span><span id="clock"></span><span id="score"></span></div>
+<div class="track"><div id="fill"></div></div><div id="problem" aria-live="polite"></div><div id="answers"></div><div id="feedback" role="status"></div></section>
+<small>ADMIN PREVIEW</small></main>
+<script>
+const $=id=>document.getElementById(id),limit=3000,goal=8;
+const rand=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
+function shuffle(arr){
+ for(let i=arr.length-1;i>0;i--){let j=rand(0,i);[arr[i],arr[j]]=[arr[j],arr[i]]}
+ return arr;
+}
+function make(op){
+ let a,b,value;
+ if(op==='+'){a=rand(4,24);b=rand(3,17);value=a+b}
+ if(op==='−'){b=rand(3,16);value=rand(2,19);a=b+value}
+ if(op==='×'){a=rand(2,12);b=rand(2,9);value=a*b}
+ if(op==='÷'){b=rand(2,10);value=rand(2,12);a=b*value}
+ const choices=[value];
+ for(const d of shuffle([-1,1,-2,2,-3,3,-5,5,-b,b])){
+   if(value+d>0&&!choices.includes(value+d))choices.push(value+d);
+   if(choices.length===4)break;
+ }
+ return {label:a+' '+op+' '+b,value,choices:shuffle(choices)};
+}
+function round(){
+ const seen=new Set();
+ return shuffle(['+','+','+','−','−','−','×','×','÷','÷']).map(op=>{
+   let q;do{q=make(op)}while(seen.has(q.label));seen.add(q.label);return q;
+ });
+}
+let questions,index,points,until,active=false,frame,timer,missed;
+function meter(ms){
+ $('clock').textContent=(Math.ceil(ms/100)/10).toFixed(1)+'s';
+ $('fill').style.transform='scaleX('+ms/limit+')';
+ $('fill').style.background=ms<=1000?'#ff9482':'#ffce67';
+}
+function tick(){
+ if(!active)return;
+ const left=until-performance.now();
+ if(left<=0)return submit(null);
+ meter(left);frame=requestAnimationFrame(tick);
+}
+function ask(){
+ const q=questions[index];
+ $('count').textContent='Question '+(index+1)+' / '+questions.length;
+ $('score').textContent='Score '+points;
+ $('problem').textContent=q.label;
+ $('feedback').textContent='';
+ $('answers').replaceChildren(...q.choices.map(n=>{
+   const b=document.createElement('button');b.textContent=n;
+   b.onclick=()=>submit(n);return b;
+ }));
+ meter(limit);active=true;until=performance.now()+limit;
+ frame=requestAnimationFrame(tick);
+ timer=setTimeout(()=>{if(active&&performance.now()>=until)submit(null)},limit);
+}
+function submit(n){
+ if(!active)return;
+ const left=until-performance.now();
+ if(left<=0)n=null;
+ active=false;clearTimeout(timer);cancelAnimationFrame(frame);meter(Math.max(0,left));
+ const q=questions[index];
+ if(n===q.value)points++;else if(n===null)missed++;
+ $('score').textContent='Score '+points;
+ for(const b of $('answers').children){
+   b.disabled=true;
+   if(+b.textContent===q.value)b.className='right';
+   else if(+b.textContent===n)b.className='wrong';
+ }
+ $('feedback').textContent=n===q.value?'Correct!':(n===null?'Time’s up! ':'Incorrect. ')+q.label+' = '+q.value;
+ timer=setTimeout(()=>{index++;if(index===questions.length)finish();else ask()},750);
+}
+function finish(){
+ $('play').hidden=true;$('splash').hidden=false;
+ $('badge').textContent=points+'/'+questions.length;
+ $('title').textContent=points>=goal?'Quick Maths complete!':'Try again';
+ $('intro').textContent=points+' correct · '+(questions.length-points-missed)+' wrong · '+missed+' timed out';
+ $('start').textContent='Play again';
+}
+$('start').onclick=()=>{
+ questions=round();index=points=missed=0;
+ $('splash').hidden=true;$('play').hidden=false;
+ $('answers').replaceChildren();$('count').textContent='Get ready';$('score').textContent='Score 0';$('feedback').textContent='';meter(limit);
+ let n=3;$('problem').textContent=n;
+ const countdown=setInterval(()=>{if(--n)$('problem').textContent=n;else{clearInterval(countdown);ask()}},1000);
+};
+(async()=>{
+ const token=sessionStorage.getItem('perplex-mas-admin-token');
+ if(!token)return location.replace('admin.html');
+ const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ if(!r.ok||!(await r.json()).authenticated)return location.replace('admin.html');
+ $('gate').hidden=true;document.querySelector('main').hidden=false;
+})().catch(()=>$('gate').textContent='Unable to verify access. Refresh to retry.');
+</script></body></html>
