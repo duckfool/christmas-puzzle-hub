@@ -18,6 +18,7 @@ const snowfield = {
  icon: '❄️',
  page_url: 'minesweeper.html'
 };
+const casino={puzzle_id:'casino',title:'By the Book',description:'Play five casino tables. Make 25 decisions before you lose your third life.',icon:'♠️',page_url:'casino.html'};
 const furnace = {puzzle_id:'furnace',title:'The Furnace',description:'Explore the furnace room.',icon:'🔥',page_url:'furnace.html'};
 const maze = {
  puzzle_id:'maze', title:'The Maze', description:'Find your way through the rooms.', icon:'🧭', page_url:'maze.html'
@@ -106,8 +107,11 @@ function phasePanel(lib,pr){
 async function loadLibrary(){
  const library=await api('puzzle-library');
  const registeredIds=new Set(library.puzzles.map(puzzle=>puzzle.puzzle_id));
- const missing=[earWorm,snowfield,mining,crossword,maze,memory,furnace].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
- for(const puzzle of missing)await api('puzzle-library',puzzle);
+ const missing=[earWorm,snowfield,mining,crossword,maze,memory,furnace,casino].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
+ for(const puzzle of missing){
+   await api('puzzle-library',puzzle);
+   if(puzzle===casino)await api('puzzle-status',{puzzle_id:'casino',status:'released'});
+ }
  return missing.length?api('puzzle-library'):library;
 }
 async function load(){if(busy)return;busy=true;refresh.disabled=true;status.textContent='Loading library…';list.replaceChildren();document.getElementById("memoryControls").replaceChildren();try{const [lib,pr,mine]=await Promise.all([loadLibrary(),api('puzzle-progress'),window.PerplexDocuments.get('/mining-stage').catch(()=>null)]);const add=node('details','',list);node('summary','+ Register new puzzle',add);editor(add);phasePanel(lib,pr);for(const p of lib.puzzles){if(p.puzzle_id===memory.puzzle_id)continue;const row=node('section','',list);row.className='discovery-row';row.style.cssText='display:block;margin:12px 0';node('h3',p.icon+' '+p.title,row);node('p',p.page_url,row);const s=node('select','',row);for(const [v,label] of [['development','In Development'],['ready','Ready'],['released','Released']]){const o=node('option',label,s);o.value=v} s.value=p.status;s.onchange=()=>change('puzzle-status',{puzzle_id:p.puzzle_id,status:s.value});button(row,'Play in Development Mode',()=>launch(p,'play'));button(row,'Go to Win Screen',()=>launch(p,'win'));if(p.puzzle_id==='solitaire'){

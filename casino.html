@@ -3,13 +3,14 @@
 *{box-sizing:border-box}body{margin:0;background:#100f10;color:#fff4d8;font:15px system-ui;text-align:center;--gold:#f3cd85;--line:#ae91604d}main{max-width:570px;margin:auto;padding:14px 14px 28px}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}header{color:var(--gold);font:11px Georgia;letter-spacing:2px}button,a{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}button{border:1px solid var(--line);background:#242124;border-radius:10px;padding:12px 8px;font-weight:650;min-height:44px}button:active{transform:translateY(2px)}button:disabled{cursor:default}h1,h2{font:normal 36px Georgia;margin:8px 0}h1 i{color:var(--gold)}nav button{flex:1;padding:6px 0;font:16px Georgia;border-radius:6px}nav .current,.gold{color:#261c10;background:linear-gradient(#ffe6ac,#dcaf60);border-color:#ffda93}nav .done{color:#8ae9c0;background:#163629}.row{padding:13px 3px;font-size:12px;letter-spacing:1px}#lives{color:#ff8477;letter-spacing:4px;font-size:17px}.felt{isolation:isolate;position:relative;overflow:hidden;background:radial-gradient(ellipse at center,#19674e,#0a4237 73%,#062d26);box-shadow:inset 0 0 0 5px #35241d,inset 0 0 0 6px #99713c,0 9px 24px #0005;border:1px solid #ad8550;border-radius:26px 26px 42px 42px;padding:19px 10px 22px}.felt:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.18;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 140 140' xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0H140V140H0z'/%3E%3C/svg%3E")}.felt h2{font-size:clamp(23px,6.7vw,32px);margin:0 0 6px}.tag{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#f4dcae;font-weight:700}.cards{display:flex;justify-content:center;align-items:center;margin:9px auto 0;gap:5px}.card{position:relative;background:#fffaf0;box-shadow:0 4px 7px #001f1a80,inset 0 0 0 3px #fff;border-radius:6px;color:#191b25;width:min(17vw,78px);aspect-ratio: .71;font:bold min(5vw,22px) Georgia;display:grid;place-items:center;padding:0;border:0}.red{color:#bc2838}.card b,.card em{position:absolute;top:4%;left:8%;font-style:normal}.card em{inset:auto 8% 4% auto;transform:rotate(180deg)}.card strong{font:normal min(10vw,44px) Georgia}.down{border:3px solid #fff6de;box-shadow:inset 0 0 0 2px #7b2631,inset 0 0 0 3px #efbe8b,0 4px 7px #032821;background:repeating-linear-gradient(45deg,#ffc98b55 0 1px,transparent 1px 6px),repeating-linear-gradient(-45deg,#ffc98b55 0 1px,#802431 1px 6px);color:#ffe5b5}.down:after{content:'♦';border-radius:50%;padding:3px 7px;background:#812731;border:1px solid}.arc{margin:12px auto;width:85%;height:9px;border-bottom:1px solid #d9b5769c;border-radius:50%}.single{min-height:238px;display:flex;flex-direction:column;justify-content:center}.single .card{width:min(21vw,89px)}.cards.pick{flex-wrap:wrap;max-width:min(78vw,390px);row-gap:14px}.pick .card{width:min(16vw,72px)}.card[aria-pressed=true]{transform:translateY(-7px);outline:3px solid #ffce63}#ask{min-height:24px;margin:14px 0 10px;font-weight:550}#moves{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}#moves button{grid-column:span 3}#moves.five button:nth-child(n+3){grid-column:span 2;font-size:14px}#moves button:only-child{grid-column:span 6}footer{margin-top:13px;color:#c6bca9;font-size:13px}footer button,header button{background:none;border:0;color:var(--gold);padding:6px}dialog{max-width:min(92vw,440px);border:1px solid #b3925e;border-radius:18px;background:#201d1d;color:#fff1d0;padding:22px;text-align:left}dialog::backdrop{background:#070507cf}dialog p{line-height:1.55}dialog button{width:100%;margin-top:7px}dialog a{color:var(--gold)}.ok{color:#90efbf}.bad{color:#ff9d90}.finish{padding:55px 12px}.finish strong{font:56px Georgia;color:var(--gold)}@media(max-height:730px){main{padding-top:4px}h1{font-size:27px;margin:3px} .row{padding:6px}.card{width:54px}.felt{padding:14px 8px}.arc{margin:6px auto}.single{min-height:190px}#ask{margin:8px 0 5px}footer{margin-top:3px}}
 .seats{display:flex;gap:4px;margin:14px auto;max-width:390px}.seats span{flex:1;padding:7px 0;font-size:12px;border-radius:8px;border:1px solid #ffe7b44d;background:#04151555}.seats small{display:block;margin-top:3px;font-size:10px}.seats .hero{background:#f4cd85;color:#20140a;font-weight:bold}.seats .out{opacity:.65}.spot{font:19px Georgia;color:#ffdf9f}table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}th,td{padding:6px 2px;text-align:left;border-bottom:1px solid #ffffff30}th{color:var(--gold)}dialog{max-height:85dvh;overflow:auto}
 </style>
-<main><header>PERPLEX-MAS <span>♦</span> CASINO DRAFT</header><h1>By <i>the</i> Book</h1>
+<p id="gate" role="status">Checking access…</p><main hidden><header>PERPLEX-MAS <span>♦</span> <a id="back" href="home.html">Puzzle Hub</a></header><h1>By <i>the</i> Book</h1>
 <nav id=tabs aria-label="Preview a table"></nav>
 <div class=row><span id=step></span><span id=lives></span></div>
 <section class=felt id=table></section><div id=ask role=status></div><div id=moves></div>
 <footer><button id=book>♣ The Casino Book</button><span id=score></span><button id=reset>Restart ↻</button></footer>
 </main><dialog id=info></dialog>
-<script>
+<script src="puzzle-progress.js?v=2"></script><script src="phase-two.js?v=2"></script><script>
+const params=new URLSearchParams(location.search),preview=params.has('preview'),mode=params.get('preview'),user=sessionStorage.getItem('christmas-event-user'),token=sessionStorage.getItem('perplex-mas-admin-token');
 const $=id=>document.getElementById(id);
 const games=[
 ["Blackjack",["Hit","Stand","Double","Split","Surrender"],[
@@ -86,7 +87,7 @@ function seats(pos){
  const seats=['Lojack','Hijack','Cutoff','Button','SB','BB'],i=seats.indexOf(pos);
  return '<div class="tag">6-max · 100 BB · Preflop</div><div class="seats">'+seats.map((seat,j)=>'<span class="'+(i===j?'hero':j<i?'out':'')+'">'+['LJ','HJ','CO','BTN','SB','BB'][j]+'<small>'+(i===j?'YOU':j<i?'Fold':j===4?'½ BB':j===5?'1 BB':'—')+'</small></span>').join('')+'</div><div class="spot">'+pos+' · '+(i?'Folded to you':'First to act')+'</div>';
 }
-const suits={s:'♠',d:'♦',c:'♣',h:'♥'},key='pm-casino-five-2';
+const suits={s:'♠',d:'♦',c:'♣',h:'♥'},key='pm-casino-live-v1:'+(preview?'preview-'+mode:user);
 let state,picks=[];
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 function start(t=0){state={deals:games.map(deal),t,n:0,miss:0,right:0,done:[],feedback:'',origin:t};render()}
@@ -113,15 +114,35 @@ function render(){
  $('moves').replaceChildren(...g[1].map((name,i)=>button(name,()=>{let ok=pick?picks.length===2&&picks.every(c=>answer.split(' ').includes(c)):i===answer;state.feedback=ok?'yes':'no';if(ok)state.right++;else state.miss++;render()},pick||i===1)));
  if(pick){const send=$('moves').firstChild;send.disabled=true;document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{let c=b.dataset.pick;if(picks.includes(c))picks=picks.filter(x=>x!==c);else if(picks.length<2)picks.push(c);b.setAttribute('aria-pressed',picks.includes(c));send.disabled=picks.length!==2;$('ask').textContent='Choose two cards · '+picks.length+' / 2'})}
 }
-function next(){state.feedback='';if(++state.n===perTable){state.done.push(state.t);state.n=0;if(state.done.length<games.length)do{state.t=(state.t+1)%games.length}while(state.done.includes(state.t))}render()}
-function popup(title,body,go){let d=$('info');d.innerHTML='<div class=tag>By the Book · Draft</div><h2>'+title+'</h2>'+body;if(go)d.append(button('Start fresh',()=>{d.close();go()},true));d.append(button(go?'Cancel':'Back to table',()=>d.close()));d.showModal()}
-function jump(i){if(i===state.t&&state.miss<3&&state.done.length<games.length)return;if(!state.right&&!state.miss)return start(i);popup(games[i][0],'<p>Starting here resets this run. The remaining tables will follow in order.</p>',()=>start(i))}
-$('book').onclick=()=>{location.href='casino-book.html?from=casino#table-'+(state.t+1)};
-$('reset').onclick=()=>popup('Restart the run?','<p>Return to Blackjack with three lives.</p>',()=>start());
-try{const saved=localStorage.getItem(key);state=JSON.parse(saved||localStorage.getItem('pm-casino-draft-1'));if(!saved&&state&&(state.t>=4||state.done.some(i=>i>=4)||state.origin>=4))state=null}catch{}if(state&&!state.deals){
- // Keep previously played hands when upgrading an unfinished fixed-order run.
- if(state.miss>=3||state.done.length===games.length||(!state.miss&&!state.right))state=null;
- else state.deals=games.map((g,i)=>i===state.t||state.done.includes(i)?[0,1,2,3,4]:deal(g));
+function finishRun(){
+ if(preview||state.done.length!==games.length||state.miss>=3||state.right+state.miss!==total||state.saved)return;
+ const run=state;
+ void window.recordPuzzleCompletion('casino',{onSaved(){if(state===run){state.saved=true;save()}}});
 }
-if(state)render();else start()
+function next(){state.feedback='';if(++state.n===perTable){state.done.push(state.t);state.n=0;if(state.done.length<games.length)do{state.t=(state.t+1)%games.length}while(state.done.includes(state.t))}render();finishRun()}
+function popup(title,body,go){let d=$('info');d.innerHTML='<div class=tag>By the Book</div><h2>'+title+'</h2>'+body;if(go)d.append(button('Start fresh',()=>{d.close();go()},true));d.append(button(go?'Cancel':'Back to table',()=>d.close()));d.showModal()}
+function jump(i){if(i===state.t&&state.miss<3&&state.done.length<games.length)return;if(!state.right&&!state.miss)return start(i);popup(games[i][0],'<p>Starting here resets this run. The remaining tables will follow in order.</p>',()=>start(i))}
+$('book').onclick=()=>{location.href=(preview?'casino-book.html?preview=final-win':'casino-book.html?from=casino')+'#table-'+(state.t+1)};
+$('reset').onclick=()=>popup('Restart the run?','<p>Return to Blackjack with three lives.</p>',()=>start());
+async function enter(){
+ let completed=false;
+ if(preview){
+   if(!token||!['play','win'].includes(mode))return location.replace('admin.html');
+   const res=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+   if(!res.ok||!(await res.json()).authenticated)return location.replace('admin.html');
+   $('back').href='admin.html';$('back').textContent='Return to Admin';
+ }else{
+   if(!user||token||user==='admin')return location.replace('home.html');
+   const assignment=(await phaseTwo.puzzles(user)).find(p=>p.puzzle_id==='casino');
+   if(!assignment)return location.replace('home.html');
+   completed=Number(assignment.completed)===1;
+ }
+ try{state=JSON.parse(localStorage.getItem(key))}catch{}
+ if(mode==='win'){
+   start();state.done=games.map((_,i)=>i);state.t=games.length-1;state.right=total;render();
+ }else if(!state||!state.deals||(!preview&&!completed&&state.saved))start();
+ else{render();if(!completed)finishRun()}
+ $('gate').hidden=true;document.querySelector('main').hidden=false;
+}
+enter().catch(()=>{$('gate').textContent='Unable to load By the Book. Refresh to retry.'});
 </script></html>
