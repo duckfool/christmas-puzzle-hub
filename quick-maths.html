@@ -2,16 +2,16 @@
 <title>Quick Maths · Perplex-Mas</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#091e20;color:#fff6df;font:16px system-ui;text-align:center;min-height:100dvh;background-image:radial-gradient(ellipse at top,#184740,transparent 75%)}[hidden]{display:none!important}main{width:min(92%,460px);margin:auto;padding:15px 0}header,.stats{display:flex;justify-content:space-between;align-items:center;font-size:13px}header{color:#ebd8ae}a{color:inherit;padding:10px 0}h1{font:italic 900 clamp(36px,10vw,52px)/1 system-ui;letter-spacing:-2px;margin:clamp(12px,4vh,36px) 0}h1 em{color:#ffce67}.panel{padding:clamp(15px,4vw,24px);background:#103332;border:1px solid #467166;border-radius:24px;box-shadow:0 15px 45px #0003}.stats{font-weight:700;font-variant-numeric:tabular-nums}#clock{font-size:22px;color:#ffce67}.track{height:9px;background:#061d1d;border-radius:8px;overflow:hidden;margin:14px 0 0}#fill{height:100%;background:#ffce67;transform-origin:left}#problem{font:bold clamp(43px,12vw,66px) system-ui;letter-spacing:-2px;display:grid;place-items:center;min-height:clamp(85px,18dvh,154px)}#answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}button{touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer;border:none;border-radius:15px;background:#fff4d6;color:#102b2b;box-shadow:0 5px #b7aa85;font:bold 36px system-ui;min-height:clamp(66px,13dvh,108px)}button:active:enabled{transform:translateY(3px);box-shadow:none}button:disabled{opacity:1;-webkit-text-fill-color:currentColor;cursor:default}.right{background:#81e4a7;box-shadow:0 5px #488662}.wrong{background:#ff9482;box-shadow:0 5px #ab574b}#feedback{margin-top:21px;min-height:24px;font-weight:650}.go{width:100%;min-height:57px;font-size:20px;background:#ffce67;box-shadow:0 5px #ac7f31;margin:10px 0}#splash{padding-block:32px}.badge{display:inline-grid;place-items:center;border:7px solid #ffce67;border-right-color:#507365;width:134px;height:134px;border-radius:50%;font:bold 42px system-ui;letter-spacing:-2px;color:#ffce67}h2{font-size:26px;margin:24px 0 10px}p{line-height:1.55;color:#d2e3d9}small{display:block;letter-spacing:2px;color:#9bb8ab;margin:20px auto;font-size:10px}@media(max-height:590px){main{padding-top:0}h1{font-size:30px;margin:6px}#splash{padding-block:14px}.badge{height:94px;width:94px;font-size:30px}}
-</style></head>
+#stage{color:#ebd8ae;font-weight:bold;font-size:14px;margin-bottom:10px}#problem.eq{letter-spacing:0;font-size:clamp(19px,5.8vw,30px);text-wrap:balance}</style></head>
 <body><p id="gate">Checking admin access…</p><main hidden>
 <header><span>10 Hours of Perplex-Mas</span><a href="admin.html">Return to Admin</a></header>
 <h1>Quick <em>Maths</em></h1>
-<section id="splash" class="panel"><div class="badge" id="badge">3s</div><h2 id="title">Beat the clock</h2><p id="intro">Get 10 correct with 3 lives. You have 3 seconds per question.<br>Each wrong answer or timeout costs one life.</p><button class="go" id="start">Start round</button></section>
-<section id="play" class="panel" hidden><div class="stats"><span id="count"></span><span id="clock"></span><span id="score"></span></div>
+<section id="splash" class="panel"><div class="badge" id="badge">3s</div><h2 id="title">Round 1 · Arithmetic</h2><p id="intro">Three rounds. Get 10 correct in each.<br>Start each round with 3 lives.<br>Each wrong answer or timeout costs one life.</p><button class="go" id="start">Start round 1</button></section>
+<section id="play" class="panel" hidden><div id="stage"></div><div class="stats"><span id="count"></span><span id="clock"></span><span id="score"></span></div>
 <div class="track"><div id="fill"></div></div><div id="problem" aria-live="polite"></div><div id="answers"></div><div id="feedback" role="status"></div></section>
 <small>ADMIN PREVIEW</small></main>
 <script>
-const $=id=>document.getElementById(id),limit=3000,goal=10,lives=3;
+const $=id=>document.getElementById(id),goal=10,lives=3;
 const rand=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
 function shuffle(arr){
  for(let i=arr.length-1;i>0;i--){let j=rand(0,i);[arr[i],arr[j]]=[arr[j],arr[i]]}
@@ -30,10 +30,33 @@ function make(op){
  }
  return {label:a+' '+op+' '+b,value,choices:shuffle(choices)};
 }
+const seconds=[3,25,60];
+let level=0,limit=3000;
+function algebra(op){
+ const a=rand(2,7), b=rand(2,9), c=rand(2,6), d=a+rand(2,5);
+ let value=rand(2,15), label;
+ if(level===1){
+  if(op==='+')label='x + '+b+' = '+(value+b);
+  if(op==='−'){value+=b;label='x − '+b+' = '+(value-b)}
+  if(op==='×')label=a+'x + '+b+' = '+(a*value+b);
+  if(op==='÷'){value*=a;label='x ÷ '+a+' = '+value/a}
+ }else{
+  if(op==='+')label=d+'x + '+b+' = '+a+'x + '+((d-a)*value+b);
+  if(op==='−')label=a+'(x + '+b+') − '+c+' = '+(a*(value+b)-c);
+  if(op==='×')label=d+'(x + '+b+') = '+a+'x + '+((d-a)*value+d*b);
+  if(op==='÷'){value=a*c+b;label='(x − '+b+') ÷ '+a+' + '+d+' = '+(c+d)}
+ }
+ const choices=[value];
+ for(const delta of shuffle([1,-1,2,-2,a,-a,b,-b,3,4])){
+  if(value+delta>0&&!choices.includes(value+delta))choices.push(value+delta);
+  if(choices.length===4)break;
+ }
+ return {label,value,choices:shuffle(choices)};
+}
 function round(){
  const seen=new Set();
  return shuffle(Array.from({length:goal+lives-1},(_,i)=>'+−×÷'[i%4])).map(op=>{
-   let q;do{q=make(op)}while(seen.has(q.label));seen.add(q.label);return q;
+   let q;do{q=level?algebra(op):make(op)}while(seen.has(q.label));seen.add(q.label);return q;
  });
 }
 let questions,index,points,until,active=false,frame,timer,missed;
@@ -81,17 +104,23 @@ function submit(n){
    if(+b.textContent===q.value)b.className='right';
    else if(+b.textContent===n)b.className='wrong';
  }
- $('feedback').textContent=n===q.value?'Correct!':(n===null?'Time’s up! ':'Incorrect. ')+q.label+' = '+q.value;
+ $('feedback').textContent=n===q.value?'Correct!':(n===null?'Time’s up! ':'Incorrect. ')+(level?'x':q.label)+' = '+q.value;
  timer=setTimeout(()=>{index++;if(points>=goal||index-points>=lives)finish();else ask()},750);
 }
 function finish(){
  $('play').hidden=true;$('splash').hidden=false;
  $('badge').textContent=points+'/'+goal;
- $('title').textContent=points>=goal?'Quick Maths complete!':'Out of lives';
- $('intro').textContent=points+' correct · '+(index-points-missed)+' wrong · '+missed+' timed out';
- $('start').textContent='Play again';
+ const won=points===goal, done=won&&level===2;
+ $('title').textContent=done?'Quick Maths complete!':won?'Round '+(level+1)+' cleared!':'Out of lives';
+ const result=points+' correct · '+(index-points-missed)+' wrong · '+missed+' timed out';
+ if(won)level=done?0:level+1;
+ $('intro').innerHTML=result+'<br>'+(done?'All three rounds cleared.': ['Arithmetic','Basic algebra · Solve for x','Multi-step algebra · Solve for x'][level]+'<br>'+seconds[level]+' seconds per question · 3 lives');
+ $('start').textContent=done?'Play again':(won?'Start':'Retry')+' round '+(level+1);
 }
 $('start').onclick=()=>{
+ limit=seconds[level]*1000;
+ $('stage').textContent='Round '+(level+1)+' of 3 · '+(level?'Solve for x':'Arithmetic');
+ $('problem').className=level?'eq':'';
  questions=round();index=points=missed=0;
  $('splash').hidden=true;$('play').hidden=false;
  $('answers').replaceChildren();stats(0);$('feedback').textContent='';meter(limit);
