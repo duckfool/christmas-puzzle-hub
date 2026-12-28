@@ -18,6 +18,7 @@ const snowfield = {
  icon: '❄️',
  page_url: 'minesweeper.html'
 };
+const maths={puzzle_id:'quickmaths',title:'Quick Maths',description:'Beat the clock in three rounds of arithmetic and algebra.',icon:'⏱️',page_url:'quick-maths.html'};
 const casino={puzzle_id:'casino',title:'By the Book',description:'Play five casino tables. Make 25 decisions before you lose your third life.',icon:'♠️',page_url:'casino.html'};
 const furnace = {puzzle_id:'furnace',title:'The Furnace',description:'Explore the furnace room.',icon:'🔥',page_url:'furnace.html'};
 const maze = {
@@ -107,10 +108,10 @@ function phasePanel(lib,pr){
 async function loadLibrary(){
  const library=await api('puzzle-library');
  const registeredIds=new Set(library.puzzles.map(puzzle=>puzzle.puzzle_id));
- const missing=[earWorm,snowfield,mining,crossword,maze,memory,furnace,casino].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
+ const missing=[earWorm,snowfield,mining,crossword,maze,memory,furnace,casino,maths].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
  for(const puzzle of missing){
    await api('puzzle-library',puzzle);
-   if(puzzle===casino)await api('puzzle-status',{puzzle_id:'casino',status:'released'});
+   if(puzzle===casino||puzzle===maths)await api('puzzle-status',{puzzle_id:puzzle.puzzle_id,status:'released'});
  }
  return missing.length?api('puzzle-library'):library;
 }
