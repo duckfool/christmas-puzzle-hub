@@ -10,7 +10,7 @@
 <section id="play" class="panel" hidden><div id="stage"></div><div class="stats"><span id="count"></span><span id="clock"></span><span id="score"></span></div>
 <div class="track"><div id="fill"></div></div><div id="problem" aria-live="polite"></div><div id="answers"></div><div id="feedback" role="status"></div></section>
 <button hidden id="back">Return to round selection</button><div id="controls"><small>ADMIN PREVIEW · PRACTICE A ROUND</small>
-<div id="picker" hidden><button id="jump0">1 · Maths<span>3s</span></button><button id="jump1">2 · Algebra<span>25s</span></button><button id="jump2">3 · Multi-step<span>60s</span></button></div><button id="full" hidden>Start full game</button></div></main>
+<div id="picker" hidden><button id="jump0">1 · Maths<span>3s</span></button><button id="jump1">2 · Algebra<span>8s</span></button><button id="jump2">3 · Multi-step<span>20s</span></button></div><button id="full" hidden>Start full game</button></div></main>
 <script>
 const $=id=>document.getElementById(id),goal=10,lives=3;
 const rand=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
@@ -31,7 +31,7 @@ function make(op){
  }
  return {label:a+' '+op+' '+b,value,choices:shuffle(choices)};
 }
-const seconds=[3,25,60];
+const seconds=[3,8,20];
 let level=0,limit=3000;
 function algebra(op){
  const a=rand(2,7), b=rand(2,9), c=rand(2,6), d=a+rand(2,5);
