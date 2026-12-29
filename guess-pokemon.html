@@ -18,10 +18,9 @@
 <section id="play" hidden>
 <small id="round"></small>
 <ol class="paper" id="hints"></ol>
-<div class="row" id="actions"><button id="hint" class="secondary">Hint</button><button id="guess">Guess</button></div>
 <form id="form" hidden><label for="answer">Which Pokémon is it?</label>
 <input id="answer" placeholder="Type a Pokémon name" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-controls="matches" aria-autocomplete="list" required><div id="matches" hidden role="group" aria-label="Matching Pokémon"></div>
-<div class="row"><button class="secondary" id="cancel" type="button">Cancel</button><button>Submit guess</button></div></form>
+<div class="row" id="actions"><button class="secondary" id="hint" type="button">Hint</button><button type="submit">Submit guess</button></div></form>
 <p id="message" role="status"></p><img id="portrait" hidden alt=""><button id="next" hidden>Next round</button>
 </section>
 <section id="finish" class="paper" hidden><h2>Five for five!</h2><p>You solved all five rounds.</p></section>
@@ -139,7 +138,7 @@ function draw(){
  $('intro').hidden=index!==-1;
  $('finish').hidden=index!==rounds.length;
  $('play').hidden=!round;
- $('form').hidden=true;
+ $('form').hidden=!round||solved;
  $('message').textContent='';
  $('answer').value=state.draft;
  $('portrait').hidden=true;
@@ -161,7 +160,6 @@ function draw(){
    li.append(n,body);$('hints').append(li);
   });
   $('hint').disabled=count>=round.hints.length;
-  $('actions').hidden=solved;
   $('next').hidden=!solved;
   $('hints').hidden=solved;
   $('hint').textContent=count>=round.hints.length-1?'Final hint':'Hint';
@@ -187,9 +185,7 @@ async function start(){
  const saved=puzzleSave.read();
  if(saved?.version===state.version)state=saved;
  $('begin').onclick=$('next').onclick=advance;
- $('hint').onclick=()=>{if(state.count<rounds[state.index].hints.length){state.count++;draw();$('actions').scrollIntoView({block:'nearest'})}};
- $('guess').onclick=()=>{$('actions').hidden=true;$('form').hidden=false;$('message').textContent='';$('answer').focus();suggest()};
- $('cancel').onclick=()=>{draw();$('guess').focus()};
+ $('hint').onclick=()=>{if(state.count<rounds[state.index].hints.length){state.count++;draw();$('form').scrollIntoView({block:'nearest'})}};
  $('answer').oninput=()=>{suggest();state.draft=$('answer').value;puzzleSave.write(state);$('message').textContent=''};
  $('form').onsubmit=e=>{
   e.preventDefault();
