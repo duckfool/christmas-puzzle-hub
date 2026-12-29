@@ -4,6 +4,7 @@
 <title>Guess the Pokémon · Perplex-Mas</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#24554b,#092929 70%);color:#fff8e9;min-height:100dvh;font:16px/1.5 system-ui}main{margin:auto;width:min(92%,470px);padding:16px 0 40px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header,footer{font-size:13px}header{border-bottom:1px solid #fff3;padding-bottom:12px}a,summary{color:#ffe0a1}h1,h2{font:normal clamp(30px,8vw,40px)/1.12 Georgia;text-align:center;margin:20px 0}small{display:block;color:#ffda90;text-align:center;font-weight:700;letter-spacing:.14em;text-transform:uppercase}.paper{background:repeating-linear-gradient(transparent 0 31px,#c8d0bc70 31px 32px),#fff4d8;color:#263f38;border-radius:5px;box-shadow:0 6px 0 #cead74,0 13px 25px #0004;margin:18px 0 24px;padding:18px 20px;overflow-wrap:anywhere}#intro{text-align:center;padding:32px 20px}#intro p{font:24px/1.35 Georgia;margin:18px auto 26px;max-width:260px}svg{width:104px;display:block;margin:auto}button,input{font:inherit;font-weight:650;border:1px solid #d8b978;background:#ffda93;color:#122e2a;border-radius:12px;padding:12px;min-height:48px;width:100%;touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.6;cursor:default}.secondary{background:#143936;color:#ffdfab}#begin{background:#194940;color:white}ol{list-style:none;padding:0}li{display:grid;grid-template-columns:34px 1fr;gap:8px;font:20px/1.45 Georgia;padding:10px 0}li span{font:700 14px/30px system-ui;color:#96512c}label{font-weight:600}input{background:#fffdf4;margin:8px 0 12px;font-weight:400}#message{margin:10px 0;text-align:center;color:#ffdfab}footer{border-top:1px solid #fff3;margin-top:22px;padding-top:12px}footer button{background:none;color:#ffe0a1;border:none;width:auto}summary{cursor:pointer}#finish{text-align:center} [hidden]{display:none!important}
+#portrait{display:block;margin:14px auto;width:min(100%,320px,46dvh);aspect-ratio:1;object-fit:contain;background:white;border-radius:16px}li strong{display:block;font:700 15px system-ui;color:#96512c}
 </style></head><body>
 <main id="app" hidden>
 <header><b>10 Hours of Perplexmas</b><a href="admin.html">Return to Admin</a></header>
@@ -18,7 +19,7 @@
 <form id="form" hidden><label for="answer">Which Pokémon is it?</label>
 <input id="answer" placeholder="Type a Pokémon name" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" required>
 <div class="row"><button class="secondary" id="cancel" type="button">Cancel</button><button>Submit guess</button></div></form>
-<p id="message" role="status"></p><button id="next" hidden>Next round</button>
+<p id="message" role="status"></p><img id="portrait" hidden alt=""><button id="next" hidden>Next round</button>
 </section>
 <section id="finish" class="paper" hidden><h2>Five for five!</h2><p>You solved all five rounds.</p></section>
 <footer><details><summary>Preview answers</summary>Kabuto · Brambleghast · Kyurem · Ceruledge · Pheromosa</details><button id="reset">Start over</button></footer>
@@ -33,9 +34,10 @@ const rounds=[
     "hints": [
       "He looks like a horseshoe crab.",
       "He has four hook-like legs.",
-      "Red eyes",
+      "Red eyes.",
       "His shell has black eyes."
-    ]
+    ],
+    "image": "pokemon/kabuto.png"
   },
   {
     "answers": [
@@ -43,11 +45,12 @@ const rounds=[
     ],
     "hints": [
       "It looks as if a thorn bush grew around a pumpkin.",
-      "A smiley face made of thorns",
-      "Red eyes",
-      "Orange, yellow and purple",
+      "A smiley face made of thorns.",
+      "Red eyes.",
+      "Orange, yellow and purple.",
       "You can see through him."
-    ]
+    ],
+    "image": "pokemon/brambleghast.jpeg"
   },
   {
     "answers": [
@@ -55,32 +58,34 @@ const rounds=[
       "Kyruem"
     ],
     "hints": [
-      "Stone dragon",
+      "Stone dragon.",
       "His wings wrap around his shoulders like a backpack.",
       "He has the basic body shape of a T. rex.",
       "His face is shaped like Deku’s hero mask.",
       "He has a yellow streak on his forehead.",
       "The tips of his wings look like glass spikes.",
       "He’s all gray."
-    ]
+    ],
+    "image": "pokemon/kyurem.png"
   },
   {
     "answers": [
       "Ceruledge"
     ],
     "hints": [
-      "Mainly indigo",
-      "Wearing a suit of armor",
+      "Mainly indigo.",
+      "Wearing a suit of armor.",
       "His hands look like fire morphing into swords.",
-      "A ponytail made of blue and pink fire",
-      "Pointy elf ears",
-      "Pink eyes",
+      "A ponytail made of blue and pink fire.",
+      "Pointy elf ears.",
+      "Pink eyes.",
       "His armored mask has three eyes.",
-      "The physique of a human",
-      "A single flame piercing out of one eye",
+      "The physique of a human.",
+      "A single flame piercing out of one eye.",
       "His shin guards take up a third of his body.",
-      "In a fighting stance"
-    ]
+      "In a fighting stance."
+    ],
+    "image": "pokemon/ceruledge.png"
   },
   {
     "answers": [
@@ -89,16 +94,17 @@ const rounds=[
     "hints": [
       "She’s very dainty.",
       "She’s tall.",
-      "Completely white with a little gold",
+      "Completely white with a little gold.",
       "Her antennas are longer than her body.",
-      "Silky hair that looks like fish fins",
+      "Silky hair that looks like fish fins.",
       "Her antennas seem to grow from a crown on her head.",
-      "Pink and blue eyes",
+      "Pink and blue eyes.",
       "Her gold accents look like knee and elbow pads.",
       "Her torso looks like a very slim Christmas tree with the layers in reverse order.",
-      "Long eyelashes",
-      "Posing for the camera"
-    ]
+      "Long eyelashes.",
+      "Posing for the camera."
+    ],
+    "image": "pokemon/pheromosa.jpeg"
   }
 ];
 const $=id=>document.getElementById(id);
@@ -113,18 +119,36 @@ function draw(){
  $('form').hidden=true;
  $('message').textContent='';
  $('answer').value=state.draft;
+ $('portrait').hidden=true;
+ $('portrait').removeAttribute('src');
+ $('portrait').alt='';
  if(round){
   $('round').textContent='Round '+(index+1)+' of '+rounds.length;
   $('hints').replaceChildren();
   round.hints.slice(0,count).forEach((text,i)=>{
    const li=document.createElement('li'),n=document.createElement('span');
    n.textContent=String(i+1).padStart(2,'0');
-   li.append(n,text);$('hints').append(li);
+   const body=document.createElement('div');
+   if(i===round.hints.length-1){
+    const label=document.createElement('strong');
+    label.textContent='Final hint';
+    body.append(label);
+   }
+   body.append(text);
+   li.append(n,body);$('hints').append(li);
   });
   $('hint').disabled=count>=round.hints.length;
   $('actions').hidden=solved;
   $('next').hidden=!solved;
-  if(solved)$('message').textContent='Correct! '+round.answers[0];
+  $('hints').hidden=solved;
+  $('hint').textContent=count>=round.hints.length-1?'Final hint':'Hint';
+  if(solved){
+   $('message').textContent='Correct! It’s '+round.answers[0]+'.';
+   $('portrait').alt=round.answers[0];
+   $('portrait').src=round.image;
+   $('portrait').hidden=false;
+   $('next').textContent=index===rounds.length-1?'Finish':'Next round';
+  }
  }
  puzzleSave.write(state);
 }
@@ -154,7 +178,7 @@ async function start(){
    $('answer').focus();$('answer').select();return;
   }
   state.solved=true;state.draft='';
-  if(state.index===rounds.length-1)advance();else draw();
+  draw();window.scrollTo(0,0);
  };
  $('reset').onclick=()=>{if(confirm('Restart all five preview rounds?')){state=initial();draw()}};
  draw();$('app').hidden=false;
