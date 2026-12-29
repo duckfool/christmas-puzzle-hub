@@ -23,11 +23,12 @@ function piece(p){
  const white=p===p.toUpperCase();
  return '<svg viewBox="0 0 48 48" fill="'+(white?'#fffaf0':'#172329')+'" stroke="'+(white?'#252f31':'#e4ce99')+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[p.toLowerCase()]+'"/><path d="M12 36H36L39 42H9Z"/></svg>';
 }
+const maxLives=5;
 let level,pack,num,step,hp,pos,sel,last,busy,timer,white,frame;
 const sq=i=>files[i%8]+(1+Math.floor(i/8)),idx=s=>files.indexOf(s[0])+8*(s[1]-1);
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function start(n){
- clearTimeout(timer);level=n;hp=3;num=0;
+ clearTimeout(timer);level=n;hp=maxLives;num=0;
  const sides=[0,1].map(i=>shuffle(pool[n-1].filter((_,j)=>j%2===i)));
  pack=Array.from({length:5},(_,i)=>sides[(i+n-1)%2].pop());load();
 }
@@ -38,7 +39,7 @@ function load(){
 }
 function draw(){
  $('round').textContent='Round '+level+' / 3';$('count').textContent='Puzzle '+(num+1)+' / 5';
- $('lives').textContent='♥'.repeat(hp)+'♡'.repeat(3-hp);
+ $('lives').textContent='♥'.repeat(hp)+'♡'.repeat(maxLives-hp);
  $('turn').textContent=busy?'':(white?'White':'Black')+' to move · Mate in '+(level-step);
  $('board').replaceChildren();
  for(let j=0;j<64;j++){
@@ -68,7 +69,7 @@ function tap(s,p){
  }
  $('turn').textContent='Checkmate!';
  if(num<4){$('msg').textContent='Puzzle solved.';promptNext('Next puzzle',()=>{num++;load()})}
- else if(level<3){$('msg').textContent='Round cleared! Three fresh lives ahead.';promptNext('Start round '+(level+1),()=>start(level+1))}
+ else if(level<3){$('msg').textContent='Round cleared! Five fresh lives ahead.';promptNext('Start round '+(level+1),()=>start(level+1))}
  else{$('msg').textContent='Checkmate Challenge complete!';promptNext('Play again',()=>start(1))}
 }
 document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>start(i+1));
