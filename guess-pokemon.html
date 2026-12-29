@@ -21,26 +21,11 @@
 <p id="message" role="status"></p><button id="next" hidden>Next round</button>
 </section>
 <section id="finish" class="paper" hidden><h2>Five for five!</h2><p>You solved all five rounds.</p></section>
-<footer><details><summary>Preview answers</summary>Kyurem · Kabuto · Brambleghast · Pheromosa · Ceruledge</details><button id="reset">Start over</button></footer>
+<footer><details><summary>Preview answers</summary>Kabuto · Brambleghast · Kyurem · Ceruledge · Pheromosa</details><button id="reset">Start over</button></footer>
 </main><p id="error" hidden>Unable to verify admin access. <a href="admin.html">Return to Admin</a></p>
 <script src="puzzle-save.js?v=1"></script>
 <script>
 const rounds=[
-  {
-    "answers": [
-      "Kyurem",
-      "Kyruem"
-    ],
-    "hints": [
-      "Stone dragon",
-      "His wings wrap around his shoulders like a backpack.",
-      "He has the basic body shape of a T. rex.",
-      "His face is shaped like Deku’s hero mask.",
-      "He has a yellow streak on his forehead.",
-      "The tips of his wings look like glass spikes.",
-      "He’s all gray."
-    ]
-  },
   {
     "answers": [
       "Kabuto"
@@ -66,20 +51,17 @@ const rounds=[
   },
   {
     "answers": [
-      "Pheromosa"
+      "Kyurem",
+      "Kyruem"
     ],
     "hints": [
-      "She’s very dainty.",
-      "She’s tall.",
-      "Completely white with a little gold",
-      "Her antennas are longer than her body.",
-      "Silky hair that looks like fish fins",
-      "Her antennas seem to grow from a crown on her head.",
-      "Pink and blue eyes",
-      "Her gold accents look like knee and elbow pads.",
-      "Her torso looks like a very slim Christmas tree with the layers in reverse order.",
-      "Long eyelashes",
-      "Posing for the camera"
+      "Stone dragon",
+      "His wings wrap around his shoulders like a backpack.",
+      "He has the basic body shape of a T. rex.",
+      "His face is shaped like Deku’s hero mask.",
+      "He has a yellow streak on his forehead.",
+      "The tips of his wings look like glass spikes.",
+      "He’s all gray."
     ]
   },
   {
@@ -99,11 +81,29 @@ const rounds=[
       "His shin guards take up a third of his body.",
       "In a fighting stance"
     ]
+  },
+  {
+    "answers": [
+      "Pheromosa"
+    ],
+    "hints": [
+      "She’s very dainty.",
+      "She’s tall.",
+      "Completely white with a little gold",
+      "Her antennas are longer than her body.",
+      "Silky hair that looks like fish fins",
+      "Her antennas seem to grow from a crown on her head.",
+      "Pink and blue eyes",
+      "Her gold accents look like knee and elbow pads.",
+      "Her torso looks like a very slim Christmas tree with the layers in reverse order.",
+      "Long eyelashes",
+      "Posing for the camera"
+    ]
   }
 ];
 const $=id=>document.getElementById(id);
 const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/♀/g,'f').replace(/♂/g,'m').replace(/[^a-z0-9]/g,'');
-const initial=()=>({version:'pokemon1',index:-1,count:1,solved:false,draft:''});
+const initial=()=>({version:'pokemon2',index:-1,count:1,solved:false,draft:''});
 let state=initial();
 function draw(){
  const {index,count,solved}=state,round=rounds[index];
