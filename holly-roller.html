@@ -21,6 +21,7 @@ dialog{background:#112e30;color:#fff3d5;border:3px solid #ffc55c;border-radius:2
 @media(prefers-reduced-motion:reduce){.rolling .cell svg,.flake{animation:none}}
 [hidden]{display:none!important}
 .bars{display:inline-block;position:relative;width:34px;height:28px;vertical-align:middle}.cell .bars{position:absolute;width:85%;height:85%}.bars img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.bars img:not(:only-child){width:76%;height:76%}.bars img+img{inset:24% 0 0 24%}.meter img{width:28px;height:28px;vertical-align:middle;image-rendering:pixelated;margin-right:6px}.rolling .bars{animation:roll .12s linear infinite}@media(prefers-reduced-motion:reduce){.rolling .bars{animation:none}}
+#boxes button{font-size:clamp(25px,9vw,42px);padding:12px 0;border:2px solid #ecbf64;background:linear-gradient(#25715e,#123c36);box-shadow:0 5px #081d20;margin:6px 0 18px}#boxes button:active{transform:translateY(3px)}#shield{font-weight:700}
 </style>
 <p id="gate">Checking admin access…</p><main hidden>
 <header>10 Hours of Perplex-Mas<a href="admin.html">Return to Admin</a></header>
@@ -33,9 +34,9 @@ dialog{background:#112e30;color:#fff3d5;border:3px solid #ffc55c;border-radius:2
 <button id="spin" class="gold">SPIN</button>
 <div id="shield"></div></div>
 <details><summary>Winning lines &amp; odds</summary><p>Match three symbols on a highlighted line. Each spin draws one result, regardless of how many lines you play. Coin payouts include the wager. Only 3-coin bets can hit the jackpot.</p><table id="odds"></table>
-<p>Before you collect three ingots, a bet leaving three coins or fewer triggers a rescue spin instead of the regular draw. Your wager comes back with 1–3 extra coins. Bonus play has no protection.</p></details>
-<details id="tools"><summary>Admin preview · Practice balance</summary><p>Coins and gold stay in this browser. Test rescue starts a new 3-coin run. Test jackpot requires a 3-coin bet.</p><div class="row"><button id="low">Test rescue</button><button id="jack">Test jackpot</button><button id="reset">Reset</button></div></details>
-<dialog id="modal"><div id="prize"></div><h2 id="title"></h2><p id="copy"></p><button id="go" class="gold"></button><button id="again">New practice run</button><a href="admin.html">Return to Admin</a></dialog>
+<p>Three diamonds trigger Free Games. Pick one gift to reveal 3 (70%), 5 (20%) or 8 (10%) spins at your current bet. Free spins can win more games.</p><p>Before victory, run out of coins and free games to trigger a Game Save. You have one 50/50 chance at a free spin. Earn coins to renew that chance.</p></details>
+<details id="tools"><summary>Admin preview · Practice balance</summary><p>Coins and gold stay in this browser. Game Save starts a fresh zero-balance test. Free Games and Jackpot force a result on the current spin.</p><div class="row"><button id="low">Game Save</button><button id="bonus">Free Games</button><button id="jack">Jackpot</button></div><div class="row"><button id="credit">Add 5 test coins</button><button id="reset">Reset</button></div></details>
+<dialog id="modal"><div id="prize"></div><h2 id="title"></h2><p id="copy"></p><div class="row" id="boxes" hidden><button aria-label="Open gift one">🎁</button><button aria-label="Open gift two">🎁</button><button aria-label="Open gift three">🎁</button></div><button id="go" class="gold"></button><button id="again">New practice run</button><a href="admin.html">Return to Admin</a></dialog>
 </main><script>
 const $=id=>document.getElementById(id),key='perplex-holly-roller-preview-1';
 const shapes=[
@@ -46,7 +47,7 @@ const shapes=[
 '<circle cx="40" cy="16" r="7" fill="#ffdc45"/><circle cx="40" cy="60" r="9" fill="#f39118"/><path d="M12 59Q23 51 22 34Q22 16 40 16Q58 16 58 34Q57 51 68 59Z" fill="#ffc92c"/><path d="M31 39Q31 27 38 26" stroke="#fffacb" fill="none"/>',
 '<path d="M11 29L26 14H55L70 29L40 66Z" fill="#4ed5fc"/><path d="M11 29H70L55 14H26Z" fill="#cbfaff"/><path d="M26 14L40 66L55 14M26 29L40 14L55 29" fill="none" stroke="#3174ac"/>',
 '<path d="M14 15H67V28Q44 45 44 68H25Q26 44 48 29H28V35H14Z" fill="#f52246"/>'];
-const labels=['Bet returned','1 gold ingot','2× bet','2 gold ingots','3× bet','Rescue','Jackpot'];
+const labels=['Bet returned','1 gold ingot','2× bet','2 gold ingots','3× bet','Free Games','Jackpot'];
 let goldArt='';
 function icon(i){
  if(goldArt&&(i===1||i===3))return '<span class="bars">'+goldArt.repeat(i===3?2:1)+'</span>';
@@ -56,7 +57,8 @@ const lines=[[3,4,5],[0,1,2],[6,7,8],[0,4,8],[6,4,2]];
 const rand=n=>Math.floor(Math.random()*n);
 function drawResult(r,bet){
  if(r<40000)return -1;
- if(r<70000)return 0;
+ if(r<66000)return 0;
+ if(r<70000)return 5;
  if(r<80000)return 1;
  if(r<89999)return 2;
  if(r<95999)return 3;
@@ -73,18 +75,34 @@ function board(kind,line){
  return cells;
 }
 
-function spinResult(s,r,forced){
- const bet=s.bet,left=s.coins-bet;
- const kind=forced===6&&bet===3?6:left<=3&&s.gold<3?5:drawResult(r,bet);
- const line=kind<0?[]:lines[rand([0,1,3,5][bet])];
- const paid=kind===5?bet+1+rand(3):kind===6?1000:kind===0?bet:kind===2?bet*2:kind===4?bet*3:0;
- const gold=kind===1?1:kind===3?2:0;
- const coins=left+paid;
- const msg=kind<0?'No match this time.':kind===5?'Rescue! Bet returned + '+(paid-bet)+' extra coins':kind===6?'Jackpot! +1,000 coins':gold?'+'+labels[kind]:labels[kind]+' · '+paid+(paid===1?' coin':' coins');
- return {coins,gold:s.gold+gold,bet:Math.max(1,Math.min(coins,bet)),cells:board(kind,line),line,msg,crown:s.crown||kind===6,screen:kind===6?'jackpot':s.gold<3&&s.gold+gold>=3?'won':coins===0?'empty':''};
+function award(n){return n<70?3:n<90?5:8}
+function after(s){
+ if(s.free||s.coins)return '';
+ return s.gold<3&&!s.used?'save':'empty';
 }
-function fresh(){return {bet:1,coins:10,gold:0,cells:[2,1,4,0,6,3,1,2,0],line:[],msg:'Collect 3 gold ingots to win.',screen:''}}
-let state=fresh(),busy=false;
+function gameSave(s,roll){
+ const ok=roll<50,line=ok?lines[0]:[];
+ return {...s,used:true,free:ok?1:0,cells:board(ok?5:-1,line),line,
+  msg:ok?'Game saved! One free spin.':'Game Save missed.',screen:ok?'':'empty'};
+}
+function spinResult(s,r,forced){
+ const bet=s.bet,left=s.coins-(s.free?0:bet);
+ const kind=forced===6&&bet===3?6:forced===5?5:drawResult(r,bet);
+ const line=kind<0?[]:lines[rand([0,1,3,5][bet])];
+ const paid=kind===6?1000:kind===0?bet:kind===2?bet*2:kind===4?bet*3:0;
+ const gold=kind===1?1:kind===3?2:0;
+ const msg=kind<0?'No match this time.':kind===5?'Free Games!':kind===6?'Jackpot! +1,000 coins':gold?'+'+labels[kind]:labels[kind]+' · '+paid+(paid===1?' coin':' coins');
+ const next={...s,coins:left+paid,free:Math.max(0,s.free-1),gold:s.gold+gold,cells:board(kind,line),line,msg,crown:s.crown||kind===6,used:paid?false:s.used,pending:kind===5?award(rand(100)):0};
+ if(!next.free&&!next.pending&&next.coins)next.bet=Math.min(next.coins,bet);
+ next.screen=kind===5?'boxes':kind===6?'jackpot':s.gold<3&&next.gold>=3?'won':after(next);
+ return next;
+}
+function openGift(s){
+ if(s.screen!=='boxes'||!s.pending)return s;
+ return {...s,free:s.free+s.pending,pending:0,screen:'gift',msg:'You won '+s.pending+' free games!'};
+}
+function fresh(){return {free:0,pending:0,used:false,bet:1,coins:10,gold:0,cells:[2,1,4,0,6,3,1,2,0],line:[],msg:'Collect 3 gold ingots to win.',screen:''}}
+let state=fresh(),busy=false,saveTimer=null;
 const bets=[...$('bets').children],reels=[];
 function paint(col,cells){
  reels[col].innerHTML=[0,1,2].map(row=>'<div class="cell">'+icon(cells[row*3+col])+'</div>').join('');
@@ -98,28 +116,42 @@ function render(){
  $('coins').textContent=(state.crown?'♛ ':'')+state.coins.toLocaleString();
  $('ingots').textContent=state.gold+' / 3';
  $('message').textContent=state.msg;
- $('shield').textContent=state.gold>=3?'Bonus play · Protection off':state.coins-state.bet<=3?'◆ Rescue spin ready':'◆ Balance protection on';
- bets.forEach((el,i)=>{el.disabled=busy||state.coins<i+1;el.setAttribute('aria-pressed',state.bet===i+1)});
- $('spin').disabled=busy||state.coins<state.bet;
- $('spin').textContent=busy?'SPINNING…':'SPIN · '+state.bet+(state.bet===1?' COIN':' COINS');
+ $('shield').textContent=state.free?'◆ '+state.free+' free spin'+(state.free===1?'':'s')+' left · '+state.bet+'-coin bet':state.screen==='save'?'Game Save · 50/50':state.bet===3?'Jackpot eligible':'Jackpot requires 3 coins';
+ bets.forEach((el,i)=>{el.disabled=busy||!!state.free||state.coins<i+1;el.setAttribute('aria-pressed',state.bet===i+1)});
+ $('spin').disabled=busy||(!state.free&&state.coins<state.bet);
+ $('spin').textContent=busy?'SPINNING…':state.free?'FREE SPIN':'SPIN · '+state.bet+(state.bet===1?' COIN':' COINS');
  for(const el of $('tools').querySelectorAll('button'))el.disabled=busy;
- $('jack').disabled=busy||state.bet!==3;
+ $('jack').disabled=busy||state.bet!==3||(!state.coins&&!state.free);
+ $('bonus').disabled=busy||(!state.coins&&!state.free);
  if(busy)return;
- $('odds').innerHTML=[[-1,'No win','40'],[0,'1× bet','30'],[1,'1 gold ingot','10'],[2,'2× bet',state.bet===3?'9.999':'10'],[3,'2 gold ingots','6'],[4,'3× bet','4'],[6,'1,000 coins + crown',state.bet===3?'0.001':'0'],[5,'Rescue','Special']].map(([k,name,p])=>'<tr><td>'+(k<0?'—':icon(k))+'</td><td>'+name+'</td><td>'+p+(k===5?'':'%')+'</td></tr>').join('');
+ $('odds').innerHTML=[[-1,'No win','40'],[0,'1× bet','26'],[1,'1 gold ingot','10'],[2,'2× bet',state.bet===3?'9.999':'10'],[3,'2 gold ingots','6'],[4,'3× bet','4'],[6,'1,000 coins + crown',state.bet===3?'0.001':'0'],[5,'Free Games','4']].map(([k,name,p])=>'<tr><td>'+(k<0?'—':icon(k))+'</td><td>'+name+'</td><td>'+p+'%'+'</td></tr>').join('');
  for(let c=0;c<3;c++){
   paint(c,state.cells);
   for(let row=0;row<3;row++)if(state.line.includes(row*3+c))reels[c].children[row].classList.add('hit');
  }
  trace(state.line);
- if(state.screen)showScreen(state.screen);
+ if(state.screen==='save'){
+  if(!saveTimer)saveTimer=setTimeout(()=>{saveTimer=null;if(state.screen==='save')spin('save')},950);
+  $('spin').disabled=true;bets.forEach(b=>b.disabled=true);
+  for(const b of $('tools').querySelectorAll('button'))b.disabled=true;
+ }else if(state.screen&&!$('modal').open)showScreen(state.screen);
 }
 function showScreen(type){
  const jackpot=type==='jackpot',win=type==='won';
  $('prize').textContent=jackpot?'👑':win?'🏆':'🪙';
  $('title').textContent=jackpot?'Jackpot!':win?'Gold rush complete!':'Out of coins';
- $('copy').textContent=jackpot?'You won 1,000 coins and the Holly Roller crown! Wear it beside your balance for the rest of this run.':win?'You collected '+state.gold+' gold ingots! Balance protection is now off.':'Your bonus spins are over. You collected '+state.gold+' gold ingots.';
- $('go').hidden=!state.coins;
+ $('copy').textContent=jackpot?'You won 1,000 coins and the Holly Roller crown! Wear it beside your balance for the rest of this run.':win?'You collected '+state.gold+' gold ingots! Game Save is now off.':'Earn more coins in other puzzles or real-world challenges, then come back. Your '+state.gold+' gold ingots are saved.';
+ $('boxes').hidden=type!=='boxes';
+ $('again').hidden=type==='boxes'||type==='gift'||type==='empty';
+ $('go').hidden=type==='boxes';
  $('go').textContent=win?'Play bonus spins':'Keep playing';
+ if(type==='boxes'||type==='gift'){
+  $('prize').textContent=type==='boxes'?'💎':'🎁';
+  $('title').textContent=type==='boxes'?'Free Games!':state.msg;
+  $('copy').textContent=type==='boxes'?'Pick a present to reveal your prize.':state.free+' spins available at the '+state.bet+'-coin bet.';
+  $('go').textContent='Play free games';
+ }
+ if(type==='empty')$('go').textContent='View balance';
  $('modal').querySelectorAll('.flake').forEach(e=>e.remove());
  if(jackpot)for(let i=0;i<24;i++){
   const f=document.createElement('span');f.className='flake';f.textContent='🪙';f.style.left=rand(96)+'%';f.style.animationDelay=-Math.random()*2+'s';$('modal').append(f);
@@ -128,9 +160,13 @@ function showScreen(type){
 }
 function reset(){if(busy)return;$('modal').close();state=fresh();save();render()}
 function spin(forced){
- if(busy||state.screen||state.coins<state.bet||(forced===6&&state.bet!==3))return;
- const result=spinResult(state,rand(100000),forced);
- busy=true;state.coins-=state.bet;state.msg='Good luck!';state.line=[];render();trace([]);
+ const saving=forced==='save';
+ if(busy||(saving?state.screen!=='save':state.screen||(!state.free&&state.coins<state.bet))||(forced===6&&state.bet!==3))return;
+ const result=saving?gameSave(state,rand(100)):spinResult(state,rand(100000),forced);
+ busy=true;
+ if(!saving&&!state.free)state.coins-=state.bet;
+ state.msg=saving?'GAME SAVE · 50% chance of one free spin':'Good luck!';
+ state.line=[];render();trace(saving?lines[0]:[]);
  state=result;save();
  const quick=matchMedia('(prefers-reduced-motion:reduce)').matches;
  reels.forEach((reel,c)=>{
@@ -139,7 +175,7 @@ function spin(forced){
   setTimeout(()=>{
    clearInterval(timer);reel.classList.remove('rolling');paint(c,state.cells);
    if(c===2){busy=false;render()}
-  },quick?100+c*40:560+c*290);
+  },saving?(quick?900+c*300:1700+c*1400):quick?100+c*40:560+c*290);
  });
 }
 async function loadGold(token){
@@ -155,14 +191,20 @@ async function loadGold(token){
  if(!busy)render();
 }
 function init(){
- try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.cells?.length===9)state=saved}catch{}
+ try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.cells?.length===9){state={...fresh(),...saved};if(saved.free===undefined){state.msg="Collect 3 gold ingots to win.";state.screen=after(state)}}}catch{}
  for(let i=0;i<3;i++){const el=document.createElement('div');el.className='reel';$('grid').append(el);reels.push(el)}
- bets.forEach((el,i)=>el.onclick=()=>{if(!busy&&i<state.coins){state.bet=i+1;state.line=[];state.msg=['Middle row','Three horizontal rows','3 rows + diagonals · Jackpot eligible'][i];save();render()}});
+ bets.forEach((el,i)=>el.onclick=()=>{if(!busy&&!state.free&&!state.screen&&i<state.coins){state.bet=i+1;state.line=[];state.msg=['Middle row','Three horizontal rows','3 rows + diagonals · Jackpot eligible'][i];save();render()}});
  $('spin').onclick=()=>spin();
- $('go').onclick=()=>{state.screen='';$('modal').close();save();render()};
+ $('go').onclick=()=>{if(state.screen==='empty')state.msg='Earn more coins elsewhere, then return.';state.screen='';$('modal').close();save();render()};
  $('modal').oncancel=e=>e.preventDefault();
  $('reset').onclick=$('again').onclick=reset;
- $('low').onclick=()=>{if(busy)return;state=fresh();state.coins=3;spin()};
+ for(const box of $('boxes').children)box.onclick=()=>{
+  if(state.screen!=='boxes')return;
+  state=openGift(state);save();$('modal').close();render();
+ };
+ $('low').onclick=()=>{if(busy)return;state={...fresh(),coins:0,bet:state.bet,screen:'save'};spin('save')};
+ $('bonus').onclick=()=>spin(5);
+ $('credit').onclick=()=>{if(busy)return;state.coins+=5;state.used=false;state.msg='5 practice coins added.';save();render()};
  $('jack').onclick=()=>spin(6);
 
  $('gate').hidden=true;document.querySelector('main').hidden=false;render();
