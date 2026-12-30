@@ -20,20 +20,21 @@ dialog{background:#112e30;color:#fff3d5;border:3px solid #ffc55c;border-radius:2
 @keyframes fall{to{transform:translateY(110dvh) rotate(720deg)}}.flake{position:absolute;top:-32px;animation:fall 2s linear infinite;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.rolling .cell svg,.flake{animation:none}}
 [hidden]{display:none!important}
+.bars{display:inline-block;position:relative;width:34px;height:28px;vertical-align:middle}.cell .bars{position:absolute;width:85%;height:85%}.bars img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.bars img:not(:only-child){width:76%;height:76%}.bars img+img{inset:24% 0 0 24%}.meter img{width:28px;height:28px;vertical-align:middle;image-rendering:pixelated;margin-right:6px}.rolling .bars{animation:roll .12s linear infinite}@media(prefers-reduced-motion:reduce){.rolling .bars{animation:none}}
 </style>
 <p id="gate">Checking admin access…</p><main hidden>
 <header>10 Hours of Perplex-Mas<a href="admin.html">Return to Admin</a></header>
 <h1>Holly Roller</h1>
 <div class="machine">
-<div class="row"><div class="meter"><small>Coins</small><b id="coins"></b></div><div class="meter"><small>Gold ingots</small><b id="ingots"></b></div></div>
+<div class="row"><div class="meter"><small>Coins</small><b id="coins"></b></div><div class="meter"><small>Gold ingots</small><span id="bar"></span><b id="ingots"></b></div></div>
 <div id="frame"><div id="window"><div id="grid"></div><svg id="lines" viewBox="0 0 300 300" preserveAspectRatio="none"></svg></div></div>
 <div id="message" role="status"></div>
-<div class="row" id="bets"><button>1 coin<span>Middle row</span></button><button>2 coins<span>All 3 rows</span></button><button>3 coins<span>Rows + diagonals</span></button></div>
+<div class="row" id="bets"><button>1 coin<span>Middle row</span></button><button>2 coins<span>All 3 rows</span></button><button>3 coins<span>5 lines + jackpot</span></button></div>
 <button id="spin" class="gold">SPIN</button>
 <div id="shield"></div></div>
-<details><summary>Winning lines &amp; odds</summary><p>Match three symbols on a highlighted line. Each spin draws one result, regardless of how many lines you play. Coin payouts include the wager.</p><table id="odds"></table>
+<details><summary>Winning lines &amp; odds</summary><p>Match three symbols on a highlighted line. Each spin draws one result, regardless of how many lines you play. Coin payouts include the wager. Only 3-coin bets can hit the jackpot.</p><table id="odds"></table>
 <p>Before you collect three ingots, a bet leaving three coins or fewer triggers a rescue spin instead of the regular draw. Your wager comes back with 1–3 extra coins. Bonus play has no protection.</p></details>
-<details id="tools"><summary>Admin preview · Practice balance</summary><p>Coins and gold stay in this browser. Test rescue starts a new 3-coin run. Test jackpot awards the prize on this run.</p><div class="row"><button id="low">Test rescue</button><button id="jack">Test jackpot</button><button id="reset">Reset</button></div></details>
+<details id="tools"><summary>Admin preview · Practice balance</summary><p>Coins and gold stay in this browser. Test rescue starts a new 3-coin run. Test jackpot requires a 3-coin bet.</p><div class="row"><button id="low">Test rescue</button><button id="jack">Test jackpot</button><button id="reset">Reset</button></div></details>
 <dialog id="modal"><div id="prize"></div><h2 id="title"></h2><p id="copy"></p><button id="go" class="gold"></button><button id="again">New practice run</button><a href="admin.html">Return to Admin</a></dialog>
 </main><script>
 const $=id=>document.getElementById(id),key='perplex-holly-roller-preview-1';
@@ -46,17 +47,21 @@ const shapes=[
 '<path d="M11 29L26 14H55L70 29L40 66Z" fill="#4ed5fc"/><path d="M11 29H70L55 14H26Z" fill="#cbfaff"/><path d="M26 14L40 66L55 14M26 29L40 14L55 29" fill="none" stroke="#3174ac"/>',
 '<path d="M14 15H67V28Q44 45 44 68H25Q26 44 48 29H28V35H14Z" fill="#f52246"/>'];
 const labels=['Bet returned','1 gold ingot','2× bet','2 gold ingots','3× bet','Rescue','Jackpot'];
-const icon=i=>'<svg viewBox="0 0 80 80" aria-hidden="true"><g stroke="#572139" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">'+shapes[i]+'</g></svg>';
+let goldArt='';
+function icon(i){
+ if(goldArt&&(i===1||i===3))return '<span class="bars">'+goldArt.repeat(i===3?2:1)+'</span>';
+ return '<svg viewBox="0 0 80 80" aria-hidden="true"><g stroke="#572139" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">'+shapes[i]+'</g></svg>';
+}
 const lines=[[3,4,5],[0,1,2],[6,7,8],[0,4,8],[6,4,2]];
 const rand=n=>Math.floor(Math.random()*n);
-function drawResult(r){
+function drawResult(r,bet){
  if(r<40000)return -1;
  if(r<70000)return 0;
  if(r<80000)return 1;
  if(r<89999)return 2;
  if(r<95999)return 3;
  if(r<99999)return 4;
- return 6;
+ return bet===3?6:2;
 }
 function board(kind,line){
  const cells=[];
@@ -70,7 +75,7 @@ function board(kind,line){
 
 function spinResult(s,r,forced){
  const bet=s.bet,left=s.coins-bet;
- const kind=forced??(left<=3&&s.gold<3?5:drawResult(r));
+ const kind=forced===6&&bet===3?6:left<=3&&s.gold<3?5:drawResult(r,bet);
  const line=kind<0?[]:lines[rand([0,1,3,5][bet])];
  const paid=kind===5?bet+1+rand(3):kind===6?1000:kind===0?bet:kind===2?bet*2:kind===4?bet*3:0;
  const gold=kind===1?1:kind===3?2:0;
@@ -98,7 +103,9 @@ function render(){
  $('spin').disabled=busy||state.coins<state.bet;
  $('spin').textContent=busy?'SPINNING…':'SPIN · '+state.bet+(state.bet===1?' COIN':' COINS');
  for(const el of $('tools').querySelectorAll('button'))el.disabled=busy;
+ $('jack').disabled=busy||state.bet!==3;
  if(busy)return;
+ $('odds').innerHTML=[[-1,'No win','40'],[0,'1× bet','30'],[1,'1 gold ingot','10'],[2,'2× bet',state.bet===3?'9.999':'10'],[3,'2 gold ingots','6'],[4,'3× bet','4'],[6,'1,000 coins + crown',state.bet===3?'0.001':'0'],[5,'Rescue','Special']].map(([k,name,p])=>'<tr><td>'+(k<0?'—':icon(k))+'</td><td>'+name+'</td><td>'+p+(k===5?'':'%')+'</td></tr>').join('');
  for(let c=0;c<3;c++){
   paint(c,state.cells);
   for(let row=0;row<3;row++)if(state.line.includes(row*3+c))reels[c].children[row].classList.add('hit');
@@ -121,7 +128,7 @@ function showScreen(type){
 }
 function reset(){if(busy)return;$('modal').close();state=fresh();save();render()}
 function spin(forced){
- if(busy||state.screen||state.coins<state.bet)return;
+ if(busy||state.screen||state.coins<state.bet||(forced===6&&state.bet!==3))return;
  const result=spinResult(state,rand(100000),forced);
  busy=true;state.coins-=state.bet;state.msg='Good luck!';state.line=[];render();trace([]);
  state=result;save();
@@ -135,17 +142,29 @@ function spin(forced){
   },quick?100+c*40:560+c*290);
  });
 }
+async function loadGold(token){
+ const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/items',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ if(!r.ok)return;
+ const {items}=await r.json();
+ const item=items.find(x=>[x.name,x.item_id].some(v=>String(v).toLowerCase().replace(/[^a-z]/g,'')==='goldingot'));
+ if(!/^https:\/\//i.test(item?.image_url))return;
+ const img=new Image();img.alt='';img.src=item.image_url;
+ await img.decode();
+ goldArt=img.outerHTML;
+ $('bar').replaceChildren(img);
+ if(!busy)render();
+}
 function init(){
  try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.cells?.length===9)state=saved}catch{}
  for(let i=0;i<3;i++){const el=document.createElement('div');el.className='reel';$('grid').append(el);reels.push(el)}
- bets.forEach((el,i)=>el.onclick=()=>{if(!busy&&i<state.coins){state.bet=i+1;state.line=[];state.msg=['Middle row','Three horizontal rows','Three rows and both diagonals'][i];save();render()}});
+ bets.forEach((el,i)=>el.onclick=()=>{if(!busy&&i<state.coins){state.bet=i+1;state.line=[];state.msg=['Middle row','Three horizontal rows','3 rows + diagonals · Jackpot eligible'][i];save();render()}});
  $('spin').onclick=()=>spin();
  $('go').onclick=()=>{state.screen='';$('modal').close();save();render()};
  $('modal').oncancel=e=>e.preventDefault();
  $('reset').onclick=$('again').onclick=reset;
  $('low').onclick=()=>{if(busy)return;state=fresh();state.coins=3;spin()};
  $('jack').onclick=()=>spin(6);
- $('odds').innerHTML=[[-1,'No win','40'],[0,'1× bet','30'],[1,'1 gold ingot','10'],[2,'2× bet','9.999'],[3,'2 gold ingots','6'],[4,'3× bet','4'],[6,'1,000 coins + crown','0.001'],[5,'Rescue','Special']].map(([k,name,p])=>'<tr><td>'+(k<0?'—':icon(k))+'</td><td>'+name+'</td><td>'+p+(k===5?'':'%')+'</td></tr>').join('');
+
  $('gate').hidden=true;document.querySelector('main').hidden=false;render();
 }
 (async()=>{
@@ -153,6 +172,6 @@ function init(){
  if(!token)return location.replace('admin.html');
  const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
  if(!r.ok||!(await r.json()).authenticated)return location.replace('admin.html');
- init();
+ init();void loadGold(token).catch(()=>{});
 })().catch(()=>$('gate').textContent='Unable to load the preview. Refresh to retry.');
 </script></html>
