@@ -47,7 +47,7 @@ dialog{background:#112e30;color:#fff3d5;border:3px solid #ffc55c;border-radius:2
 <button id="credit" style="width:100%;margin-top:9px">Restock to 10 coins</button><button id="exit" hidden>Exit tests · Restore practice balance</button>
 <details id="practice"><summary>More admin controls</summary><p>Coins and gold stay in this browser. Game Save starts a fresh zero-balance test. Stockings, Free Games and Jackpot force a result on the current spin.</p><div class="row"><button id="low">Game Save</button><button id="bonus">Free Games</button><button id="jack">Jackpot</button></div><div class="row"><button id="testSocks">Stockings</button><button id="reset">Reset</button></div></details></section>
 <details><summary>Winning lines &amp; odds</summary><p>Match three symbols on a highlighted line. Each spin draws one result, regardless of how many lines you play. Coin payouts include the wager. Only 3-coin bets can hit the jackpot.</p><table id="odds"></table>
-<p>Three stockings, one per reel, unlock a 6×6 gift board with 15 coin presents, 13 coal and 8 free-game presents. Make up to five picks. Each coin present pays 3 coins and each free-game present adds 3 free spins at the triggering bet. Keep both if you hit coal. Coal ends the bonus. Five safe picks earn 30 extra coins.</p><p>Three wrapped presents on a line trigger Free Games. A gift automatically opens to reveal 3 (70%), 5 (20%) or 10 (10%) spins at your current bet. Free spins can win more games.</p><p>Before victory, run out of coins and free games to trigger a Game Save. You have one 50/50 chance at a free spin. Earn coins to renew that chance.</p></details>
+<p>Three stockings, one per reel, unlock a 6×6 gift board with 15 coin presents, 13 coal and 8 free-game presents. Make up to five picks. Each coin present pays 3 coins and each free-game present adds 3 free spins at the triggering bet. Keep both if you hit coal. Coal ends the bonus. Five safe picks earn 30 extra coins.</p><p>Three wrapped presents on a line trigger Free Games. Choose a gift to reveal 3 (70%), 5 (20%) or 10 (10%) spins at your current bet. On free spins, one or two presents anywhere add one spin each (15% combined). Three on a line still trigger the gift choice.</p><p>Before victory, run out of coins and free games to trigger a Game Save. You have one 50/50 chance at a free spin. Earn coins to renew that chance.</p></details>
 
 <dialog id="modal"><div id="prize"></div><h2 id="title"></h2><p id="copy"></p><div class="row" id="boxes" hidden><button aria-label="Open gift one">🎁</button><button aria-label="Open gift two">🎁</button><button aria-label="Open gift three">🎁</button></div><div id="gifts" hidden></div><button id="go" class="gold"></button><button id="refill" hidden>Restock to 10 coins</button><button id="again">New practice run</button><a href="admin.html">Return to Admin</a></dialog>
 </main><script>
@@ -105,19 +105,23 @@ function rollingCells(c){
  if(rand(3)===0)cells[c+3*rand(3)]=7;
  return cells;
 }
-function board(kind,line,forcedSocks){
+function presentPair(cells,bet){
+ return lines.slice(0,[0,1,3,5][bet]).some(([a,b])=>cells[a]===5&&cells[b]===5);
+}
+function board(kind,line,forcedSocks,gifts=[]){
  const scatter=forcedSocks??(kind===7?[0,1,2].map(c=>c+3*rand(3)):[]);
  if(!forcedSocks&&kind!==7){
   for(const c of shuffle([0,1,2])){
-   const eligible=[c,c+3,c+6].filter(i=>!line.includes(i));
-   if(scatter.length<2&&rand(100)<(line.length?19:27))scatter.push(eligible[rand(eligible.length)]);
+   const eligible=[c,c+3,c+6].filter(i=>!line.includes(i)&&!gifts.includes(i));
+   if(eligible.length&&scatter.length<2&&rand(100)<(line.length?19:27))scatter.push(eligible[rand(eligible.length)]);
   }
  }
  const cells=[];
  for(let i=0;i<9;i++){
   const avoid=lines.filter(l=>l.includes(i)).flatMap(l=>l.map(j=>cells[j]));
-  const options=[0,1,2,3,4,5,6].filter(k=>k!==kind&&!avoid.includes(k));
-  if(scatter.includes(i)){
+  const options=[0,1,2,3,4,6].filter(k=>k!==kind&&!avoid.includes(k));
+  if(gifts.includes(i))cells[i]=5;
+  else if(scatter.includes(i)){
    cells[i]=7;
   }else cells[i]=line.includes(i)?kind:options[rand(options.length)];
  }
@@ -138,10 +142,17 @@ function spinResult(s,r,forced){
  const bet=s.bet,left=s.coins-(s.free?0:bet);
  const kind=forced===6&&bet===3?6:forced===7?7:forced===5?5:drawResult(r,bet);
  const line=kind<0||kind===7?[]:lines[rand([0,1,3,5][bet])];
+ const extra=s.free&&kind===-1&&r<15000?(r<7500?1:2):0;
+ const gifts=extra?shuffle([0,1,2,3,4,5,6,7,8]).slice(0,extra):[];
+ if(!s.free&&kind===-1){
+  const sample=rand(100);
+  if(sample<15)gifts.push(...lines[rand([0,1,3,5][bet])].slice(0,2));
+  else if(sample<55)gifts.push(rand(9));
+ }
  const paid=kind===6?1000:kind===0?bet:kind===2?bet*2:kind===4?bet*3:0;
  const gold=kind===1?1:kind===3?2:0;
- const msg=kind<0?'No match this time.':kind===7?'Three stockings!':kind===5?'Free Games!':kind===6?'Jackpot! +1,000 coins':gold?'+'+labels[kind]:labels[kind]+' · '+paid+(paid===1?' coin':' coins');
- const next={...s,coins:left+paid,free:Math.max(0,s.free-1),gold:s.gold+gold,cells:board(kind,line),line,msg,crown:s.crown||kind===6,used:paid?false:s.used,pending:kind===5?award(rand(100)):0};
+ const msg=extra?'+'+extra+' free spin'+(extra===1?'!':'s!'):kind<0?'No match this time.':kind===7?'Three stockings!':kind===5?'Free Games!':kind===6?'Jackpot! +1,000 coins':gold?'+'+labels[kind]:labels[kind]+' · '+paid+(paid===1?' coin':' coins');
+ const next={...s,coins:left+paid,free:Math.max(0,s.free-1)+extra,gold:s.gold+gold,cells:board(kind,line,undefined,gifts),line,msg,crown:s.crown||kind===6,used:paid?false:s.used,pending:kind===5?award(rand(100)):0};
  if(!next.free&&!next.pending&&next.coins)next.bet=Math.min(next.coins,bet);
  if(kind===7)Object.assign(next,bonusBoard(bet));
  next.screen=kind===7?'stockings':kind===5?'boxes':kind===6?'jackpot':s.gold<3&&next.gold>=3?'won':after(next);
@@ -164,7 +175,7 @@ function trace(line){
 const cases=[
  ['Stockings · hit',40000],['Stockings · miss',0,0,false,0,true],['No win',0],['1× bet',42000],['2× bet',81000],['3× bet',96000],
  ['1 gold ingot',72000],['2 gold ingots',90000],['3 free games',68000,3],['5 free games',68000,5],['10 free games',68000,10],
- ['Jackpot',99999],['Game Save · win',0,0,true],['Game Save · miss',99,0,true],['Gold victory',72000,0,false,2]
+ ['Jackpot',99999],['Game Save · win',0,0,true],['Game Save · miss',99,0,true],['Gold victory',72000,0,false,2],['Presents · miss',20000,0,false,0,false,'miss'],['Free spin · +1',0,0,false,0,false,'add'],['Free spin · +2',7500,0,false,0,false,'add']
 ];
 let practice=null;
 function runTest(){
@@ -172,6 +183,7 @@ function runTest(){
  const menu=$('case'),i=menu.selectedIndex,test=cases[i];
  if(!practice)practice=state;
  state={...fresh(),bet:3,gold:test[4]||0};
+ if(test[6]==='add')state.free=1;
  if(test[3]){state.coins=0;state.screen='save'}
  $('exit').hidden=false;$('practice').hidden=true;
  menu.selectedIndex=(i+1)%cases.length;
@@ -184,9 +196,8 @@ function scheduleFree(){
  if(busy)return;
  const current=state;
  let action,delay;
- if(state.screen==='boxes'){
-  action=()=> $('boxes').children[rand(3)].onclick();delay=1600;
- }else if(state.free>0){
+ if(state.screen==='boxes')return;
+ if(state.free>0){
   if(!state.screen){action=()=>spin();delay=650}
   else if(['gift','unwrapped','won','jackpot'].includes(state.screen)){
    action=()=> $('go').onclick();
@@ -214,7 +225,7 @@ function render(){
  $('jack').disabled=busy||state.bet!==3||(!state.coins&&!state.free);
  $('testSocks').disabled=$('bonus').disabled=busy||(!state.coins&&!state.free);
  if(busy)return;
- $('odds').innerHTML=[[-1,'No win','40'],[7,'3 stockings anywhere','2'],[0,'1× bet','26'],[1,'1 gold ingot','9'],[2,'2× bet',state.bet===3?'8.999':'9'],[3,'2 gold ingots','6'],[4,'3× bet','4'],[6,'1,000 coins + crown',state.bet===3?'0.001':'0'],[5,'Free Games','4']].map(([k,name,p])=>'<tr><td>'+(k<0?'—':icon(k))+'</td><td>'+name+'</td><td>'+p+'%'+'</td></tr>').join('');
+ $('odds').innerHTML=[[-1,'No win',state.free?'25':'40'],...(state.free?[[5,'+1 or +2 free spins','15']]:[]),[7,'3 stockings anywhere','2'],[0,'1× bet','26'],[1,'1 gold ingot','9'],[2,'2× bet',state.bet===3?'8.999':'9'],[3,'2 gold ingots','6'],[4,'3× bet','4'],[6,'1,000 coins + crown',state.bet===3?'0.001':'0'],[5,'Free Games','4']].map(([k,name,p])=>'<tr><td>'+(k<0?'—':icon(k))+'</td><td>'+name+'</td><td>'+p+'%'+'</td></tr>').join('');
  for(let c=0;c<3;c++){
   paint(c,state.cells);
   for(let row=0;row<3;row++)if(state.line.includes(row*3+c)||(state.screen==='stockings'&&state.cells[row*3+c]===7))reels[c].children[row].classList.add('hit');
@@ -264,7 +275,7 @@ function showScreen(type){
  if(type==='boxes'||type==='gift'){
   $('prize').textContent='🎁';
   $('title').textContent=type==='boxes'?'Free Games!':state.msg;
-  $('copy').textContent=type==='boxes'?'Pick a present or let one open automatically.':state.free+' spins will play automatically at the '+state.bet+'-coin bet.';
+  $('copy').textContent=type==='boxes'?'Pick a present to start your free games.':state.free+' spins will play automatically at the '+state.bet+'-coin bet.';
   $('go').hidden=true;
  }
  if(type==='empty')$('go').textContent='View balance';
@@ -282,7 +293,10 @@ function spin(forced,test){
  const roll=test?test[1]:rand(saving?100:100000);
  const result=saving?gameSave(state,roll):spinResult(state,roll,forced);
  if(test?.[5])result.cells=board(-1,[],[3*rand(3),1+3*rand(3)]);
- const suspense=hasSock(result.cells,0)&&hasSock(result.cells,1);
+ if(test?.[6]==='miss')result.cells=board(-1,[],[],[3,4]);
+ const presents=!saving&&presentPair(result.cells,state.bet);
+ const socks=hasSock(result.cells,0)&&hasSock(result.cells,1);
+ const suspense=presents||socks;
  if(test?.[2])result.pending=test[2];
  clearTimeout(autoTimer);busy=true;
  if(!saving&&!state.free)state.coins-=state.bet;
@@ -297,12 +311,12 @@ function spin(forced,test){
    clearInterval(timer);reel.classList.remove('rolling');paint(c,state.cells);
    if(c===1&&suspense){
     $('grid').classList.add('waiting');
-    $('message').textContent='One more stocking!';
+    $('message').textContent=presents&&socks?'One more present or stocking!':presents?'One more present!':'One more stocking!';
    }
    if(c===2){
     $('grid').classList.remove('waiting');
-    if(suspense&&state.screen==='stockings'){
-     $('message').textContent='Three stockings!';
+    if(suspense&&['stockings','boxes'].includes(state.screen)){
+     $('message').textContent=state.screen==='boxes'?'Three presents!':'Three stockings!';
      setTimeout(()=>{busy=false;render()},650);
     }else{busy=false;render()}
    }
