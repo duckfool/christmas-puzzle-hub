@@ -34,7 +34,7 @@ dialog{background:#112e30;color:#fff3d5;border:3px solid #ffc55c;border-radius:2
 <button id="spin" class="gold">SPIN</button>
 <div id="shield"></div></div>
 <details><summary>Winning lines &amp; odds</summary><p>Match three symbols on a highlighted line. Each spin draws one result, regardless of how many lines you play. Coin payouts include the wager. Only 3-coin bets can hit the jackpot.</p><table id="odds"></table>
-<p>Three diamonds trigger Free Games. Pick one gift to reveal 3 (70%), 5 (20%) or 8 (10%) spins at your current bet. Free spins can win more games.</p><p>Before victory, run out of coins and free games to trigger a Game Save. You have one 50/50 chance at a free spin. Earn coins to renew that chance.</p></details>
+<p>Three diamonds trigger Free Games. Pick one gift to reveal 3 (70%), 5 (20%) or 10 (10%) spins at your current bet. Free spins can win more games.</p><p>Before victory, run out of coins and free games to trigger a Game Save. You have one 50/50 chance at a free spin. Earn coins to renew that chance.</p></details>
 <details id="tools"><summary>Admin preview · Practice balance</summary><p>Coins and gold stay in this browser. Game Save starts a fresh zero-balance test. Free Games and Jackpot force a result on the current spin.</p><div class="row"><button id="low">Game Save</button><button id="bonus">Free Games</button><button id="jack">Jackpot</button></div><div class="row"><button id="credit">Add 5 test coins</button><button id="reset">Reset</button></div></details>
 <dialog id="modal"><div id="prize"></div><h2 id="title"></h2><p id="copy"></p><div class="row" id="boxes" hidden><button aria-label="Open gift one">🎁</button><button aria-label="Open gift two">🎁</button><button aria-label="Open gift three">🎁</button></div><button id="go" class="gold"></button><button id="again">New practice run</button><a href="admin.html">Return to Admin</a></dialog>
 </main><script>
@@ -75,7 +75,7 @@ function board(kind,line){
  return cells;
 }
 
-function award(n){return n<70?3:n<90?5:8}
+function award(n){return n<70?3:n<90?5:10}
 function after(s){
  if(s.free||s.coins)return '';
  return s.gold<3&&!s.used?'save':'empty';
@@ -191,7 +191,7 @@ async function loadGold(token){
  if(!busy)render();
 }
 function init(){
- try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.cells?.length===9){state={...fresh(),...saved};if(saved.free===undefined){state.msg="Collect 3 gold ingots to win.";state.screen=after(state)}}}catch{}
+ try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.cells?.length===9){state={...fresh(),...saved};if(state.pending===8)state.pending=10;if(saved.free===undefined){state.msg="Collect 3 gold ingots to win.";state.screen=after(state)}}}catch{}
  for(let i=0;i<3;i++){const el=document.createElement('div');el.className='reel';$('grid').append(el);reels.push(el)}
  bets.forEach((el,i)=>el.onclick=()=>{if(!busy&&!state.free&&!state.screen&&i<state.coins){state.bet=i+1;state.line=[];state.msg=['Middle row','Three horizontal rows','3 rows + diagonals · Jackpot eligible'][i];save();render()}});
  $('spin').onclick=()=>spin();
