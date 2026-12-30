@@ -39,7 +39,7 @@ dialog{background:#112e30;color:#fff3d5;border:3px solid #ffc55c;border-radius:2
 <button id="spin" class="gold">SPIN</button>
 <div id="shield"></div></div>
 <details><summary>Winning lines &amp; odds</summary><p>Match three symbols on a highlighted line. Each spin draws one result, regardless of how many lines you play. Coin payouts include the wager. Only 3-coin bets can hit the jackpot.</p><table id="odds"></table>
-<p>Three stockings anywhere unlock a 6×6 gift board with 16 coal and 20 coin presents. Make up to five picks. Keep 3 coins per safe pick. Coal ends the bonus. Five safe picks earn 30 extra coins.</p><p>Three wrapped presents on a line trigger Free Games. Pick one gift to reveal 3 (70%), 5 (20%) or 10 (10%) spins at your current bet. Free spins can win more games.</p><p>Before victory, run out of coins and free games to trigger a Game Save. You have one 50/50 chance at a free spin. Earn coins to renew that chance.</p></details>
+<p>Three stockings anywhere unlock a 6×6 gift board with 15 coin presents, 13 coal and 8 free-game presents. Make up to five picks. Each coin present pays 3 coins and each free-game present adds 3 free spins at the triggering bet. Keep both if you hit coal. Coal ends the bonus. Five safe picks earn 30 extra coins.</p><p>Three wrapped presents on a line trigger Free Games. Pick one gift to reveal 3 (70%), 5 (20%) or 10 (10%) spins at your current bet. Free spins can win more games.</p><p>Before victory, run out of coins and free games to trigger a Game Save. You have one 50/50 chance at a free spin. Earn coins to renew that chance.</p></details>
 <details id="tools"><summary>Admin preview · Practice balance</summary><p>Roll one test at a time or choose a result. The next test is selected automatically. Tests use a separate balance.</p>
 <div class="row"><select id="case" aria-label="Test outcome"></select><button id="run">Roll test</button></div>
 <button id="exit" hidden>Exit tests · Restore practice balance</button>
@@ -82,16 +82,17 @@ function shuffle(items){
  }
  return items;
 }
-function bonusBoard(){
- return {fivePick:true,gifts:shuffle(Array.from({length:36},(_,i)=>i<20)),picks:[]};
+function bonusBoard(stake=1){
+ return {fivePick:true,stake,gifts:shuffle(Array.from({length:36},(_,i)=>i<15?true:i<23?'spin':false)),picks:[]};
 }
 function pick(s,i){
  if(s.screen!=='stockings'||!Number.isInteger(i)||i<0||i>=36||s.picks.includes(i))return s;
  const picks=[...s.picks,i],safe=s.gifts[i],perfect=safe&&picks.length===5;
- const coins=s.coins+(safe?3:0)+(perfect?30:0);
+ const coins=s.coins+(safe===true?3:0)+(perfect?30:0);
+ const free=s.free+(safe==='spin'?3:0);
  const screen=!safe||perfect?'unwrapped':'stockings';
- return {...s,coins,picks,screen,used:safe?false:s.used,
-  msg:perfect?'Perfect picks! +45 coins':safe?'You found 3 coins!':'Coal! You kept '+((picks.length-1)*3)+' coins.'};
+ return {...s,coins,free,bet:free?s.stake:s.bet,picks,screen,used:safe===true?false:s.used,
+  msg:perfect?'Perfect! +30 extra coins':!safe?'Coal!':safe==='spin'?'+3 free spins':'+3 coins'};
 }
 function board(kind,line){
  const scatter=kind===7?shuffle([0,1,2,3,4,5,6,7,8]).slice(0,3):[];
@@ -126,7 +127,7 @@ function spinResult(s,r,forced){
  const msg=kind<0?'No match this time.':kind===7?'Three stockings!':kind===5?'Free Games!':kind===6?'Jackpot! +1,000 coins':gold?'+'+labels[kind]:labels[kind]+' · '+paid+(paid===1?' coin':' coins');
  const next={...s,coins:left+paid,free:Math.max(0,s.free-1),gold:s.gold+gold,cells:board(kind,line),line,msg,crown:s.crown||kind===6,used:paid?false:s.used,pending:kind===5?award(rand(100)):0};
  if(!next.free&&!next.pending&&next.coins)next.bet=Math.min(next.coins,bet);
- if(kind===7)Object.assign(next,bonusBoard());
+ if(kind===7)Object.assign(next,bonusBoard(bet));
  next.screen=kind===7?'stockings':kind===5?'boxes':kind===6?'jackpot':s.gold<3&&next.gold>=3?'won':after(next);
  return next;
 }
@@ -188,15 +189,17 @@ function render(){
 function gifts(){
  const done=state.screen==='unwrapped',n=state.picks.length;
  $('title').textContent=done?state.msg:'Stocking Surprise';
- $('prize').textContent=state.coins+' coins · '+n+' / 5 picks';
- $('copy').textContent=done?'Your winnings are in your balance.':'20 gifts worth 3 coins each · 16 coal. Coal ends the bonus. Five safe picks earn 30 extra!';
+ $('prize').textContent=state.coins+' coins · '+state.free+' free spins · '+n+' / 5 picks';
+ const spins=state.picks.filter(i=>state.gifts[i]==='spin').length*3;
+ const coins=state.picks.filter(i=>state.gifts[i]===true).length*3+(done&&state.msg.startsWith('Perfect')?30:0);
+ $('copy').textContent=done?'You collected '+coins+' coins and '+spins+' free spins.':(n?state.msg+' · ':'')+'15 × 3 coins · 8 × 3 free spins · 13 coal. Avoid coal for 5 picks to earn 30 extra coins.';
  if(practice&&!done)$('copy').textContent+=' Test only: gold outlines mark safe gifts.';
  $('gifts').replaceChildren();
  state.gifts.forEach((safe,i)=>{
   const b=document.createElement('button'),opened=state.picks.includes(i);
   b.disabled=opened||done;
-  b.textContent=opened?safe?'🪙':'🪨':'🎁';
-  b.setAttribute('aria-label',opened?safe?'3 coins':'Coal':'Present '+(i+1));
+  b.textContent=opened?safe==='spin'?'🎰':safe?'🪙':'🪨':'🎁';
+  b.setAttribute('aria-label',opened?safe==='spin'?'3 free spins':safe?'3 coins':'Coal':'Present '+(i+1));
   if(practice&&safe&&!opened)b.className='guide';
   if(opened)b.className=safe?'found':'coal';
   b.onclick=()=>{state=pick(state,i);save();gifts()};
@@ -265,10 +268,10 @@ async function loadGold(token){
  if(!busy)render();
 }
 function init(){
- try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.cells?.length===9){state={...fresh(),...saved};if(state.screen==='stockings'&&!state.fivePick){state.coins+=2*state.picks.length;state.fivePick=true;save()}if(state.screen==='stockings'&&state.gifts.filter(Boolean).length===16){
- const coal=shuffle(state.gifts.map((v,i)=>v?-1:i).filter(i=>i>=0));
- for(const i of coal.slice(0,4))state.gifts[i]=true;
- save()
+ try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.cells?.length===9){state={...fresh(),...saved};if(state.screen==='stockings'&&!state.fivePick){state.coins+=2*state.picks.length;state.fivePick=true;save()}if(state.screen==='stockings'&&!state.stake){
+ const remaining=shuffle([...Array(15-state.picks.length).fill(true),...Array(13).fill(false),...Array(8).fill('spin')]);
+ state.gifts=state.gifts.map((v,i)=>state.picks.includes(i)?true:remaining.pop());
+ state.stake=state.bet;save()
  }if(state.pending===8)state.pending=10;if(saved.free===undefined){state.msg="Collect 3 gold ingots to win.";state.screen=after(state)}}}catch{}
  for(let i=0;i<3;i++){const el=document.createElement('div');el.className='reel';$('grid').append(el);reels.push(el)}
  bets.forEach((el,i)=>el.onclick=()=>{if(!busy&&!state.free&&!state.screen&&i<state.coins){state.bet=i+1;state.line=[];state.msg=['Middle row','Three horizontal rows','3 rows + diagonals · Jackpot eligible'][i];save();render()}});
