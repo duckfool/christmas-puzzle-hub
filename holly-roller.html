@@ -44,12 +44,12 @@ dialog{background:#112e30;color:#fff3d5;border:3px solid #ffc55c;border-radius:2
 <button id="spin" class="gold">SPIN</button>
 <div id="shield"></div></div><section id="tools"><small>Admin tests · Separate balance</small>
 <div class="row"><select id="case" aria-label="Test outcome"></select><button id="run">Roll test</button></div>
-<button id="exit" hidden>Exit tests · Restore practice balance</button>
-<details id="practice"><summary>More admin controls</summary><p>Coins and gold stay in this browser. Game Save starts a fresh zero-balance test. Stockings, Free Games and Jackpot force a result on the current spin.</p><div class="row"><button id="low">Game Save</button><button id="bonus">Free Games</button><button id="jack">Jackpot</button></div><div class="row"><button id="testSocks">Stockings</button><button id="credit">Add 5 test coins</button><button id="reset">Reset</button></div></details></section>
+<button id="credit" style="width:100%;margin-top:9px">Restock to 10 coins</button><button id="exit" hidden>Exit tests · Restore practice balance</button>
+<details id="practice"><summary>More admin controls</summary><p>Coins and gold stay in this browser. Game Save starts a fresh zero-balance test. Stockings, Free Games and Jackpot force a result on the current spin.</p><div class="row"><button id="low">Game Save</button><button id="bonus">Free Games</button><button id="jack">Jackpot</button></div><div class="row"><button id="testSocks">Stockings</button><button id="reset">Reset</button></div></details></section>
 <details><summary>Winning lines &amp; odds</summary><p>Match three symbols on a highlighted line. Each spin draws one result, regardless of how many lines you play. Coin payouts include the wager. Only 3-coin bets can hit the jackpot.</p><table id="odds"></table>
-<p>Three stockings, one per reel, unlock a 6×6 gift board with 15 coin presents, 13 coal and 8 free-game presents. Make up to five picks. Each coin present pays 3 coins and each free-game present adds 3 free spins at the triggering bet. Keep both if you hit coal. Coal ends the bonus. Five safe picks earn 30 extra coins.</p><p>Three wrapped presents on a line trigger Free Games. Pick one gift to reveal 3 (70%), 5 (20%) or 10 (10%) spins at your current bet. Free spins can win more games.</p><p>Before victory, run out of coins and free games to trigger a Game Save. You have one 50/50 chance at a free spin. Earn coins to renew that chance.</p></details>
+<p>Three stockings, one per reel, unlock a 6×6 gift board with 15 coin presents, 13 coal and 8 free-game presents. Make up to five picks. Each coin present pays 3 coins and each free-game present adds 3 free spins at the triggering bet. Keep both if you hit coal. Coal ends the bonus. Five safe picks earn 30 extra coins.</p><p>Three wrapped presents on a line trigger Free Games. A gift automatically opens to reveal 3 (70%), 5 (20%) or 10 (10%) spins at your current bet. Free spins can win more games.</p><p>Before victory, run out of coins and free games to trigger a Game Save. You have one 50/50 chance at a free spin. Earn coins to renew that chance.</p></details>
 
-<dialog id="modal"><div id="prize"></div><h2 id="title"></h2><p id="copy"></p><div class="row" id="boxes" hidden><button aria-label="Open gift one">🎁</button><button aria-label="Open gift two">🎁</button><button aria-label="Open gift three">🎁</button></div><div id="gifts" hidden></div><button id="go" class="gold"></button><button id="again">New practice run</button><a href="admin.html">Return to Admin</a></dialog>
+<dialog id="modal"><div id="prize"></div><h2 id="title"></h2><p id="copy"></p><div class="row" id="boxes" hidden><button aria-label="Open gift one">🎁</button><button aria-label="Open gift two">🎁</button><button aria-label="Open gift three">🎁</button></div><div id="gifts" hidden></div><button id="go" class="gold"></button><button id="refill" hidden>Restock to 10 coins</button><button id="again">New practice run</button><a href="admin.html">Return to Admin</a></dialog>
 </main><script>
 const $=id=>document.getElementById(id),key='perplex-holly-roller-preview-1';
 const shapes=[
@@ -178,15 +178,39 @@ function runTest(){
  spin(test[3]?'save':undefined,test);
 }
 function save(){if(practice)return;try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+let autoTimer;
+function scheduleFree(){
+ clearTimeout(autoTimer);
+ if(busy)return;
+ const current=state;
+ let action,delay;
+ if(state.screen==='boxes'){
+  action=()=> $('boxes').children[rand(3)].onclick();delay=1600;
+ }else if(state.free>0){
+  if(!state.screen){action=()=>spin();delay=650}
+  else if(['gift','unwrapped','won','jackpot'].includes(state.screen)){
+   action=()=> $('go').onclick();
+   delay=['won','jackpot'].includes(state.screen)?3200:1400;
+  }
+ }
+ if(action)autoTimer=setTimeout(()=>{if(!busy&&state===current)action()},delay);
+}
+function restock(){
+ if(busy||state.coins>=10||state.screen&&state.screen!=='empty')return;
+ state.coins=10;state.used=false;state.screen='';state.msg='Restocked to 10 coins.';
+ $('modal').close();save();render();
+}
 function render(){
+ clearTimeout(autoTimer);
  $('coins').textContent=(state.crown?'♛ ':'')+state.coins.toLocaleString();
  $('ingots').textContent=state.gold+' / 3';
  $('message').textContent=state.msg;
  $('shield').textContent=practice?'Admin test · Practice balance paused':state.free?'◆ '+state.free+' free spin'+(state.free===1?'':'s')+' left · '+state.bet+'-coin bet':state.screen==='save'?'Game Save · 50/50':state.bet===3?'Jackpot eligible':'Jackpot requires 3 coins';
  bets.forEach((el,i)=>{el.disabled=busy||!!practice||!!state.free||state.coins<i+1;el.setAttribute('aria-pressed',state.bet===i+1)});
- $('spin').disabled=busy||!!practice||(!state.free&&state.coins<state.bet);
- $('spin').textContent=busy?'SPINNING…':practice?'TEST MODE':state.free?'FREE SPIN':'SPIN · '+state.bet+(state.bet===1?' COIN':' COINS');
+ $('spin').disabled=!!state.free||busy||!!practice||(!state.free&&state.coins<state.bet);
+ $('spin').textContent=busy?'SPINNING…':state.free?'AUTO · '+state.free+' LEFT':practice?'TEST MODE':'SPIN · '+state.bet+(state.bet===1?' COIN':' COINS');
  for(const el of $('tools').querySelectorAll('button'))el.disabled=busy;
+ $('credit').disabled=busy||state.coins>=10;
  $('jack').disabled=busy||state.bet!==3||(!state.coins&&!state.free);
  $('testSocks').disabled=$('bonus').disabled=busy||(!state.coins&&!state.free);
  if(busy)return;
@@ -201,6 +225,7 @@ function render(){
   $('spin').disabled=true;bets.forEach(b=>b.disabled=true);
   for(const b of $('tools').querySelectorAll('button'))b.disabled=true;
  }else if(state.screen&&!$('modal').open)showScreen(state.screen);
+ scheduleFree();
 }
 function gifts(){
  const done=state.screen==='unwrapped',n=state.picks.length;
@@ -218,7 +243,7 @@ function gifts(){
   b.setAttribute('aria-label',opened?safe==='spin'?'3 free spins':safe?'3 coins':'Coal':'Present '+(i+1));
   if(practice&&safe&&!opened)b.className='guide';
   if(opened)b.className=safe?'found':'coal';
-  b.onclick=()=>{state=pick(state,i);save();gifts()};
+  b.onclick=()=>{state=pick(state,i);save();gifts();scheduleFree()};
   $('gifts').append(b);
  });
  $('again').hidden=true;$('go').hidden=!done;$('go').textContent='Continue';
@@ -231,6 +256,7 @@ function showScreen(type){
  $('prize').textContent=jackpot?'👑':win?'🏆':'🪙';
  $('title').textContent=jackpot?'Jackpot!':win?'Gold rush complete!':'Out of coins';
  $('copy').textContent=jackpot?'You won 1,000 coins and the Holly Roller crown! Wear it beside your balance for the rest of this run.':win?'You collected '+state.gold+' gold ingots! Game Save is now off.':'Earn more coins in other puzzles or real-world challenges, then come back. Your '+state.gold+' gold ingots are saved.';
+ $('refill').hidden=type!=='empty';
  $('boxes').hidden=type!=='boxes';
  $('again').hidden=!!practice||type==='boxes'||type==='gift'||type==='empty';
  $('go').hidden=type==='boxes';
@@ -238,8 +264,8 @@ function showScreen(type){
  if(type==='boxes'||type==='gift'){
   $('prize').textContent='🎁';
   $('title').textContent=type==='boxes'?'Free Games!':state.msg;
-  $('copy').textContent=type==='boxes'?'Pick a present to reveal your prize.':state.free+' spins available at the '+state.bet+'-coin bet.';
-  $('go').textContent='Play free games';
+  $('copy').textContent=type==='boxes'?'Pick a present or let one open automatically.':state.free+' spins will play automatically at the '+state.bet+'-coin bet.';
+  $('go').hidden=true;
  }
  if(type==='empty')$('go').textContent='View balance';
  $('modal').querySelectorAll('.flake').forEach(e=>e.remove());
@@ -258,9 +284,9 @@ function spin(forced,test){
  if(test?.[5])result.cells=board(-1,[],[3*rand(3),1+3*rand(3)]);
  const suspense=hasSock(result.cells,0)&&hasSock(result.cells,1);
  if(test?.[2])result.pending=test[2];
- busy=true;
+ clearTimeout(autoTimer);busy=true;
  if(!saving&&!state.free)state.coins-=state.bet;
- state.msg=saving?'GAME SAVE · 50% chance of one free spin':'Good luck!';
+ state.msg=saving?'GAME SAVE · 50% chance of one free spin':state.free?'Free spin · '+(state.free-1)+' remaining':'Good luck!';
  state.line=[];render();trace(saving?lines[0]:[]);
  state=result;save();
  const quick=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -325,7 +351,7 @@ function init(){
  $('low').onclick=()=>{if(busy)return;state={...fresh(),coins:0,bet:state.bet,screen:'save'};spin('save')};
  $('testSocks').onclick=()=>spin(7);
  $('bonus').onclick=()=>spin(5);
- $('credit').onclick=()=>{if(busy)return;state.coins+=5;state.used=false;state.msg='5 practice coins added.';save();render()};
+ $('credit').onclick=$('refill').onclick=restock;
  $('jack').onclick=()=>spin(6);
 
  $('gate').hidden=true;document.querySelector('main').hidden=false;render();
