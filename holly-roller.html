@@ -39,10 +39,18 @@ dialog{background:#112e30;color:#fff3d5;border:3px solid #ffc55c;border-radius:2
 #gifts .token.winner{box-shadow:0 0 12px #ffe390,inset 0 0 0 2px white}
 #gifts .token:disabled:not(.revealed){opacity:.42}
 #tally{display:flex;gap:3px;margin:10px 0}#tally div{flex:1;min-width:0;border-radius:7px;background:#061e1e;padding:5px 0;font-size:12px;font-weight:800}#tally span{display:block;color:white;font-size:11px}
+#prizes{margin:0 0 12px;color:#ffdc95;font-size:10px;text-transform:uppercase;font-weight:800;letter-spacing:1.6px}
+#prizes>div:first-child{display:flex;align-items:center;gap:9px;margin-bottom:5px}
+#prizes>div:first-child:before,#prizes>div:first-child:after{content:"";height:1px;background:#d0a55e88;flex:1}
+#prizeRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1vw,6px)}
+#prizeRow div{padding:4px 0 5px;border:1px solid currentColor;border-radius:9px;background:linear-gradient(#282035,#120f20);box-shadow:0 3px #081212,inset 0 1px 4px #fff2;letter-spacing:.4px;font-size:clamp(10px,2.7vw,12px);line-height:1.2}
+#prizeRow b{display:block;font-size:clamp(15px,4.6vw,21px);font-weight:900;letter-spacing:0;font-variant-numeric:tabular-nums;text-shadow:0 0 9px currentColor}
+@media(max-height:730px){h1{margin:8px 0 10px}#prizes{margin-bottom:8px}#prizeRow div{padding:2px 0}}
 </style>
 <p id="gate">Checking admin access…</p><main hidden>
 <header><span>10 Hours of Perplex-Mas</span><button id="sound" type="button" aria-pressed="true">♫ Sound: On</button><a href="admin.html">Return to Admin</a></header>
 <h1>Holly Roller</h1>
+<section id="prizes" aria-label="Purple stocking prizes in coins"><div>Stocking prizes · Coins</div><div id="prizeRow"></div></section>
 <div class="machine">
 <div class="row"><div class="meter" id="goal"><small id="goalTitle">Gold ingots</small><span id="bar"></span><b id="ingots"></b></div></div>
 <div id="frame"><div id="window"><div id="grid"></div><svg id="lines" viewBox="0 0 300 300" preserveAspectRatio="none"></svg></div></div>
@@ -528,6 +536,7 @@ async function loadGold(token){
 }
 function init(){
  bindSound();
+ $('prizeRow').innerHTML=tiers.map(t=>'<div style="color:'+t.color+'">'+t.name+'<b>'+t.pay.toLocaleString('en-US')+'</b></div>').join('');
  $('tierOdds').innerHTML=tiers.map(t=>'<tr><td style="color:'+t.color+'">'+t.name+'</td><td>'+t.pay.toLocaleString()+' coins</td><td>'+t.weight+'%</td></tr>').join('');
  if(soundOn)try{audio=new (window.AudioContext||window.webkitAudioContext)();void prepareEffects()}catch{}
  try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.cells?.length===9){state={...fresh(),...saved};if(state.screen==='stockings'&&!state.fivePick){state.coins+=2*state.picks.length;state.fivePick=true;save()}if(state.screen==='stockings'&&!state.stake){
