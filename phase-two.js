@@ -17,7 +17,7 @@ window.phaseTwo=(()=>{
    own=own||await puzzles(user);
    if(!own.some(p=>p.puzzle_id===id))return false;
    const groups=await Promise.all(Object.keys(players).map(name=>name===user?own:puzzles(name)));
-   const originals=groups.flat().filter(p=>p.puzzle_id!==id&&p.puzzle_id!=='quickmaths'&&p.puzzle_id!=='checkmate');
+   const originals=groups.flat().filter(p=>p.puzzle_id!==id&&p.puzzle_id!=='quickmaths'&&p.puzzle_id!=='checkmate'&&p.puzzle_id!=='hollyroller');
    // Require all nine original games even if an assignment is missing.
    if(new Set(originals.map(p=>p.puzzle_id)).size<9)return false;
    const pending=originals.filter(p=>Number(p.completed)!==1);

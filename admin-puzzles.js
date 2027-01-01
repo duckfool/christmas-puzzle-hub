@@ -18,6 +18,7 @@ const snowfield = {
  icon: '❄️',
  page_url: 'minesweeper.html'
 };
+const holly={puzzle_id:'hollyroller',title:'Holly Roller',description:'Spin the reels and collect three gold ingots.',icon:'🎰',page_url:'holly-roller.html'};
 const chess={puzzle_id:'checkmate',title:'Checkmate Challenge',description:'Solve five puzzles per round. Find mate in one, two and three moves.',icon:'♞',page_url:'checkmate.html'};
 const maths={puzzle_id:'quickmaths',title:'Quick Maths',description:'Beat the clock in three rounds of arithmetic and algebra.',icon:'⏱️',page_url:'quick-maths.html'};
 const casino={puzzle_id:'casino',title:'By the Book',description:'Play five casino tables. Make 25 decisions before you lose your third life.',icon:'♠️',page_url:'casino.html'};
@@ -42,7 +43,7 @@ const mining = {
 async function api(path,body){const token=sessionStorage.getItem('perplex-mas-admin-token');if(!token)throw Error('Admin verification required');const r=await fetch(base+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store'});const data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data}
 function node(tag,value,parent){const e=document.createElement(tag);if(value)e.textContent=value;if(parent)parent.append(e);return e}
 function button(parent,label,fn){const b=node('button',label,parent);b.type='button';b.onclick=fn;return b}
-async function change(path,body){if(busy)return;busy=true;status.textContent='Saving…';for(const e of list.querySelectorAll('button,select,input'))e.disabled=true;try{await api(path,body);busy=false;await load()}catch(e){status.textContent=e.message;busy=false;for(const x of list.querySelectorAll('button,select,input'))x.disabled=false}}
+async function change(path,body){if(busy)return;busy=true;status.textContent='Saving…';for(const e of list.querySelectorAll('button,select,input'))e.disabled=true;try{if(path==="puzzle-assignments"&&body.puzzle_id==="hollyroller"&&body.assigned){status.textContent="Preparing Holly Roller ingots…";await HollyGold.prepare(api,body.username)}await api(path,body);busy=false;await load()}catch(e){status.textContent=e.message;busy=false;for(const x of list.querySelectorAll('button,select,input'))x.disabled=false}}
 function restorationManager(parent){
  const panel=node('details','',parent);node('summary','SoliTwist Restoration Manager',panel);
  const info=node('p','',panel),cards=node('div','',panel);
@@ -109,10 +110,10 @@ function phasePanel(lib,pr){
 async function loadLibrary(){
  const library=await api('puzzle-library');
  const registeredIds=new Set(library.puzzles.map(puzzle=>puzzle.puzzle_id));
- const missing=[earWorm,snowfield,mining,crossword,maze,memory,furnace,casino,maths,chess].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
+ const missing=[earWorm,snowfield,mining,crossword,maze,memory,furnace,casino,maths,chess,holly].filter(puzzle=>!registeredIds.has(puzzle.puzzle_id));
  for(const puzzle of missing){
    await api('puzzle-library',puzzle);
-   if(puzzle===casino||puzzle===maths||puzzle===chess)await api('puzzle-status',{puzzle_id:puzzle.puzzle_id,status:'released'});
+   if(puzzle===casino||puzzle===maths||puzzle===chess||puzzle===holly)await api('puzzle-status',{puzzle_id:puzzle.puzzle_id,status:'released'});
  }
  return missing.length?api('puzzle-library'):library;
 }

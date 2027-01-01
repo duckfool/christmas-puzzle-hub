@@ -60,7 +60,7 @@ h1{font-size:clamp(28px,4.6dvh,41px);margin:6px 0 4px}
 #intro::backdrop{background:#001819c9}
 #intro span{display:block;font-size:48px;margin-bottom:10px}
 </style>
-<p id="gate">Checking admin access…</p><main hidden>
+<p id="gate">Checking access…</p><main hidden>
 <header><span>10 Hours of Perplex-Mas</span><button id="sound" type="button" aria-pressed="true">♫ Sound: On</button><a href="admin.html">Return to Admin</a></header>
 <h1>Holly Roller</h1>
 <section id="prizes" aria-label="Purple stocking prizes in coins"><svg id="prizeRow" viewBox="0 0 440 244" preserveAspectRatio="none" role="img"></svg></section>
@@ -70,7 +70,7 @@ h1{font-size:clamp(28px,4.6dvh,41px);margin:6px 0 4px}
 <div id="message" role="status"></div>
 <div class="row" id="bets"><button>1 coin<span>Middle row</span></button><button>2 coins<span>All 3 rows</span></button><button>3 coins<span>5 lines</span></button></div>
 <button id="spin" class="gold">SPIN</button>
-<div class="row" id="balance"><div id="shield"></div><div class="meter" id="freeMeter" hidden><small>Games remaining</small><b id="remaining"></b></div><div class="meter"><small>Coins</small><b id="coins"></b></div></div></div><section id="tools"><small>Admin tests · Separate balance</small>
+<div class="row" id="balance"><div id="shield"></div><div class="meter" id="freeMeter" hidden><small>Games remaining</small><b id="remaining"></b></div><div class="meter"><small>Coins</small><b id="coins"></b></div></div></div><div role="status" id="goldStatus"></div><section id="tools" hidden><small>Admin tests · Separate balance</small>
 <div class="row"><select id="case" aria-label="Test outcome"></select><button id="run">Roll test</button></div>
 <button id="credit" style="width:100%;margin-top:9px">Restock to 10 coins</button><button id="exit" hidden>Exit tests · Restore practice balance</button>
 <details id="practice"><summary>More admin controls</summary><p>Coins and gold stay in this browser. Game Save starts a fresh zero-balance test. Stockings, Free Games and Jackpot force a result on the current spin.</p><div class="row"><button id="low">Game Save</button><button id="bonus">Free Games</button><button id="jack">Jackpot</button></div><div class="row"><button id="testSocks">Stockings</button><button id="reset">Reset</button></div></details></section>
@@ -80,8 +80,35 @@ h1{font-size:clamp(28px,4.6dvh,41px);margin:6px 0 4px}
 
 <dialog id="intro" aria-labelledby="introTitle"><span aria-hidden="true" id="introIcon"></span><strong id="introTitle"></strong></dialog>
 <dialog id="modal"><div id="prize"></div><h2 id="title"></h2><p id="copy"></p><div class="row" id="boxes" hidden><button aria-label="Open gift one">🎁</button><button aria-label="Open gift two">🎁</button><button aria-label="Open gift three">🎁</button></div><div id="tally" hidden></div><div id="gifts" hidden></div><button id="go" class="gold"></button><button id="refill" hidden>Restock to 10 coins</button><button id="again">New practice run</button><a href="admin.html">Return to Admin</a></dialog>
-</main><script>
-const $=id=>document.getElementById(id),key='perplex-holly-roller-preview-1';
+</main><script src="phase-two.js?v=5"></script><script src="puzzle-progress.js"></script><script src="holly-gold.js"></script><script>
+const params=new URLSearchParams(location.search),preview=params.has('preview'),user=sessionStorage.getItem('christmas-event-user');
+let syncing=false,completing=false;
+async function syncGold(){
+ if(preview||syncing)return;
+ syncing=true;
+ const note=$('goldStatus');
+ try{
+   while((state.credited||0)<state.gold){
+     note.textContent='Saving gold to group inventory…';
+     const index=state.credited||0;
+     await HollyGold.redeem(user,index);
+     state.credited=index+1;
+     save();
+     note.textContent='Gold saved to group inventory.';
+     if(!goldArt)void loadGold().catch(()=>{});
+   }
+   if(state.gold>=3&&!state.completed&&!completing){
+     completing=true;
+     await window.recordPuzzleCompletion('hollyroller',{onSaved:()=>{state.completed=true;save()}});
+   }
+ }catch(e){
+   note.textContent='Gold still pending. Check inventory capacity and connection. ';
+   const retry=document.createElement('button');
+   retry.textContent='Retry saving';retry.onclick=syncGold;note.append(retry);
+ }finally{syncing=false}
+}
+
+const $=id=>document.getElementById(id),key=preview?'perplex-holly-roller-preview-1':'holly-roller-live-'+user;
 const soundKey='perplex-mas-holly-sound';
 let soundOn=true,audio,bus;
 try{soundOn=localStorage.getItem(soundKey)!=='off'}catch{}
@@ -386,7 +413,7 @@ function render(){
  $('freeMeter').hidden=!state.free;
  $('remaining').textContent=Math.max(0,state.free-(busy?1:0));
  $('shield').hidden=!!state.free;
- $('testOdds').hidden=!practice;
+ $('testOdds').hidden=!preview||!practice;
  $('message').textContent=state.msg.replace(/ · Jackpot eligible$/i,'');
  $('shield').textContent=practice?'Admin test · Practice balance paused':state.free?'◆ '+state.free+' free spin'+(state.free===1?'':'s')+' left · '+state.bet+'-coin bet':state.screen==='save'?'Game Save':'';
  bets.forEach((el,i)=>{el.disabled=busy||!!practice||!!state.free||state.coins<i+1;el.setAttribute('aria-pressed',state.bet===i+1)});
@@ -485,9 +512,9 @@ function showScreen(type){
  $('prize').textContent=jackpot?'👑':win?'🏆':'🪙';
  $('title').textContent=jackpot?'Jackpot!':win?'Gold rush complete!':'Out of coins';
  $('copy').textContent=jackpot?'You won 1,000 coins and the Holly Roller crown! Wear it beside your balance for the rest of this run.':win?'You collected '+state.gold+' gold ingots! In bonus play, one ingot pays 2 coins and two pay 4. Game Save is off.':'Earn more coins in other puzzles or real-world challenges, then come back. Your '+state.gold+' gold ingots are saved.';
- $('refill').hidden=type!=='empty';
+ $('refill').hidden=!preview||type!=='empty';
  $('boxes').hidden=type!=='boxes';
- $('again').hidden=!!practice||type==='boxes'||type==='gift'||type==='empty';
+ $('again').hidden=!preview||!!practice||type==='boxes'||type==='gift'||type==='empty';
  $('go').hidden=type==='boxes';
  $('go').textContent=win?'Play bonus spins':'Keep playing';
  if(type==='boxes'||type==='gift'){
@@ -521,6 +548,7 @@ function spin(forced,test){
  if(!saving&&!state.free)state.coins-=state.bet;
  state.msg=saving?'GAME SAVE · One free spin at stake':state.free?'Free spin · '+state.bet+'-coin bet':'Good luck!';
  state.line=[];render();trace(saving?lines[0]:[]);
+ const earned=result.gold>state.gold;
  state=result;save();
  const quick=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const sampled=!!bank;
@@ -542,7 +570,7 @@ function spin(forced,test){
     $('message').textContent=presents&&socks?'One more present or stocking!':presents?'One more present!':'One more stocking!';
    }
    if(c===2){
-    clearInterval(clatter);reward(state);
+    clearInterval(clatter);reward(state);if(earned)void syncGold();
     $('grid').classList.remove('waiting');
     if(['stockings','boxes'].includes(state.screen)){
      $('message').textContent=state.screen==='boxes'?'Three presents!':state.special?'Purple stocking!':'Three stockings!';
@@ -558,7 +586,7 @@ function spin(forced,test){
  });
 }
 async function loadGold(token){
- const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/items',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ const r=token?await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/items',{headers:{Authorization:'Bearer '+token},cache:'no-store'}):await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/player-inventory',{cache:'no-store'});
  if(!r.ok)return;
  const {items}=await r.json();
  const item=items.find(x=>[x.name,x.item_id].some(v=>String(v).toLowerCase().replace(/[^a-z]/g,'')==='goldingot'));
@@ -643,13 +671,24 @@ function init(){
  $('credit').onclick=$('refill').onclick=restock;
  $('jack').onclick=()=>spin(6);
 
+ $('tools').hidden=!preview;
+ if(!preview){
+   for(const link of document.querySelectorAll('a[href="admin.html"]')){link.href='home.html';link.textContent='Return to Hub'}
+   void syncGold();
+ }else if(params.get('preview')==='win'){
+   practice=state;state={...fresh(),gold:3,screen:'won'};$('exit').hidden=false;
+ }
  $('gate').hidden=true;document.querySelector('main').hidden=false;render();
 }
 (async()=>{
  const token=sessionStorage.getItem('perplex-mas-admin-token');
+ if(!preview){
+   if(!user||token||!Object.hasOwn(phaseTwo.players,user)||!(await phaseTwo.puzzles(user)).some(p=>p.puzzle_id==='hollyroller'))return location.replace('home.html');
+   init();void loadGold().catch(()=>{});return;
+ }
  if(!token)return location.replace('admin.html');
  const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
  if(!r.ok||!(await r.json()).authenticated)return location.replace('admin.html');
  init();void loadGold(token).catch(()=>{});
-})().catch(()=>$('gate').textContent='Unable to load the preview. Refresh to retry.');
+})().catch(()=>$('gate').textContent='Unable to load Holly Roller. Refresh to retry.');
 </script></html>
