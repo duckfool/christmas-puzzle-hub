@@ -73,7 +73,7 @@ function tick(){
  const pool=[];
  pads.forEach((b,i)=>{if(!active.has(i)&&ready[i]<=t){b.className='pad';pool.push(i)}});
  if(t>=next&&pool.length&&hits+active.size<50){
-   const count=Math.min(pool.length,50-hits-active.size,++waves%3===0?2:1);
+   const count=Math.min(pool.length,50-hits-active.size,++waves%3===0?3:2);
    for(let k=0;k<count;k++){
      const i=pool.splice(Math.floor(Math.random()*pool.length),1)[0];
      active.set(i,{end:t+duration,duration});pads[i].className='pad on';pads[i].setAttribute('aria-pressed','true');
