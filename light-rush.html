@@ -24,13 +24,13 @@ button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-act
 <div id="track"><div id="fill"></div></div>
 <div id="panel"><div id="grid" inert></div>
 <div id="cover"><h2 id="title">Catch 50 lights</h2><p id="info">Tap every glowing button before its ring runs out. A missed light or a tap on a dark button costs one life.</p><button id="start">Start round 1</button></div></div>
-<footer id="hint">Lights get faster every 5 seconds.</footer></main>
+<footer id="hint">Each light lasts 1.7 seconds in every round.</footer></main>
 <script>
 const $=id=>document.getElementById(id);
 const rounds=[
- {size:4,target:50,batch:2,delay:1050,light:1700},
- {size:5,target:75,batch:3,delay:990,light:1600},
- {size:6,target:100,batch:4,delay:930,light:1500}
+ {size:4,target:50,batch:2},
+ {size:5,target:75,batch:3},
+ {size:6,target:100,batch:4}
 ];
 let index=0,level=rounds[0],pads;
 function build(){
@@ -48,10 +48,7 @@ function build(){
 }
 build();
 let hits,lives,begin,next,waves,active,ready,frame,running=false;
-function pace(t){
- const stage=Math.min(6,Math.floor((t-begin)/5000));
- return {duration:level.light-stage*170,interval:level.delay-stage*85};
-}
+const duration=1700,interval=1050;
 function stats(){
  $('score').textContent=hits+' / '+level.target;$('fill').style.width=hits*100/level.target+'%';
  $('hearts').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives);
@@ -87,7 +84,6 @@ function tap(i){
 }
 function tick(){
  const t=performance.now();expire(t);if(!running)return;
- const {duration,interval}=pace(t);
  $('time').textContent=(duration/1000).toFixed(2)+' s';
  const pool=[];
  pads.forEach((b,i)=>{if(!active.has(i)&&ready[i]<=t){b.className='pad';pool.push(i)}});
