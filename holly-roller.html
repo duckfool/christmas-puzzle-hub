@@ -204,12 +204,12 @@ function icon(i){
 const lines=[[3,4,5],[0,1,2],[6,7,8],[0,4,8],[6,4,2]];
 const rand=n=>Math.floor(Math.random()*n);
 function drawResult(r,bet){
- if(r<40000)return -1;
- if(r<42000)return 7;
- if(r<68000)return 0;
- if(r<72000)return 5;
- if(r<81000)return 1;
- if(r<89999)return 2;
+ if(r<50000)return -1;
+ if(r<52000)return 7;
+ if(r<76000)return 0;
+ if(r<78000)return 5;
+ if(r<85000)return 1;
+ if(r<91999)return 2;
  if(r<95999)return 3;
  if(r<99999)return 4;
  return bet===3?6:2;
@@ -335,9 +335,9 @@ function trace(line){
  $('lines').innerHTML=active.map(([a,b,c])=>'<line x1="6" y1="'+(50+100*Math.floor(a/3))+'" x2="294" y2="'+(50+100*Math.floor(c/3))+'" stroke="'+(line.length?'#ff3347':'#77384e')+'" stroke-opacity="'+(line.length?0.84:0.43)+'" stroke-width="'+(line.length?5:3)+'" stroke-dasharray="'+(line.length?'none':'7 5')+'"/>').join('');
 }
 const cases=[
- ['Stockings · hit',40000,0,false,0,false,'red'],['Purple stocking',40000,0,false,0,false,'purple'],['Stockings · miss',0,0,false,0,true],['No win',0],['1× bet',42000],['2× bet',81000],['3× bet',96000],
- ['1 gold ingot',72000],['2 gold ingots',90000],['3 free games',68000,3],['5 free games',68000,5],['10 free games',68000,10],
- ['Jackpot',99999],['Game Save · win',0,0,true],['Game Save · miss',99,0,true],['Gold victory',72000,0,false,2],['Bonus · 5 coins',72000,0,false,3],['Bonus · 8 coins',90000,0,false,3],['Presents · miss',20000,0,false,0,false,'miss'],['Free spin · +1',0,0,false,0,false,'add'],['Free spin · +2',7500,0,false,0,false,'add']
+ ['Stockings · hit',50000,0,false,0,false,'red'],['Purple stocking',50000,0,false,0,false,'purple'],['Stockings · miss',0,0,false,0,true],['No win',0],['1× bet',52000],['2× bet',85000],['3× bet',96000],
+ ['1 gold ingot',78000],['2 gold ingots',92000],['3 free games',76000,3],['5 free games',76000,5],['10 free games',76000,10],
+ ['Jackpot',99999],['Game Save · win',0,0,true],['Game Save · miss',99,0,true],['Gold victory',78000,0,false,2],['Bonus · 5 coins',78000,0,false,3],['Bonus · 8 coins',92000,0,false,3],['Presents · miss',20000,0,false,0,false,'miss'],['Free spin · +1',0,0,false,0,false,'add'],['Free spin · +2',7500,0,false,0,false,'add']
 ];
 let practice=null;
 function runTest(){
@@ -392,7 +392,7 @@ function render(){
  $('jack').disabled=busy||state.bet!==3||(!state.coins&&!state.free);
  $('testSocks').disabled=$('bonus').disabled=busy||(!state.coins&&!state.free);
  if(busy)return;
- $('odds').innerHTML=[[-1,'No win',state.free?'25':'40'],...(state.free?[[5,'+1 or +2 free spins','15']]:[]),[7,'3 stockings anywhere','2'],[0,'1× bet','26'],[1,bonusMode()?'5 coins':'1 gold ingot','9'],[2,'2× bet',state.bet===3?'8.999':'9'],[3,bonusMode()?'8 coins':'2 gold ingots','6'],[4,'3× bet','4'],[6,'1,000 coins + crown',state.bet===3?'0.001':'0'],[5,'Free Games','4']].map(([k,name,p])=>'<tr><td>'+(k<0?'—':icon(k))+'</td><td>'+name+'</td><td>'+p+'%'+'</td></tr>').join('');
+ $('odds').innerHTML=[[-1,'No win',state.free?'35':'50'],...(state.free?[[5,'+1 or +2 free spins','15']]:[]),[7,'3 stockings anywhere','2'],[0,'1× bet','24'],[1,bonusMode()?'5 coins':'1 gold ingot','7'],[2,'2× bet',state.bet===3?'6.999':'7'],[3,bonusMode()?'8 coins':'2 gold ingots','4'],[4,'3× bet','4'],[6,'1,000 coins + crown',state.bet===3?'0.001':'0'],[5,'Free Games','2']].map(([k,name,p])=>'<tr><td>'+(k<0?'—':icon(k))+'</td><td>'+name+'</td><td>'+p+'%'+'</td></tr>').join('');
  for(let c=0;c<3;c++){
   paint(c,state.cells);
   for(let row=0;row<3;row++)if(state.line.includes(row*3+c)||(state.screen==='stockings'&&[7,8].includes(state.cells[row*3+c])))reels[c].children[row].classList.add('hit');
