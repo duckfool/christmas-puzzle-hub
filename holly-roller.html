@@ -34,6 +34,11 @@ dialog{background:#112e30;color:#fff3d5;border:3px solid #ffc55c;border-radius:2
 #grid.waiting+#lines{opacity:0}
 #goal{display:flex;align-items:center;justify-content:center;gap:6px;font-size:17px;padding:3px}#goal img{width:22px;height:22px}#balance{margin-top:15px}#balance .meter,#shield{flex:1 1 0;min-width:0}#shield{margin:0;padding:5px}#freeMeter{color:#87f8c1}#balance small{letter-spacing:1px}
 #sound{flex:none;font-size:12px;padding:6px;min-height:38px;background:#153a35;color:#ffdf94;box-shadow:none}header{gap:5px}header span{max-width:39%}
+#gifts .token{border-radius:50%;background:radial-gradient(circle at 34% 23%,#fff8c6,#efaa36 55%,#ac521e);border:2px solid #fee493;color:#692e18;box-shadow:inset 0 0 0 3px #ad681b,0 3px #683413;font:bold 21px Georgia}
+#gifts .token.revealed{font:900 clamp(9px,2.7vw,12px) system-ui;background:var(--tint);color:#152234;border-color:#fff9c9;box-shadow:inset 0 0 0 2px #0002}
+#gifts .token.winner{box-shadow:0 0 12px #ffe390,inset 0 0 0 2px white}
+#gifts .token:disabled:not(.revealed){opacity:.42}
+#tally{display:flex;gap:3px;margin:10px 0}#tally div{flex:1;min-width:0;border-radius:7px;background:#061e1e;padding:5px 0;font-size:12px;font-weight:800}#tally span{display:block;color:white;font-size:11px}
 </style>
 <p id="gate">Checking admin access…</p><main hidden>
 <header><span>10 Hours of Perplex-Mas</span><button id="sound" type="button" aria-pressed="true">♫ Sound: On</button><a href="admin.html">Return to Admin</a></header>
@@ -49,9 +54,10 @@ dialog{background:#112e30;color:#fff3d5;border:3px solid #ffc55c;border-radius:2
 <button id="credit" style="width:100%;margin-top:9px">Restock to 10 coins</button><button id="exit" hidden>Exit tests · Restore practice balance</button>
 <details id="practice"><summary>More admin controls</summary><p>Coins and gold stay in this browser. Game Save starts a fresh zero-balance test. Stockings, Free Games and Jackpot force a result on the current spin.</p><div class="row"><button id="low">Game Save</button><button id="bonus">Free Games</button><button id="jack">Jackpot</button></div><div class="row"><button id="testSocks">Stockings</button><button id="reset">Reset</button></div></details></section>
 <details><summary>Winning lines &amp; odds</summary><p>Match three symbols on a highlighted line. Each spin draws one result, regardless of how many lines you play. Coin payouts include the wager. Only 3-coin bets can hit the jackpot. After victory, single and double ingots pay 5 and 8 coins respectively.</p><table id="odds"></table>
-<p>Three stockings, one per reel, unlock a 6×6 gift board with 15 coin presents, 13 coal and 8 free-game presents. Make up to five picks. Each coin present pays 3 coins and each free-game present adds 3 free spins at the triggering bet. Keep both if you hit coal. Coal ends the bonus. Five safe picks earn 30 extra coins.</p><p>Three wrapped presents on a line trigger Free Games. Choose a gift to reveal 3 (70%), 5 (20%) or 10 (10%) spins at your current bet. On free spins, one or two presents anywhere add one spin each (15% combined). Three on a line still trigger the gift choice.</p><p>Before victory, run out of coins and free games to trigger a Game Save. You have one 50/50 chance at a free spin. Earn coins to renew that chance.</p></details>
+<p>On 5% of three-stocking wins, one purple-and-gold stocking replaces a red one. Reveal coins until three match to win that tier. Each tile rolls independently. The percentages below are tile odds.</p><table id="tierOdds"></table>
+<p>Three red stockings, one per reel, unlock a 6×6 gift board with 15 coin presents, 13 coal and 8 free-game presents. Make up to five picks. Each coin present pays 3 coins and each free-game present adds 3 free spins at the triggering bet. Keep both if you hit coal. Coal ends the bonus. Five safe picks earn 30 extra coins.</p><p>Three wrapped presents on a line trigger Free Games. Choose a gift to reveal 3 (70%), 5 (20%) or 10 (10%) spins at your current bet. On free spins, one or two presents anywhere add one spin each (15% combined). Three on a line still trigger the gift choice.</p><p>Before victory, run out of coins and free games to trigger a Game Save. You have one 50/50 chance at a free spin. Earn coins to renew that chance.</p></details>
 
-<dialog id="modal"><div id="prize"></div><h2 id="title"></h2><p id="copy"></p><div class="row" id="boxes" hidden><button aria-label="Open gift one">🎁</button><button aria-label="Open gift two">🎁</button><button aria-label="Open gift three">🎁</button></div><div id="gifts" hidden></div><button id="go" class="gold"></button><button id="refill" hidden>Restock to 10 coins</button><button id="again">New practice run</button><a href="admin.html">Return to Admin</a></dialog>
+<dialog id="modal"><div id="prize"></div><h2 id="title"></h2><p id="copy"></p><div class="row" id="boxes" hidden><button aria-label="Open gift one">🎁</button><button aria-label="Open gift two">🎁</button><button aria-label="Open gift three">🎁</button></div><div id="tally" hidden></div><div id="gifts" hidden></div><button id="go" class="gold"></button><button id="refill" hidden>Restock to 10 coins</button><button id="again">New practice run</button><a href="admin.html">Return to Admin</a></dialog>
 </main><script>
 const $=id=>document.getElementById(id),key='perplex-holly-roller-preview-1';
 const soundKey='perplex-mas-holly-sound';
@@ -167,6 +173,7 @@ const shapes=[
 '<rect x="12" y="30" width="56" height="38" rx="4" fill="#29876b"/><path d="M39 26Q8 22 23 10Q36 5 40 26Q46 4 57 10Q73 23 39 26Z" fill="#ffbc31"/><rect x="8" y="23" width="64" height="14" rx="3" fill="#41be91"/><path d="M34 23h12v45H34Z" fill="#ffe565"/>',
 '<path d="M14 15H67V28Q44 45 44 68H25Q26 44 48 29H28V35H14Z" fill="#f52246"/>',
 '<path d="M43 10Q49 -1 56 10L57 17" fill="none"/><path d="M21 21H52L49 41Q71 36 71 54Q71 67 53 69L26 71Q13 71 15 54Z" fill="#e22e43"/><path d="M16 49Q33 51 29 70Q9 72 16 49M61 42Q50 51 59 68Q82 57 61 42" fill="#15925d"/><rect x="15" y="10" width="43" height="16" rx="5" fill="#fff9e7"/><path d="M34 32V47M27 36L41 43M27 43L41 36" stroke="white"/>'];
+shapes[8]=shapes[7].replace('#e22e43','#8324cd').replace('#15925d','#ffb527').replace('#fff9e7','#ffe56b');
 const labels=['Bet returned','1 gold ingot','2× bet','2 gold ingots','3× bet','Free Games','Jackpot'];
 let goldArt='';
 function fallbackBar(){return '<svg viewBox="0 0 80 80" stroke="#572139" stroke-width="3">'+shapes[1]+'</svg>'}
@@ -195,8 +202,33 @@ function shuffle(items){
  }
  return items;
 }
+const tiers=[
+ {name:'Mini',weight:59,pay:25,color:'#71ecc4'},
+ {name:'Minor',weight:25,pay:50,color:'#74d7ff'},
+ {name:'Major',weight:10,pay:100,color:'#d6a7ff'},
+ {name:'Grand',weight:5,pay:500,color:'#ff948b'},
+ {name:'Mega',weight:1,pay:1000,color:'#ffda63'}
+];
+function tierAt(r){
+ for(let i=0;i<tiers.length;i++){r-=tiers[i].weight;if(r<0)return i}
+}
+function prizeBoard(s,roll){
+ if(roll>=5)return;
+ const col=rand(3);
+ const index=s.cells.findIndex((v,i)=>v===7&&i%3===col);
+ s.cells[index]=8;
+ s.special=true;s.msg='Purple stocking!';
+ s.gifts=Array.from({length:36},()=>tierAt(rand(100)));
+}
+function pickCoin(s,i){
+ if(!s.special||s.screen!=='stockings'||!Number.isInteger(i)||i<0||i>=36||s.picks.includes(i))return s;
+ const picks=[...s.picks,i],id=s.gifts[i],t=tiers[id];
+ const count=picks.filter(j=>s.gifts[j]===id).length;
+ if(count<3)return {...s,picks,msg:t.name+' · '+count+' / 3'};
+ return {...s,picks,screen:'unwrapped',coins:s.coins+t.pay,used:false,msg:t.name+' · +'+t.pay.toLocaleString()+' coins!'};
+}
 function bonusBoard(stake=1){
- return {fivePick:true,stake,gifts:shuffle(Array.from({length:36},(_,i)=>i<15?true:i<23?'spin':false)),picks:[]};
+ return {special:false,fivePick:true,stake,gifts:shuffle(Array.from({length:36},(_,i)=>i<15?true:i<23?'spin':false)),picks:[]};
 }
 function pick(s,i){
  if(s.screen!=='stockings'||!Number.isInteger(i)||i<0||i>=36||s.picks.includes(i))return s;
@@ -207,7 +239,7 @@ function pick(s,i){
  return {...s,coins,free,bet:free?s.stake:s.bet,picks,screen,used:safe===true?false:s.used,
   msg:perfect?'Perfect! +30 extra coins':!safe?'Coal!':safe==='spin'?'+3 free spins':'+3 coins'};
 }
-function hasSock(cells,c){return [c,c+3,c+6].some(i=>cells[i]===7)}
+function hasSock(cells,c){return [c,c+3,c+6].some(i=>cells[i]===7||cells[i]===8)}
 function rollingCells(c){
  const cells=Array.from({length:9},()=>rand(7));
  if(rand(3)===0)cells[c+3*rand(3)]=7;
@@ -246,7 +278,7 @@ function gameSave(s,roll){
  return {...s,used:true,free:ok?1:0,cells:board(ok?5:-1,line,[]),line,
   msg:ok?'Game saved! One free spin.':'Game Save missed.',screen:ok?'':'empty'};
 }
-function spinResult(s,r,forced){
+function spinResult(s,r,forced,specialRoll){
  const bet=s.bet,left=s.coins-(s.free?0:bet);
  const kind=forced===6&&bet===3?6:forced===7?7:forced===5?5:drawResult(r,bet);
  const line=kind<0||kind===7?[]:lines[rand([0,1,3,5][bet])];
@@ -263,7 +295,10 @@ function spinResult(s,r,forced){
  const msg=converted?'+'+converted+' coins!':extra?'+'+extra+' free spin'+(extra===1?'!':'s!'):kind<0?'No match this time.':kind===7?'Three stockings!':kind===5?'Free Games!':kind===6?'Jackpot! +1,000 coins':gold?'+'+labels[kind]:labels[kind]+' · '+paid+(paid===1?' coin':' coins');
  const next={...s,coins:left+paid,free:Math.max(0,s.free-1)+extra,gold:s.gold+gold,cells:board(kind,line,undefined,gifts),line,msg,crown:s.crown||kind===6,used:paid?false:s.used,pending:kind===5?award(rand(100)):0};
  if(!next.free&&!next.pending&&next.coins)next.bet=Math.min(next.coins,bet);
- if(kind===7)Object.assign(next,bonusBoard(bet));
+ if(kind===7){
+  Object.assign(next,bonusBoard(bet));
+  prizeBoard(next,specialRoll??rand(100));
+ }
  next.screen=kind===7?'stockings':kind===5?'boxes':kind===6?'jackpot':s.gold<3&&next.gold>=3?'won':after(next);
  return next;
 }
@@ -282,7 +317,7 @@ function trace(line){
  $('lines').innerHTML=active.map(([a,b,c])=>'<line x1="6" y1="'+(50+100*Math.floor(a/3))+'" x2="294" y2="'+(50+100*Math.floor(c/3))+'" stroke="'+(line.length?'#ff3347':'#77384e')+'" stroke-opacity="'+(line.length?0.84:0.43)+'" stroke-width="'+(line.length?5:3)+'" stroke-dasharray="'+(line.length?'none':'7 5')+'"/>').join('');
 }
 const cases=[
- ['Stockings · hit',40000],['Stockings · miss',0,0,false,0,true],['No win',0],['1× bet',42000],['2× bet',81000],['3× bet',96000],
+ ['Stockings · hit',40000,0,false,0,false,'red'],['Purple stocking',40000,0,false,0,false,'purple'],['Stockings · miss',0,0,false,0,true],['No win',0],['1× bet',42000],['2× bet',81000],['3× bet',96000],
  ['1 gold ingot',72000],['2 gold ingots',90000],['3 free games',68000,3],['5 free games',68000,5],['10 free games',68000,10],
  ['Jackpot',99999],['Game Save · win',0,0,true],['Game Save · miss',99,0,true],['Gold victory',72000,0,false,2],['Bonus · 5 coins',72000,0,false,3],['Bonus · 8 coins',90000,0,false,3],['Presents · miss',20000,0,false,0,false,'miss'],['Free spin · +1',0,0,false,0,false,'add'],['Free spin · +2',7500,0,false,0,false,'add']
 ];
@@ -342,7 +377,7 @@ function render(){
  $('odds').innerHTML=[[-1,'No win',state.free?'25':'40'],...(state.free?[[5,'+1 or +2 free spins','15']]:[]),[7,'3 stockings anywhere','2'],[0,'1× bet','26'],[1,bonusMode()?'5 coins':'1 gold ingot','9'],[2,'2× bet',state.bet===3?'8.999':'9'],[3,bonusMode()?'8 coins':'2 gold ingots','6'],[4,'3× bet','4'],[6,'1,000 coins + crown',state.bet===3?'0.001':'0'],[5,'Free Games','4']].map(([k,name,p])=>'<tr><td>'+(k<0?'—':icon(k))+'</td><td>'+name+'</td><td>'+p+'%'+'</td></tr>').join('');
  for(let c=0;c<3;c++){
   paint(c,state.cells);
-  for(let row=0;row<3;row++)if(state.line.includes(row*3+c)||(state.screen==='stockings'&&state.cells[row*3+c]===7))reels[c].children[row].classList.add('hit');
+  for(let row=0;row<3;row++)if(state.line.includes(row*3+c)||(state.screen==='stockings'&&[7,8].includes(state.cells[row*3+c])))reels[c].children[row].classList.add('hit');
  }
  trace(state.line);
  if(state.screen==='save'){
@@ -352,7 +387,38 @@ function render(){
  }else if(state.screen&&!$('modal').open)showScreen(state.screen);
  scheduleFree();
 }
+function tierGifts(){
+ const done=state.screen==='unwrapped',last=state.gifts[state.picks.at(-1)];
+ $('title').textContent=done?state.msg:'Purple Stocking';
+ $('prize').textContent=state.coins.toLocaleString()+' coins · '+state.picks.length+' revealed';
+ $('copy').textContent=done?'Three matching coins! Your prize has been added.':'Reveal coins until three of the same tier match.';
+ $('tally').hidden=false;
+ $('tally').innerHTML=tiers.map((t,i)=>{
+  const count=state.picks.filter(j=>state.gifts[j]===i).length;
+  return '<div style="color:'+t.color+'">'+t.name+'<span>'+t.pay.toLocaleString()+'</span>'+'●'.repeat(count)+'○'.repeat(3-count)+'</div>';
+ }).join('');
+ $('gifts').replaceChildren();
+ state.gifts.forEach((id,i)=>{
+  const b=document.createElement('button'),opened=state.picks.includes(i),t=tiers[id];
+  b.disabled=opened||done;
+  b.className='token'+(opened?' revealed':'')+(done&&opened&&last===id?' winner':'');
+  b.textContent=opened?t.name:'?';
+  if(opened)b.style.setProperty('--tint',t.color);
+  b.setAttribute('aria-label',opened?t.name:'Reveal coin '+(i+1));
+  b.onclick=()=>{
+   const next=pickCoin(state,i);
+   if(next===state)return;
+   state=next;save();
+   if(state.screen==='unwrapped')reward({screen:id>=3?'jackpot':'won'});
+   else coins(1);
+   tierGifts();scheduleFree();
+  };
+  $('gifts').append(b);
+ });
+ $('again').hidden=true;$('go').hidden=!done;$('go').textContent='Continue';
+}
 function gifts(){
+ if(state.special)return tierGifts();
  const done=state.screen==='unwrapped',n=state.picks.length;
  $('title').textContent=done?state.msg:'Stocking Surprise';
  $('prize').textContent=state.coins+' coins · '+state.free+' free spins · '+n+' / 5 picks';
@@ -376,7 +442,7 @@ function gifts(){
 function showScreen(type){
  const picking=type==='stockings'||type==='unwrapped';
  $('modal').classList.toggle('picking',picking);
- $('gifts').hidden=!picking;
+ $('gifts').hidden=!picking;$('tally').hidden=true;
  const jackpot=type==='jackpot',win=type==='won';
  $('prize').textContent=jackpot?'👑':win?'🏆':'🪙';
  $('title').textContent=jackpot?'Jackpot!':win?'Gold rush complete!':'Out of coins';
@@ -405,7 +471,7 @@ function spin(forced,test){
  const saving=forced==='save';
  if(busy||(saving?state.screen!=='save':state.screen||(!state.free&&state.coins<state.bet))||(forced===6&&state.bet!==3))return;
  const roll=test?test[1]:rand(saving?100:100000);
- const result=saving?gameSave(state,roll):spinResult(state,roll,forced);
+ const result=saving?gameSave(state,roll):spinResult(state,roll,forced,test?.[6]==='purple'?0:test?.[6]==='red'?99:undefined);
  if(test?.[5])result.cells=board(-1,[],[3*rand(3),1+3*rand(3)]);
  if(test?.[6]==='miss')result.cells=board(-1,[],[],[3,4]);
  const presents=!saving&&presentPair(result.cells,state.bet);
@@ -441,7 +507,7 @@ function spin(forced,test){
     clearInterval(clatter);reward(state);
     $('grid').classList.remove('waiting');
     if(suspense&&['stockings','boxes'].includes(state.screen)){
-     $('message').textContent=state.screen==='boxes'?'Three presents!':'Three stockings!';
+     $('message').textContent=state.screen==='boxes'?'Three presents!':state.special?'Purple stocking!':'Three stockings!';
      setTimeout(()=>{busy=false;render()},1100);
     }else{busy=false;render()}
    }
@@ -462,6 +528,7 @@ async function loadGold(token){
 }
 function init(){
  bindSound();
+ $('tierOdds').innerHTML=tiers.map(t=>'<tr><td style="color:'+t.color+'">'+t.name+'</td><td>'+t.pay.toLocaleString()+' coins</td><td>'+t.weight+'%</td></tr>').join('');
  if(soundOn)try{audio=new (window.AudioContext||window.webkitAudioContext)();void prepareEffects()}catch{}
  try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.cells?.length===9){state={...fresh(),...saved};if(state.screen==='stockings'&&!state.fivePick){state.coins+=2*state.picks.length;state.fivePick=true;save()}if(state.screen==='stockings'&&!state.stake){
  const remaining=shuffle([...Array(15-state.picks.length).fill(true),...Array(13).fill(false),...Array(8).fill('spin')]);
