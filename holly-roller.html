@@ -566,19 +566,19 @@ function drawMarquee(){
  <path d="${rim}" fill="none" stroke="#7b3219" stroke-width="10"/>
  <path d="${rim}" fill="none" stroke="#ffc34e" stroke-linecap="round" stroke-width="5" stroke-dasharray=".01 11.99"/>
  <path class="lights" d="${rim}" fill="none" stroke="#fffdda" stroke-linecap="round" stroke-width="7" stroke-dasharray=".01 83.99"/>
- <path d="M23 55 Q220 -3 417 55 V96 Q417 108 405 108 H35 Q23 108 23 96Z" fill="url(#panel4)" stroke="#ffce5d" stroke-width="2"/>
+ <g transform="translate(0 3) scale(1 .90)"><path d="M23 55 Q220 -3 417 55 V96 Q417 108 405 108 H35 Q23 108 23 96Z" fill="url(#panel4)" stroke="#ffce5d" stroke-width="2"/>
  <path d="M25 56 Q220 0 415 56 V105 H25Z" fill="url(#led)"/>
  <text x="220" y="49" font-size="24" fill="#ffda63" letter-spacing="5" stroke="#531c0d" stroke-width="4">MEGA</text>
  <text x="220" y="98" font-size="57" textLength="186" lengthAdjust="spacingAndGlyphs" fill="url(#ink4)" stroke="#5e240c" stroke-width="6">${tiers[4].pay.toLocaleString('en-US')}</text>
  ${[0,1].map(i=>`<g transform="translate(${i?440:0} 0) scale(${i?-1:1} 1)" fill="url(#brass)">
  <path d="M35 58L91 68L42 68ZM40 74L95 74L45 83ZM51 89L96 80L60 97Z"/>
  <g transform="translate(108 74)"><path class="spark" fill="#fff4bc" d="${star}"/></g></g>`).join('')}
- <rect x="23" y="114" width="394" height="44" rx="12" fill="url(#panel3)" stroke="${tiers[3].color}" stroke-width="2"/>
- <rect x="23" y="114" width="394" height="44" rx="12" fill="url(#led)"/>
- <text x="155" y="144" font-size="23" letter-spacing="2" fill="${tiers[3].color}">GRAND</text>
- <text x="285" y="150" font-size="39" fill="url(#ink3)" stroke="#400c1d" stroke-width="4">${tiers[3].pay}</text>
- <path d="M48 136l7 -7 7 7-7 7ZM378 136l7 -7 7 7-7 7Z" fill="#ff948b"/>
- ${[0,1,2].map(i=>tier(i,23+134*i,164,126,56,15,32,18)).join('')}`;
+ </g>
+ ${tier(3,23,105,394,57,17,36,17)}
+ ${[0,1].map(i=>`<g transform="translate(${i?440:0} 0) scale(${i?-1:1} 1)" fill="#ff948b">
+ <path d="M42 133l12 -12 12 12-12 12Z M74 132L152 129L160 133L152 137L74 134Z"/>
+ <path d="M78 124L137 119L146 123ZM78 142L137 147L146 143Z" opacity=".65"/></g>`).join('')}
+ ${[0,1,2].map(i=>tier(i,23+134*i,167,126,53,15,30,17)).join('')}`;
 }
 function init(){
  bindSound();
