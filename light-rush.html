@@ -7,7 +7,8 @@ main{width:min(94vw,480px);margin:auto;padding:14px 0}header,.stats{display:flex
 #panel{position:relative;width:min(100%,max(285px,100svh - 235px));margin:16px auto}
 #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5%;aspect-ratio:1;padding:4%;background:linear-gradient(145deg,#254e4c,#0c262b);border:2px solid #62837b;border-radius:8%;box-shadow:0 7px #031116,inset 0 0 0 5px #0a2528;touch-action:none;user-select:none;-webkit-user-select:none}
 button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.pad{position:relative;border-radius:50%;background:#081d23;box-shadow:0 2px #ffffff26,inset 0 3px 5px #0009;padding:0}
+.pad.hit:after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font:bold 24px system-ui;color:#fff}
+.pad{touch-action:none;-webkit-touch-callout:none;position:relative;border-radius:50%;background:#081d23;box-shadow:0 2px #ffffff26,inset 0 3px 5px #0009;padding:0}
 .pad:before{content:"";position:absolute;inset:7%;border-radius:50%;background:radial-gradient(circle at 38% 25%,#446260,#162e35 72%);border:1px solid #56706d;box-shadow:inset 0 -5px #0003}
 .pad.on{background:conic-gradient(white var(--left),#143732 0);box-shadow:0 0 16px #52ffc788}
 .on:before{background:radial-gradient(circle at 38% 28%,#ffffed,#6fffd6 40%,#0db187 85%);border-color:white}
@@ -23,7 +24,7 @@ button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-act
 <div class="stats"><div><small>Hits</small><b id="score">0 / 50</b></div><div><small>Light time</small><b id="time">1.70 s</b></div><div><small>Lives</small><b id="hearts">♥♥♥</b></div></div>
 <div id="track"><div id="fill"></div></div>
 <div id="panel"><div id="grid" inert></div>
-<div id="cover"><h2 id="title">Catch 50 lights</h2><p id="info">Tap every glowing button before its ring runs out. A missed light or a tap on a dark button costs one life.</p><button id="start">Start round 1</button></div></div>
+<div id="cover"><h2 id="title">Catch 50 lights</h2><p id="info">Tap every glowing button before its ring runs out. You only lose a life when a light runs out.</p><button id="start">Start round 1</button></div></div>
 <footer id="hint">Each light lasts 1.7 seconds in every round.</footer></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -41,7 +42,7 @@ function build(){
  pads=Array.from({length:level.size**2},(_,i)=>{
  const b=document.createElement('button');
  b.className='pad';b.setAttribute('aria-label','Light '+(i+1));
- b.addEventListener('pointerdown',e=>{if(e.button===0){e.preventDefault();tap(i)}});
+
  b.onclick=e=>{if(e.detail===0)tap(i)};
  $('grid').append(b);return b;
 });
@@ -77,11 +78,23 @@ function resolve(i,hit,t){
 function expire(t){
  for(const [i,a] of active)if(t>=a.end){resolve(i,false,t);if(!running)break}
 }
-function tap(i){
- if(!running)return;
- const t=performance.now();expire(t);
- if(running&&ready[i]<=t)resolve(i,active.has(i),t);
+function tap(i,stamp){
+ if(!running||!active.has(i))return;
+ const now=performance.now();
+ const t=stamp>0&&stamp<=now?stamp:now;
+ const light=active.get(i);
+ if(t>=light.end-light.duration&&t<light.end)resolve(i,true,now);
 }
+// Include the space halfway to adjacent circles without stealing a neighbor's tap.
+$('grid').addEventListener('pointerdown',e=>{
+ if(!running||e.button!==0)return;
+ e.preventDefault();
+ const first=pads[0].getBoundingClientRect();
+ const step=pads[1].getBoundingClientRect().left-first.left;
+ const col=Math.round((e.clientX-first.left-first.width/2)/step);
+ const row=Math.round((e.clientY-first.top-first.height/2)/step);
+ if(col>=0&&row>=0&&col<level.size&&row<level.size)tap(row*level.size+col,e.timeStamp);
+});
 function tick(){
  const t=performance.now();expire(t);if(!running)return;
  $('time').textContent=(duration/1000).toFixed(2)+' s';
