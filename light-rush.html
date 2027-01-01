@@ -20,7 +20,7 @@ button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-act
 <p id="gate">Checking access…</p>
 <main hidden id="game"><header><a href="admin.html">‹ Admin</a>Perplex-Mas · Preview</header>
 <h1>Light <em>Rush</em></h1>
-<div class="stats"><div><small>Hits</small><b id="score">0 / 50</b></div><div><small>Light time</small><b id="time">1.80 s</b></div><div><small>Lives</small><b id="hearts">♥♥♥</b></div></div>
+<div class="stats"><div><small>Hits</small><b id="score">0 / 50</b></div><div><small>Light time</small><b id="time">1.70 s</b></div><div><small>Lives</small><b id="hearts">♥♥♥</b></div></div>
 <div id="track"><div id="fill"></div></div>
 <div id="panel"><div id="grid" inert></div>
 <div id="cover"><h2 id="title">Catch 50 lights</h2><p id="info">Tap every glowing button before its ring runs out. A missed light or a tap on a dark button costs one life.</p><button id="start">Start</button></div></div>
@@ -37,7 +37,7 @@ const pads=Array.from({length:16},(_,i)=>{
 let hits,lives,begin,next,waves,active,ready,frame,running=false;
 function pace(t){
  const stage=Math.min(6,Math.floor((t-begin)/5000));
- return {duration:1800-stage*170,interval:1050-stage*85};
+ return {duration:1700-stage*170,interval:1050-stage*85};
 }
 function stats(){
  $('score').textContent=hits+' / 50';$('fill').style.width=hits*2+'%';
