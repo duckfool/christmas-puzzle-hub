@@ -39,18 +39,27 @@ dialog{background:#112e30;color:#fff3d5;border:3px solid #ffc55c;border-radius:2
 #gifts .token.winner{box-shadow:0 0 12px #ffe390,inset 0 0 0 2px white}
 #gifts .token:disabled:not(.revealed){opacity:.42}
 #tally{display:flex;gap:3px;margin:10px 0}#tally div{flex:1;min-width:0;border-radius:7px;background:#061e1e;padding:5px 0;font-size:12px;font-weight:800}#tally span{display:block;color:white;font-size:11px}
-#prizes{margin:0 0 12px;color:#ffdc95;font-size:10px;text-transform:uppercase;font-weight:800;letter-spacing:1.6px}
-#prizes>div:first-child{display:flex;align-items:center;gap:9px;margin-bottom:5px}
-#prizes>div:first-child:before,#prizes>div:first-child:after{content:"";height:1px;background:#d0a55e88;flex:1}
-#prizeRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1vw,6px)}
-#prizeRow div{padding:4px 0 5px;border:1px solid currentColor;border-radius:9px;background:linear-gradient(#282035,#120f20);box-shadow:0 3px #081212,inset 0 1px 4px #fff2;letter-spacing:.4px;font-size:clamp(10px,2.7vw,12px);line-height:1.2}
-#prizeRow b{display:block;font-size:clamp(15px,4.6vw,21px);font-weight:900;letter-spacing:0;font-variant-numeric:tabular-nums;text-shadow:0 0 9px currentColor}
-@media(max-height:730px){h1{margin:8px 0 10px}#prizes{margin-bottom:8px}#prizeRow div{padding:2px 0}}
+main{padding-top:6px}
+h1{font-size:clamp(28px,4.6dvh,41px);margin:6px 0 4px}
+#prizes{margin:0 -1% 5px;filter:drop-shadow(0 4px 3px #0009)}
+#prizeRow{display:block;width:100%;height:min(54vw,26dvh,249px);overflow:visible}
+#prizeRow text{font-family:"Arial Black",system-ui,sans-serif;font-weight:1000;paint-order:stroke fill;stroke-linejoin:round;text-anchor:middle}
+#prizeRow .lights{animation:chase 2.6s linear infinite}
+#prizeRow .spark{animation:gleam 2.7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes chase{to{stroke-dashoffset:-84}}
+@keyframes gleam{from{opacity:.45;transform:scale(.76)}to{opacity:1;transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){#prizeRow .lights,#prizeRow .spark{animation:none}}
+.machine{padding:9px}
+.cell{height:clamp(46px,calc((74dvh - 380px)/3),93px)}
+#frame{margin:7px 0 2px}
+#message{min-height:36px}
+#balance{margin-top:10px}
+@media(max-height:740px){#prizeRow{height:min(47vw,22dvh)}#bets button{padding:5px 2px}#spin{margin-top:8px;padding:6px}#message{font-size:13px;min-height:29px}.meter{font-size:18px;padding:3px}h1{font-size:26px}}
 </style>
 <p id="gate">Checking admin access…</p><main hidden>
 <header><span>10 Hours of Perplex-Mas</span><button id="sound" type="button" aria-pressed="true">♫ Sound: On</button><a href="admin.html">Return to Admin</a></header>
 <h1>Holly Roller</h1>
-<section id="prizes" aria-label="Purple stocking prizes in coins"><div>Stocking prizes · Coins</div><div id="prizeRow"></div></section>
+<section id="prizes" aria-label="Purple stocking prizes in coins"><svg id="prizeRow" viewBox="0 0 440 244" preserveAspectRatio="none" role="img"></svg></section>
 <div class="machine">
 <div class="row"><div class="meter" id="goal"><small id="goalTitle">Gold ingots</small><span id="bar"></span><b id="ingots"></b></div></div>
 <div id="frame"><div id="window"><div id="grid"></div><svg id="lines" viewBox="0 0 300 300" preserveAspectRatio="none"></svg></div></div>
@@ -534,9 +543,46 @@ async function loadGold(token){
  $('bar').replaceChildren(img);
  if(!busy)render();
 }
+function drawMarquee(){
+ const sign=$('prizeRow');
+ sign.setAttribute('aria-label','Stocking prizes in coins. '+tiers.map(t=>t.name+' '+t.pay).join(', '));
+ const rim='M25 40 Q220 -18 415 40 Q430 44 430 60 V216 Q430 233 413 233 H27 Q10 233 10 216 V60 Q10 44 25 40Z';
+ const star='M0 -14 L3 -3 L12 0 L3 3 L0 14 L-3 3 L-12 0 L-3 -3Z';
+ const tier=(id,x,y,w,h,label,size,offset)=>{
+  const t=tiers[id],c=t.color;
+  return `<g transform="translate(${x} ${y})">
+  <rect width="${w}" height="${h}" rx="12" fill="url(#panel${id})" stroke="${c}" stroke-width="2"/>
+  <rect width="${w}" height="${h}" rx="12" fill="url(#led)"/>
+  <text x="${w/2}" y="${offset}" font-size="${label}" letter-spacing="2" fill="${c}" stroke="#0b0616" stroke-width="3">${t.name.toUpperCase()}</text>
+  <text x="${w/2}" y="${h-7}" font-size="${size}" fill="url(#ink${id})" stroke="#0b0616" stroke-width="3">${t.pay.toLocaleString('en-US')}</text></g>`;
+ };
+ sign.innerHTML=`<defs>
+ <linearGradient id="brass" x2="0" y2="1"><stop stop-color="#fffcc8"/><stop offset=".28" stop-color="#dc7c22"/><stop offset=".6" stop-color="#ffef93"/><stop offset="1" stop-color="#a64f18"/></linearGradient>
+ <pattern id="led" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="white" opacity=".12"/></pattern>
+ ${tiers.map((t,i)=>`<radialGradient id="panel${i}" r="85%"><stop stop-color="${t.color}" stop-opacity=".35"/><stop offset="1" stop-color="#08051b"/></radialGradient>
+ <linearGradient id="ink${i}" x2="0" y2="1"><stop stop-color="white"/><stop offset=".47" stop-color="#fff9dc"/><stop offset=".53" stop-color="${t.color}"/><stop offset="1" stop-color="${t.color}"/></linearGradient>`).join('')}
+ </defs>
+ <path d="${rim}" fill="#0d071b" stroke="url(#brass)" stroke-width="17"/>
+ <path d="${rim}" fill="none" stroke="#7b3219" stroke-width="10"/>
+ <path d="${rim}" fill="none" stroke="#ffc34e" stroke-linecap="round" stroke-width="5" stroke-dasharray=".01 11.99"/>
+ <path class="lights" d="${rim}" fill="none" stroke="#fffdda" stroke-linecap="round" stroke-width="7" stroke-dasharray=".01 83.99"/>
+ <path d="M23 55 Q220 -3 417 55 V96 Q417 108 405 108 H35 Q23 108 23 96Z" fill="url(#panel4)" stroke="#ffce5d" stroke-width="2"/>
+ <path d="M25 56 Q220 0 415 56 V105 H25Z" fill="url(#led)"/>
+ <text x="220" y="49" font-size="24" fill="#ffda63" letter-spacing="5" stroke="#531c0d" stroke-width="4">MEGA</text>
+ <text x="220" y="98" font-size="57" textLength="186" lengthAdjust="spacingAndGlyphs" fill="url(#ink4)" stroke="#5e240c" stroke-width="6">${tiers[4].pay.toLocaleString('en-US')}</text>
+ ${[0,1].map(i=>`<g transform="translate(${i?440:0} 0) scale(${i?-1:1} 1)" fill="url(#brass)">
+ <path d="M35 58L91 68L42 68ZM40 74L95 74L45 83ZM51 89L96 80L60 97Z"/>
+ <g transform="translate(108 74)"><path class="spark" fill="#fff4bc" d="${star}"/></g></g>`).join('')}
+ <rect x="23" y="114" width="394" height="44" rx="12" fill="url(#panel3)" stroke="${tiers[3].color}" stroke-width="2"/>
+ <rect x="23" y="114" width="394" height="44" rx="12" fill="url(#led)"/>
+ <text x="155" y="144" font-size="23" letter-spacing="2" fill="${tiers[3].color}">GRAND</text>
+ <text x="285" y="150" font-size="39" fill="url(#ink3)" stroke="#400c1d" stroke-width="4">${tiers[3].pay}</text>
+ <path d="M48 136l7 -7 7 7-7 7ZM378 136l7 -7 7 7-7 7Z" fill="#ff948b"/>
+ ${[0,1,2].map(i=>tier(i,23+134*i,164,126,56,15,32,18)).join('')}`;
+}
 function init(){
  bindSound();
- $('prizeRow').innerHTML=tiers.map(t=>'<div style="color:'+t.color+'">'+t.name+'<b>'+t.pay.toLocaleString('en-US')+'</b></div>').join('');
+ drawMarquee();
  $('tierOdds').innerHTML=tiers.map(t=>'<tr><td style="color:'+t.color+'">'+t.name+'</td><td>'+t.pay.toLocaleString()+' coins</td><td>'+t.weight+'%</td></tr>').join('');
  if(soundOn)try{audio=new (window.AudioContext||window.webkitAudioContext)();void prepareEffects()}catch{}
  try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.cells?.length===9){state={...fresh(),...saved};if(state.screen==='stockings'&&!state.fivePick){state.coins+=2*state.picks.length;state.fivePick=true;save()}if(state.screen==='stockings'&&!state.stake){
