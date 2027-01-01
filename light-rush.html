@@ -18,37 +18,56 @@ button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-act
 [hidden]{display:none!important}h2{font:700 29px Georgia;margin:0;color:#ffdb95}p{line-height:1.45;max-width:310px;margin:12px auto 20px}#start{background:#ffda92;color:#182e2b;padding:14px 38px;border-radius:30px;font:800 17px system-ui;box-shadow:0 4px #b78540}footer{color:#c2dfd6;font-size:14px}
 </style>
 <p id="gate">Checking access…</p>
-<main hidden id="game"><header><a href="admin.html">‹ Admin</a>Perplex-Mas · Preview</header>
+<main hidden id="game"><header><a href="admin.html">‹ Admin</a><span id="round">Round 1 / 3</span></header>
 <h1>Light <em>Rush</em></h1>
 <div class="stats"><div><small>Hits</small><b id="score">0 / 50</b></div><div><small>Light time</small><b id="time">1.70 s</b></div><div><small>Lives</small><b id="hearts">♥♥♥</b></div></div>
 <div id="track"><div id="fill"></div></div>
 <div id="panel"><div id="grid" inert></div>
-<div id="cover"><h2 id="title">Catch 50 lights</h2><p id="info">Tap every glowing button before its ring runs out. A missed light or a tap on a dark button costs one life.</p><button id="start">Start</button></div></div>
+<div id="cover"><h2 id="title">Catch 50 lights</h2><p id="info">Tap every glowing button before its ring runs out. A missed light or a tap on a dark button costs one life.</p><button id="start">Start round 1</button></div></div>
 <footer id="hint">Lights get faster every 5 seconds.</footer></main>
 <script>
 const $=id=>document.getElementById(id);
-const pads=Array.from({length:16},(_,i)=>{
+const rounds=[
+ {size:4,target:50,batch:2,delay:1050,light:1700},
+ {size:5,target:75,batch:3,delay:990,light:1600},
+ {size:6,target:100,batch:4,delay:930,light:1500}
+];
+let index=0,level=rounds[0],pads;
+function build(){
+ const grid=$('grid');
+ grid.replaceChildren();
+ grid.style.gridTemplateColumns=grid.style.gridTemplateRows='repeat('+level.size+',1fr)';
+ grid.style.gap=level.size===6?'1.6%':'2.5%';
+ pads=Array.from({length:level.size**2},(_,i)=>{
  const b=document.createElement('button');
  b.className='pad';b.setAttribute('aria-label','Light '+(i+1));
  b.addEventListener('pointerdown',e=>{if(e.button===0){e.preventDefault();tap(i)}});
  b.onclick=e=>{if(e.detail===0)tap(i)};
  $('grid').append(b);return b;
 });
+}
+build();
 let hits,lives,begin,next,waves,active,ready,frame,running=false;
 function pace(t){
  const stage=Math.min(6,Math.floor((t-begin)/5000));
- return {duration:1700-stage*170,interval:1050-stage*85};
+ return {duration:level.light-stage*170,interval:level.delay-stage*85};
 }
 function stats(){
- $('score').textContent=hits+' / 50';$('fill').style.width=hits*2+'%';
+ $('score').textContent=hits+' / '+level.target;$('fill').style.width=hits*100/level.target+'%';
  $('hearts').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives);
 }
 function finish(win){
  running=false;cancelAnimationFrame(frame);
  $('grid').inert=true;$('cover').hidden=false;
- $('title').textContent=win?'All lit up!':'Lights out!';
- $('info').textContent=win?'You caught all 50 lights in '+((performance.now()-begin)/1000).toFixed(1)+' seconds.':'You caught '+hits+' of 50 lights. Try tapping the amber ones first.';
- $('start').textContent=win?'Play again':'Try again';
+ const last=index===rounds.length-1;
+ const seconds=((performance.now()-begin)/1000).toFixed(1);
+ $('title').textContent=win?(last?'All lit up!':'Round '+(index+1)+' clear!'):'Lights out!';
+ $('info').textContent=win?'You caught '+hits+' lights in '+seconds+' seconds.':'You caught '+hits+' of '+level.target+' lights. Try the amber ones first.';
+ if(win&&last)$('info').textContent+=' All 225 lights caught!';
+ if(win)index=(index+1)%rounds.length;
+ const upcoming=rounds[index];
+ $('hint').textContent=upcoming.size+'×'+upcoming.size+' grid · '+upcoming.target+' lights · 3 lives';
+ $('start').textContent=win?(last?'Play again':'Start round '+(index+1)):'Retry round '+(index+1);
 }
 function resolve(i,hit,t){
  active.delete(i);ready[i]=t+240;
@@ -56,7 +75,7 @@ function resolve(i,hit,t){
  pads[i].setAttribute('aria-pressed','false');
  if(hit)hits++;else lives--;
  stats();
- if(hits===50||!lives)finish(hits===50);
+ if(hits===level.target||!lives)finish(hits===level.target);
 }
 function expire(t){
  for(const [i,a] of active)if(t>=a.end){resolve(i,false,t);if(!running)break}
@@ -72,8 +91,8 @@ function tick(){
  $('time').textContent=(duration/1000).toFixed(2)+' s';
  const pool=[];
  pads.forEach((b,i)=>{if(!active.has(i)&&ready[i]<=t){b.className='pad';pool.push(i)}});
- if(t>=next&&pool.length&&hits+active.size<50){
-   const count=Math.min(pool.length,50-hits-active.size,++waves%3===0?3:2);
+ if(t>=next&&pool.length&&hits+active.size<level.target){
+   const count=Math.min(pool.length,level.target-hits-active.size,level.batch+(++waves%3===0?1:0));
    for(let k=0;k<count;k++){
      const i=pool.splice(Math.floor(Math.random()*pool.length),1)[0];
      active.set(i,{end:t+duration,duration});pads[i].className='pad on';pads[i].setAttribute('aria-pressed','true');
@@ -89,7 +108,9 @@ function tick(){
 }
 $('start').onclick=()=>{
  if(running)return;
- pads.forEach(b=>b.setAttribute('aria-pressed','false'));hits=waves=0;lives=3;active=new Map();ready=Array(16).fill(0);
+ level=rounds[index];build();
+ $('round').textContent='Round '+(index+1)+' / 3';
+ pads.forEach(b=>b.setAttribute('aria-pressed','false'));hits=waves=0;lives=3;active=new Map();ready=Array(pads.length).fill(0);
  begin=next=performance.now();running=true;stats();
  $('cover').hidden=true;$('grid').inert=false;
  $('hint').textContent='Amber lights are about to go out!';
