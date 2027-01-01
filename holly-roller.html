@@ -61,16 +61,67 @@ function soundLabel(){
  $('sound').textContent=soundOn?'♫ Sound: On':'♫ Sound: Off';
  $('sound').setAttribute('aria-pressed',String(soundOn));
 }
+let bank=null,loading=false;
+const activeSounds=new Set();
+const media=fetch('holly-casino.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+async function prepareEffects(){
+ if(loading||bank||!audio)return;
+ loading=true;
+ try{const bytes=await media;if(bytes)bank=await audio.decodeAudioData(bytes.slice(0))}catch{}finally{loading=false}
+}
+function sample(start,length,level=1,speed=1,delay=0,fade=.06,endSpeed=speed){
+ if(!bank||!soundOn||!bus||document.hidden)return false;
+ try{
+  const source=audio.createBufferSource(),vol=audio.createGain(),t=audio.currentTime+delay;
+  source.buffer=bank;
+  source.playbackRate.setValueAtTime(speed,t);
+  source.playbackRate.linearRampToValueAtTime(endSpeed,t+length);
+  vol.gain.setValueAtTime(0,t);
+  vol.gain.linearRampToValueAtTime(level,t+.006);
+  vol.gain.setValueAtTime(level,t+length-Math.min(fade,length*.45));
+  vol.gain.linearRampToValueAtTime(0,t+length);
+  source.connect(vol);vol.connect(bus);
+  source.onended=()=>activeSounds.delete(source);
+  source.start(t,start);source.stop(t+length);
+  activeSounds.add(source);return true;
+ }catch{return false}
+}
+function reelBed(duration){
+ sample(.055,.7,.53,1.08);
+ let left=duration-.16,offset=.16;
+ while(left>.05){
+  const part=Math.min(2.5,left);
+  sample(1.55,part,1.05,1.1,offset,.12,left>2.5?1:.74);
+  left-=part;offset+=part;
+ }
+}
+function reward(s){
+ if(!bank)return payoutSound(s);
+ if(s.screen==='jackpot'||s.screen==='won'){
+  sample(8.6,3.94,.82,1,.12,.35);
+  for(let j=0;j<6;j++)sample(12.87,.88,.44,.9+j*.04,.25+j*.39);
+ }else if(s.screen==='stockings'||s.screen==='boxes'){
+  sample(5.6,2.6,1,1,.08,.38);
+ }else if(s.msg.includes('free spin')){
+  sample(5.64,.95,.9,1.16,.07,.25);
+ }else if(s.line.length){
+  const k=s.cells[s.line[0]];
+  if(k===1||k===3||k===4)sample(5.65,1.5,.65,1.08,.08,.32);
+  sample(12.87,.9,.66,.95,.12,.18);
+  if(k!==0)sample(12.87,.82,.49,1.12,.45,.14);
+ }
+}
 function enableAudio(){
  if(!soundOn||document.hidden)return;
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
  try{
   if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
+  void prepareEffects();
   if(!bus){bus=audio.createGain();bus.connect(audio.destination)}
   if(audio.state!=='running')audio.resume().catch(()=>{});
  }catch{}
 }
-function silence(){if(bus){bus.disconnect();bus=null}}
+function silence(){for(const source of activeSounds){try{source.stop()}catch{}}activeSounds.clear();if(bus){bus.disconnect();bus=null}}
 function fx(start,end,duration,volume=.055,delay=0,type='triangle'){
  if(!soundOn||!bus||document.hidden)return;
  try{
@@ -82,6 +133,7 @@ function fx(start,end,duration,volume=.055,delay=0,type='triangle'){
  }catch{}
 }
 function coins(n){
+ if(bank){sample(12.87,n===1?.3:.89,.62,1);if(n>4)sample(5.6,1.5,.73,1.1);return}
  for(let i=0;i<n;i++){
   const f=1450+(i%3)*130;
   fx(f,f*.96,.19,.045,.085*i,'sine');fx(f*1.54,f*1.5,.12,.025,.085*i+.018,'sine');
@@ -316,7 +368,7 @@ function gifts(){
   b.setAttribute('aria-label',opened?safe==='spin'?'3 free spins':safe?'3 coins':'Coal':'Present '+(i+1));
   if(practice&&safe&&!opened)b.className='guide';
   if(opened)b.className=safe?'found':'coal';
-  b.onclick=()=>{state=pick(state,i);if(!safe)fx(210,48,.44,.11);else if(state.picks.length===5)coins(7);else if(safe==='spin')fx(320,1300,.4,.08);else coins(3);save();gifts();scheduleFree()};
+  b.onclick=()=>{state=pick(state,i);if(!safe)sample(.05,1.2,.76,.53)||fx(210,48,.44,.11);else if(state.picks.length===5)coins(7);else if(safe==='spin')sample(5.6,.86,.78,1.2)||fx(320,1300,.4,.08);else coins(3);save();gifts();scheduleFree()};
   $('gifts').append(b);
  });
  $('again').hidden=true;$('go').hidden=!done;$('go').textContent='Continue';
@@ -359,7 +411,7 @@ function spin(forced,test){
  const presents=!saving&&presentPair(result.cells,state.bet);
  const socks=hasSock(result.cells,0)&&hasSock(result.cells,1);
  const suspense=presents||socks;
- fx(120,510,.32,.08);
+ if(!bank)fx(120,510,.32,.08);
  if(test?.[2])result.pending=test[2];
  clearTimeout(autoTimer);busy=true;
  if(!saving&&!state.free)state.coins-=state.bet;
@@ -367,8 +419,10 @@ function spin(forced,test){
  state.line=[];render();trace(saving?lines[0]:[]);
  state=result;save();
  const quick=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const sampled=!!bank;
+ if(sampled)reelBed((suspense?(quick?1300:4550):saving?(quick?1500:5400):quick?180:2020)/1000);
  let ticks=0;
- const clatter=setInterval(()=>{
+ const clatter=sampled?null:setInterval(()=>{
   ticks++;
   if(suspense&&ticks>10)fx(440+ticks*12,280,.1,.04);
   else fx(720,160,.055,.028);
@@ -377,14 +431,14 @@ function spin(forced,test){
   reel.classList.add('rolling');
   const timer=quick?null:setInterval(()=>paint(c,rollingCells(c)),145);
   setTimeout(()=>{
-   clearInterval(timer);fx(270+c*40,68,.16,.13);reel.classList.remove('rolling');paint(c,state.cells);
+   clearInterval(timer);if(!sample(4.96,.43,.57,.86+c*.085))fx(270+c*40,68,.16,.13);reel.classList.remove('rolling');paint(c,state.cells);
    if(c===1&&suspense){
-    fx(230,860,.52,.065);
+    if(!sample(5.6,quick?1.08:3.04,.72,.56,0,.16,quick?1.5:1.31))fx(230,860,.52,.065);
     $('grid').classList.add('waiting');
     $('message').textContent=presents&&socks?'One more present or stocking!':presents?'One more present!':'One more stocking!';
    }
    if(c===2){
-    clearInterval(clatter);payoutSound(state);
+    clearInterval(clatter);reward(state);
     $('grid').classList.remove('waiting');
     if(suspense&&['stockings','boxes'].includes(state.screen)){
      $('message').textContent=state.screen==='boxes'?'Three presents!':'Three stockings!';
@@ -408,6 +462,7 @@ async function loadGold(token){
 }
 function init(){
  bindSound();
+ if(soundOn)try{audio=new (window.AudioContext||window.webkitAudioContext)();void prepareEffects()}catch{}
  try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.cells?.length===9){state={...fresh(),...saved};if(state.screen==='stockings'&&!state.fivePick){state.coins+=2*state.picks.length;state.fivePick=true;save()}if(state.screen==='stockings'&&!state.stake){
  const remaining=shuffle([...Array(15-state.picks.length).fill(true),...Array(13).fill(false),...Array(8).fill('spin')]);
  state.gifts=state.gifts.map((v,i)=>state.picks.includes(i)?true:remaining.pop());
@@ -419,7 +474,7 @@ function init(){
   save();
  }
  for(let i=0;i<3;i++){const el=document.createElement('div');el.className='reel';$('grid').append(el);reels.push(el)}
- bets.forEach((el,i)=>el.onclick=()=>{if(!busy&&!state.free&&!state.screen&&i<state.coins){fx(580,230,.08);state.bet=i+1;state.line=[];state.msg=['Middle row','Three horizontal rows','3 rows + diagonals · Jackpot eligible'][i];save();render()}});
+ bets.forEach((el,i)=>el.onclick=()=>{if(!busy&&!state.free&&!state.screen&&i<state.coins){sample(12.87,.23,.46,1.16)||fx(580,230,.08);state.bet=i+1;state.line=[];state.msg=['Middle row','Three horizontal rows','3 rows + diagonals · Jackpot eligible'][i];save();render()}});
  cases.forEach(([name],i)=>$('case').add(new Option((i+1)+'. '+name,String(i))));
  $('run').onclick=runTest;
  $('exit').onclick=()=>{
@@ -432,7 +487,7 @@ function init(){
  $('reset').onclick=$('again').onclick=reset;
  for(const box of $('boxes').children)box.onclick=()=>{
   if(state.screen!=='boxes')return;
-  state=openGift(state);fx(250,1250,.45,.07);save();$('modal').close();render();
+  state=openGift(state);sample(5.6,1.35,.87,1.1)||fx(250,1250,.45,.07);save();$('modal').close();render();
  };
  $('low').onclick=()=>{if(busy)return;state={...fresh(),coins:0,bet:state.bet,screen:'save'};spin('save')};
  $('testSocks').onclick=()=>spin(7);
