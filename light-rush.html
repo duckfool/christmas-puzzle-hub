@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light Rush · Perplex-Mas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 30%,#154944,transparent 70%),#061a1d;color:#fff6df;font:16px system-ui;min-height:100svh;text-align:center}
+main{width:min(94vw,480px);margin:auto;padding:14px 0}header,.stats{display:flex;justify-content:space-between;align-items:center}header,small{font:bold 11px system-ui;letter-spacing:1.6px;text-transform:uppercase;color:#9ecbc1}a{color:#ffda90;text-decoration:none}h1{font:italic 900 clamp(32px,6svh,58px)/1 Georgia;margin:2vh auto;color:#fff7de}em{color:#ffcf75}.stats{margin:14px 4px 8px}.stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}#hearts{color:#ff8587}#track{background:#031617;border-radius:8px;overflow:hidden}#fill{height:7px;background:#70fcd3;width:0}
+#panel{position:relative;width:min(100%,max(285px,100svh - 235px));margin:16px auto}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5%;aspect-ratio:1;padding:4%;background:linear-gradient(145deg,#254e4c,#0c262b);border:2px solid #62837b;border-radius:8%;box-shadow:0 7px #031116,inset 0 0 0 5px #0a2528;touch-action:none;user-select:none;-webkit-user-select:none}
+button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pad{position:relative;border-radius:50%;background:#081d23;box-shadow:0 2px #ffffff26,inset 0 3px 5px #0009;padding:0}
+.pad:before{content:"";position:absolute;inset:7%;border-radius:50%;background:radial-gradient(circle at 38% 25%,#446260,#162e35 72%);border:1px solid #56706d;box-shadow:inset 0 -5px #0003}
+.pad.on{background:conic-gradient(white var(--left),#143732 0);box-shadow:0 0 16px #52ffc788}
+.on:before{background:radial-gradient(circle at 38% 28%,#ffffed,#6fffd6 40%,#0db187 85%);border-color:white}
+.on.late:before{background:radial-gradient(circle,#fff6bc,#ffae39 70%,#f57429)}
+.on:after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;color:#06483e;font-size:clamp(23px,7vw,38px)}
+.pad.hit:before{background:#14705b}.pad.miss:before{background:#df505d}
+#cover{position:absolute;inset:0;background:#031719dd;border-radius:8%;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:6%;border:1px solid #78968c}
+[hidden]{display:none!important}h2{font:700 29px Georgia;margin:0;color:#ffdb95}p{line-height:1.45;max-width:310px;margin:12px auto 20px}#start{background:#ffda92;color:#182e2b;padding:14px 38px;border-radius:30px;font:800 17px system-ui;box-shadow:0 4px #b78540}footer{color:#c2dfd6;font-size:14px}
+</style>
+<p id="gate">Checking access…</p>
+<main hidden id="game"><header><a href="admin.html">‹ Admin</a>Perplex-Mas · Preview</header>
+<h1>Light <em>Rush</em></h1>
+<div class="stats"><div><small>Hits</small><b id="score">0 / 50</b></div><div><small>Light time</small><b id="time">1.80 s</b></div><div><small>Lives</small><b id="hearts">♥♥♥</b></div></div>
+<div id="track"><div id="fill"></div></div>
+<div id="panel"><div id="grid" inert></div>
+<div id="cover"><h2 id="title">Catch 50 lights</h2><p id="info">Tap every glowing button before its ring runs out. A missed light or a tap on a dark button costs one life.</p><button id="start">Start</button></div></div>
+<footer id="hint">Lights get faster every 5 seconds.</footer></main>
+<script>
+const $=id=>document.getElementById(id);
+const pads=Array.from({length:16},(_,i)=>{
+ const b=document.createElement('button');
+ b.className='pad';b.setAttribute('aria-label','Light '+(i+1));
+ b.addEventListener('pointerdown',e=>{if(e.button===0){e.preventDefault();tap(i)}});
+ b.onclick=e=>{if(e.detail===0)tap(i)};
+ $('grid').append(b);return b;
+});
+let hits,lives,begin,next,waves,active,ready,frame,running=false;
+function pace(t){
+ const stage=Math.min(6,Math.floor((t-begin)/5000));
+ return {duration:1800-stage*170,interval:1050-stage*85};
+}
+function stats(){
+ $('score').textContent=hits+' / 50';$('fill').style.width=hits*2+'%';
+ $('hearts').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives);
+}
+function finish(win){
+ running=false;cancelAnimationFrame(frame);
+ $('grid').inert=true;$('cover').hidden=false;
+ $('title').textContent=win?'All lit up!':'Lights out!';
+ $('info').textContent=win?'You caught all 50 lights in '+((performance.now()-begin)/1000).toFixed(1)+' seconds.':'You caught '+hits+' of 50 lights. Try tapping the amber ones first.';
+ $('start').textContent=win?'Play again':'Try again';
+}
+function resolve(i,hit,t){
+ active.delete(i);ready[i]=t+240;
+ pads[i].className=hit?'pad hit':'pad miss';
+ pads[i].setAttribute('aria-pressed','false');
+ if(hit)hits++;else lives--;
+ stats();
+ if(hits===50||!lives)finish(hits===50);
+}
+function expire(t){
+ for(const [i,a] of active)if(t>=a.end){resolve(i,false,t);if(!running)break}
+}
+function tap(i){
+ if(!running)return;
+ const t=performance.now();expire(t);
+ if(running&&ready[i]<=t)resolve(i,active.has(i),t);
+}
+function tick(){
+ const t=performance.now();expire(t);if(!running)return;
+ const {duration,interval}=pace(t);
+ $('time').textContent=(duration/1000).toFixed(2)+' s';
+ const pool=[];
+ pads.forEach((b,i)=>{if(!active.has(i)&&ready[i]<=t){b.className='pad';pool.push(i)}});
+ if(t>=next&&pool.length&&hits+active.size<50){
+   const count=Math.min(pool.length,50-hits-active.size,++waves%3===0?2:1);
+   for(let k=0;k<count;k++){
+     const i=pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+     active.set(i,{end:t+duration,duration});pads[i].className='pad on';pads[i].setAttribute('aria-pressed','true');
+   }
+   next=t+interval;
+ }
+ for(const [i,a] of active){
+   const left=(a.end-t)/a.duration;
+   pads[i].style.setProperty('--left',left*100+'%');
+   pads[i].classList.toggle('late',left<.35);
+ }
+ frame=requestAnimationFrame(tick);
+}
+$('start').onclick=()=>{
+ if(running)return;
+ pads.forEach(b=>b.setAttribute('aria-pressed','false'));hits=waves=0;lives=3;active=new Map();ready=Array(16).fill(0);
+ begin=next=performance.now();running=true;stats();
+ $('cover').hidden=true;$('grid').inert=false;
+ $('hint').textContent='Amber lights are about to go out!';
+ tick();
+};
+(async()=>{
+ const token=sessionStorage.getItem('perplex-mas-admin-token');
+ if(!token)return location.replace('admin.html');
+ const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ if(!r.ok||!(await r.json()).authenticated)return location.replace('admin.html');
+ $('gate').hidden=true;$('game').hidden=false;
+})().catch(()=>$('gate').textContent='Unable to verify access. Refresh to retry.');
+</script></html>
