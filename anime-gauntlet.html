@@ -7,7 +7,7 @@
 <main id="app">Checking access…</main>
 <script>
 const $=id=>document.getElementById(id),app=$('app');
-const shows="Attack on Titan|Naruto|My Hero Academia|Fairy Tail|One Piece|RWBY|The Seven Deadly Sins|Sword Art Online|Steins;Gate|Hunter × Hunter|Jujutsu Kaisen|Demon Slayer|Haikyu!!|Code Geass|Black Clover|Re:Zero|Hell’s Paradise|Made in Abyss|Chainsaw Man|Fullmetal Alchemist|Mob Psycho 100|Death Note|Soul Eater|Anohana|Kuroko’s Basketball|Cyberpunk: Edgerunners|Blue Lock|KonoSuba|Toradora!|Oreimo|Kaguya-sama: Love Is War|Digimon|Gurren Lagann|Dragon Ball|Tokyo Revengers|Solo Leveling|The Quintessential Quintuplets|Summer Time Rendering|Gachiakuta|My Teen Romantic Comedy SNAFU|Kaiju No. 8|Inuyashiki|Dr. Stone|86: Eighty-Six|Vinland Saga|Mushoku Tensei|Sentenced to Be a Hero|Dan Da Dan|Oshi no Ko|Megalobox".split('|');
+const shows="Attack on Titan|Naruto|My Hero Academia|Fairy Tail|One Piece|RWBY|The Seven Deadly Sins|Sword Art Online|Steins;Gate|Hunter × Hunter|Jujutsu Kaisen|Demon Slayer|Haikyu!!|Code Geass|Black Clover|Re:Zero|Hell’s Paradise|Made in Abyss|Chainsaw Man|Fullmetal Alchemist|Mob Psycho 100|Death Note|Soul Eater|Anohana|Kuroko’s Basketball|Cyberpunk: Edgerunners|Blue Lock|KonoSuba|Toradora!|Oreimo|Kaguya-sama: Love Is War|Digimon|Gurren Lagann|Dragon Ball|Tokyo Revengers|Solo Leveling|The Quintessential Quintuplets|Summer Time Rendering|Gachiakuta|My Teen Romantic Comedy SNAFU|Kaiju No. 8|Inuyashiki|Dr. Stone|86: Eighty-Six|Vinland Saga|Mushoku Tensei|Sentenced to Be a Hero|Dan Da Dan|Oshi no Ko|Megalobox|Pokémon".split('|');
 const actors='Yuki Kaji|Hiroshi Kamiya|Yoshitsugu Matsuoka|Mamoru Miyano|Natsuki Hanae|Jun Fukuyama|Saori Hayami|Kenjiro Tsuda|Nobuhiko Okamoto|Kana Hanazawa'.split('|');
 const titles=['Silhouettes','Anime Fusions','Find the Imposter','Behind the Voice','One Piece Close-Up'],goals=[10,5,8,10,15],desc=['Identify 10 shadows','Name 3 parts of each of 5 faces','Spot 8 outsiders by series','Match 10 Japanese voice pairs','Name 15 characters from pictures'];
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -23,8 +23,18 @@ const samples='Aki Beni Chika Dai Emi Fumi Gin Hana Itsu Jin Kei Luna Mio Nao Or
 let library=[],demo=true,db,round,deck,score,lives,chosen,locked,players;
 function group(list,k){const m=new Map();for(const p of list)if(p[k]){if(!m.has(p[k]))m.set(p[k],[]);m.get(p[k]).push(p)}return [...m.values()]}
 const silhouettes=[{"name":"Goku","aliases":["Goku","Son Goku","Kakarot"],"src":"assets/gauntlet/0.webp"},{"name":"Izuku Midoriya","aliases":["Izuku Midoriya","Deku","Izuku","Midoriya","Midoriya Izuku"],"src":"assets/gauntlet/1.png"},{"name":"Nezuko Kamado","aliases":["Nezuko Kamado","Nezuko","Kamado Nezuko"],"src":"assets/gauntlet/2.webp"},{"name":"Eren Yeager","aliases":["Eren Yeager","Eren","Eren Jaeger","Eren Jäger"],"src":"assets/gauntlet/3.png?v=2"},{"name":"Kirito","aliases":["Kirito","Kazuto Kirigaya","Kirigaya Kazuto","Kazuto"],"src":"assets/gauntlet/4.png"},{"name":"Erza Scarlet","aliases":["Erza Scarlet","Erza","Erza Scarlett"],"src":"assets/gauntlet/5.webp"},{"name":"Lelouch Lamperouge","aliases":["Lelouch Lamperouge","Lelouch","Lelouch vi Britannia","Zero"],"src":"assets/gauntlet/6.webp"},{"name":"Shoyo Hinata","aliases":["Shoyo Hinata","Shouyou Hinata","Hinata","Shoyo","Shouyou","Hinata Shoyo","Hinata Shouyou"],"src":"assets/gauntlet/7.png"},{"name":"Rintaro Okabe","aliases":["Rintaro Okabe","Okabe","Rintaro","Rintarou Okabe","Okabe Rintaro","Okabe Rintarou","Hououin Kyouma","Hououin Kyoma","Okarin"],"src":"assets/gauntlet/8.png"},{"name":"Gon Freecss","aliases":["Gon Freecss","Gon","Gon Freecs"],"src":"assets/gauntlet/9.webp"}];
+const catalog=[
+ ...silhouettes.map((x,i)=>({...x,actor:'',show:shows[[34,3,12,1,8,4,14,13,9,10][i]-1]})),
+ ...[["Yuji Itadori",11,"Yuji","Yuuji Itadori","Itadori"],["Levi Ackerman",1,"Levi"],["Denji",19],["Rem",16],["Edward Elric",20,"Edward","Ed"],["Yuno Grinberryall",15,"Yuno"],["L",22,"L Lawliet","Ryuzaki"],["David Martinez",26,"David"],["Chika Fujiwara",31,"Chika","Fujiwara"],["Megumin",28],["Black Star",23,"Black☆Star"],["Ash Ketchum",51,"Ash","Satoshi"],["IMG_6687",0],["Subaru Natsuki",16,"Subaru","Natsuki Subaru"],["Senku Ishigami",43,"Senku","Senkuu"],["Okarun",48,"Ken Takakura","Takakura Ken"],["Aoi Todo",11,"Todo","Toudou","Aoi Toudou"],["Shoto Todoroki",3,"Todoroki","Shoto","Shouto Todoroki"],["Fat Gum",3,"Taishiro Toyomitsu"]].map(([name,id,...aliases],i)=>({name,show:shows[id-1]||'',actor:'',aliases,src:'assets/gauntlet/'+(10+i)+([3,4,11,15].includes(i)?'.png':'.webp')}))
+];
+function mergeRoster(saved){
+ const entries=Array.isArray(saved)?saved:saved.entries;
+ const known=new Set(Array.isArray(saved)?[]:saved.known);
+ const names=new Set(entries.map(x=>norm(x.name)));
+ return [...entries,...catalog.filter(x=>!known.has(x.src)&&!names.has(norm(x.name)))];
+}
 function plan(r,list){
- const a=shuffle(list);
+ const a=shuffle(list.filter(x=>x.name!=="IMG_6687"));
  if(r===0)return demo?[silhouettes[0],silhouettes.at(-1),...shuffle(silhouettes.slice(1,-1))]:a.slice(0,10);
  if(r===1){
  if(a.length<3)return [];
@@ -45,7 +55,7 @@ function plan(r,list){
 }
 function menu(){
  players=demo?samples:library;
- app.innerHTML='<h1>Anime <em>Gauntlet</em></h1><div class="line"><button id="sample">Preview</button><button id="real">My artwork ('+library.length+')</button></div><p>'+(demo?'Round 1 uses your ten uploaded characters. Rounds 2–5 use practice portraits and a fictional cast.':'Your artwork · Japanese voice cast')+' Five lives per round.</p><section id="rounds"></section><details><summary>Reference sheet</summary><div class="cards" id="sheet"></div></details><details id="settings"><summary>Manage artwork · 50 series</summary><p>Add PNG, WebP or JPEG portraits. Use transparent backgrounds for shadows and aligned square faces for fusions. Files stay in this browser. Set the series and Japanese actor below each portrait.</p><input type=file multiple accept="image/png,image/jpeg,image/webp" id="files"><p id="status"></p><div id="edit"></div><button id="save" class="hot">Save roster</button></details>';
+ app.innerHTML='<h1>Anime <em>Gauntlet</em></h1><div class="line"><button id="sample">Preview</button><button id="real">Library ('+library.length+')</button></div><p>'+(demo?'Round 1 uses your ten uploaded characters. Rounds 2–5 use practice portraits and a fictional cast.':'Your artwork · Japanese voice cast')+' Five lives per round.</p><section id="rounds"></section><details><summary>Reference sheet</summary><div class="cards" id="sheet"></div></details><details id="settings"><summary>Manage artwork · 51 series</summary><p>Add PNG, WebP or JPEG portraits. Use transparent backgrounds for shadows and aligned square faces for fusions. New imports and edits stay in this browser. Set the series and Japanese actor below each portrait.</p><input type=file multiple accept="image/png,image/jpeg,image/webp" id="files"><p id="status"></p><div id="edit"></div><button id="save" class="hot">Save roster</button></details>';
  $(demo?'sample':'real').className='selected';
  $('sample').onclick=()=>{demo=true;menu()};$('real').onclick=()=>{demo=false;menu()};
  titles.forEach((name,i)=>{
@@ -89,7 +99,7 @@ function editor(){
  $('save').onclick=()=>{
  if(draft.some(x=>!norm(x.name))||new Set(draft.map(x=>norm(x.name))).size!==draft.length){$('status').textContent='Give each portrait a unique name.';return}
  if(!db){$('status').textContent='Browser storage unavailable.';return}
- const tx=db.transaction('roster','readwrite');tx.objectStore('roster').put(draft,'saved');
+ const tx=db.transaction('roster','readwrite');tx.objectStore('roster').put({entries:draft,known:catalog.map(x=>x.src)},'saved');
  tx.oncomplete=()=>{library=draft;demo=false;menu()};tx.onabort=()=>$('status').textContent='Save failed. Check available storage.';
  };
 }
@@ -145,7 +155,7 @@ function question(){
  form.onsubmit=e=>{
  e.preventDefault();
  const fields=[...form.querySelectorAll('input')];
- const ok=fields.every((f,i)=>(expected[i].aliases||[expected[i].name]).some(n=>norm(f.value)===norm(n)));
+ const ok=fields.every((f,i)=>[expected[i].name,...(expected[i].aliases||[])].some(n=>norm(f.value)===norm(n)));
  if(!ok){result(false,'Try again.');return}
  locked=true;
  if(!fusion)$('art').firstChild.style.filter='';
@@ -167,6 +177,6 @@ function question(){
  req.onsuccess=()=>{db=req.result;const read=db.transaction('roster').objectStore('roster').get('saved');read.onsuccess=()=>resolve(read.result||[]);read.onerror=reject};req.onerror=reject;
  });
  }catch{}
- demo=true;menu();if(new URLSearchParams(location.search).get("round")==="1")start(0);
+ library=mergeRoster(library);const params=new URLSearchParams(location.search);demo=!params.has("library");menu();if(!demo) $("sheet").parentElement.open=true;else if(params.get("round")==="1")start(0);
 })().catch(()=>app.textContent='Could not verify admin access. Refresh to retry.');
 </script></html>
