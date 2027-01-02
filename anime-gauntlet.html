@@ -1,0 +1,170 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Anime Gauntlet • Perplex-Mas</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:760px;background:radial-gradient(ellipse at top right,#41233b,transparent 60%),#101323;color:#fff8e6;font:16px system-ui;padding:18px;min-height:100vh}header,.line{display:flex;justify-content:space-between;align-items:center;gap:8px}header,small{font:bold 12px system-ui;color:#ffcb71;letter-spacing:1px}h1{font:italic 900 clamp(32px,9vw,64px)/.94 system-ui;letter-spacing:-2px;text-transform:uppercase;margin:26px 0}em{color:#ff655b}a{color:#ffcb71}button,input,select{font:inherit;padding:12px;border:1px solid #ffffff30;background:#24293f;color:inherit;border-radius:10px;max-width:100%;min-width:0}button{cursor:pointer;font-weight:bold;touch-action:manipulation}button:disabled{opacity:.38;cursor:auto}button:not(:disabled):active{transform:scale(.98)}.hot,.selected{background:#ffca68;color:#171624}button.wide,details{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;background:linear-gradient(110deg,#292e47,#191c31);border-left:4px solid #ff655b}button.wide b{font:italic bold 26px Georgia;color:#ffcb71;margin-right:16px}button.wide span{display:block;font-size:13px;color:#c3c7da;margin-left:43px}p{line-height:1.45;color:#d2d7ee}summary{cursor:pointer;font-weight:bold}select,input{width:100%;margin:4px 0}#art{display:flex;flex-direction:column;width:min(70vw,32vh,280px);margin:14px auto;aspect-ratio:1;overflow:hidden;border-radius:20px;background:radial-gradient(#fff9df,#ffb44f)}#art img{width:100%;height:100%;object-fit:contain}#art div{flex:1;background-size:100% 300%;background-repeat:no-repeat}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.voices{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.cards button{padding:5px;font-size:13px;overflow-wrap:anywhere}.cards img{width:100%;height:min(18vh,150px);object-fit:contain;display:block}.voices img{height:min(9vh,90px)}.voices button{font-size:11px}.matched{border-color:#72efbc;background:#19443f}#msg{color:#ffcc75;min-height:24px;margin:8px 0}#lives{color:#ff817a}#edit{max-height:52vh;overflow:auto}#edit article{display:grid;grid-template-columns:60px 1fr;gap:8px;margin:15px 0}article img{width:60px}article select,article input{font-size:14px;padding:7px}button:focus-visible{outline:3px solid #fff}
+</style>
+<header><a href="admin.html">‹ Admin</a> PERPLEX-MAS / PREVIEW</header>
+<main id="app">Checking access…</main>
+<script>
+const $=id=>document.getElementById(id),app=$('app');
+const shows="Attack on Titan|Naruto|My Hero Academia|Fairy Tail|One Piece|RWBY|The Seven Deadly Sins|Sword Art Online|Steins;Gate|Hunter × Hunter|Jujutsu Kaisen|Demon Slayer|Haikyu!!|Code Geass|Black Clover|Re:Zero|Hell’s Paradise|Made in Abyss|Chainsaw Man|Fullmetal Alchemist|Mob Psycho 100|Death Note|Soul Eater|Anohana|Kuroko’s Basketball|Cyberpunk: Edgerunners|Blue Lock|KonoSuba|Toradora!|Oreimo|Kaguya-sama: Love Is War|Digimon|Gurren Lagann|Dragon Ball|Tokyo Revengers|Solo Leveling|The Quintessential Quintuplets|Summer Time Rendering|Gachiakuta|My Teen Romantic Comedy SNAFU|Kaiju No. 8|Inuyashiki|Dr. Stone|86: Eighty-Six|Vinland Saga|Mushoku Tensei|Sentenced to Be a Hero|Dan Da Dan|Oshi no Ko|Megalobox".split('|');
+const actors='Yuki Kaji|Hiroshi Kamiya|Yoshitsugu Matsuoka|Mamoru Miyano|Natsuki Hanae|Jun Fukuyama|Saori Hayami|Kenjiro Tsuda|Nobuhiko Okamoto|Kana Hanazawa'.split('|');
+const titles=['Silhouettes','Anime Fusions','Find the Imposter','Behind the Voice','One Piece Close-Up'],goals=[10,5,8,10,15],desc=['Identify 10 shadows','Name 3 parts of each of 5 faces','Spot 8 outsiders by series','Match 10 Japanese voice pairs','Name 15 characters from pictures'];
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const norm=s=>s.toLowerCase().normalize('NFKD').replace(/[\s\p{P}\p{M}]/gu,'');
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function sample(i,name){
+ const hue=i*137%360,spikes=3+i%7;
+ const hair=Array.from({length:2*spikes+1},(_,k)=>(13+74*k/(2*spikes))+','+(k%2?2+i*.73:19+i%9)).join(' ');
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g stroke="#18152e" stroke-width="2"><path fill="hsl('+((hue+90)%360)+',70%,48%)" d="M5 100Q7 76 50 75Q93 76 95 100"/><path fill="#ffdbb5" d="M16 35Q13 77 50 88Q87 77 84 35Z"/><polygon fill="hsl('+hue+',80%,56%)" points="10,56 '+hair+' 90,56 65,31 53,44 45,30 25,42"/><path fill="white" d="M22 49L43 52Q36 73 22 49M78 49L57 52Q64 73 78 49"/><g fill="hsl('+hue+',80%,42%)"><circle cx="34" cy="55" r="4"/><circle cx="66" cy="55" r="4"/></g><path fill="none" d="M41 70Q50 '+(63+i)+' 59 70"/></g><text x="50" y="99" text-anchor="middle" fill="white" font-size="12">'+(i+1)+'</text></svg>';
+ return {name,src:'data:image/svg+xml,'+encodeURIComponent(svg),show:i<15?'Harbor':i<18?'Sky':'Forest',actor:'Sample '+(i%10+1)};
+}
+const samples='Aki Beni Chika Dai Emi Fumi Gin Hana Itsu Jin Kei Luna Mio Nao Orin Piko Rin Sora Tori Umi Yori'.split(' ').map((n,i)=>sample(i,n));
+let library=[],demo=true,db,round,deck,score,lives,chosen,locked,players;
+function group(list,k){const m=new Map();for(const p of list)if(p[k]){if(!m.has(p[k]))m.set(p[k],[]);m.get(p[k]).push(p)}return [...m.values()]}
+function plan(r,list){
+ const a=shuffle(list);
+ if(r===0)return a.slice(0,10);
+ if(r===1){
+ if(a.length<3)return [];
+ const sets=[];
+ for(let i=0;i<5;i++){
+ const j=(i*(a.length>=15?3:1))%a.length,swap=i>=a.length;
+ sets.push([a[j],a[(j+(swap?2:1))%a.length],a[(j+(swap?1:2))%a.length]]);
+ }
+ return sets;
+ }
+ if(r===2){
+ const groups=group(a,'show').filter(g=>g.length>=3),q=[];
+ for(const g of groups)for(const other of a)if(other.show&&other.show!==g[0].show)q.push({out:other,options:shuffle([...shuffle(g).slice(0,3),other])});
+ return shuffle(q).slice(0,8);
+ }
+ if(r===3)return group(a,'actor').filter(g=>g.length>=2).slice(0,10).map(g=>g.slice(0,2));
+ return a.filter(x=>x.show===(demo?'Harbor':'One Piece')).slice(0,15);
+}
+function menu(){
+ players=demo?samples:library;
+ app.innerHTML='<h1>Anime <em>Gauntlet</em></h1><div class="line"><button id="sample">Practice</button><button id="real">My artwork ('+library.length+')</button></div><p>'+(demo?'Sample portraits and fictional cast. Open the reference sheet to learn the faces.':'Your artwork · Japanese voice cast')+' Five lives per round.</p><section id="rounds"></section><details><summary>Reference sheet</summary><div class="cards" id="sheet"></div></details><details id="settings"><summary>Manage artwork · 50 series</summary><p>Add PNG, WebP or JPEG portraits. Use transparent backgrounds for shadows and aligned square faces for fusions. Files stay in this browser. Set the series and Japanese actor below each portrait.</p><input type=file multiple accept="image/png,image/jpeg,image/webp" id="files"><p id="status"></p><div id="edit"></div><button id="save" class="hot">Save roster</button></details>';
+ $(demo?'sample':'real').className='selected';
+ $('sample').onclick=()=>{demo=true;menu()};$('real').onclick=()=>{demo=false;menu()};
+ titles.forEach((name,i)=>{
+ const n=plan(i,players).length,b=document.createElement('button');b.className='wide';
+ b.innerHTML='<b>0'+(i+1)+'</b>'+(demo&&i===4?'Picture Match':name)+'<span>'+desc[i]+(n<goals[i]?' · '+n+'/'+goals[i]+' ready':'')+'</span>';
+ b.disabled=n<goals[i];b.onclick=()=>start(i);$('rounds').append(b);
+ });
+ $('sheet').innerHTML=players.map(x=>'<div><img loading="lazy" src="'+x.src+'">'+esc(x.name)+' · '+esc(x.show)+'<br>'+esc(x.actor)+'</div>').join('');
+ editor();
+}
+
+function editor(){
+ let draft=library.map(x=>({...x}));
+ function draw(){
+ $('edit').replaceChildren();
+ draft.forEach((x,i)=>{
+ const row=document.createElement('article');
+ row.innerHTML='<img src="'+x.src+'"><div><input aria-label="Name"><select aria-label="Series"></select><input list="cast" placeholder="Japanese voice actor"><button>Remove</button></div>';
+ const [n,v]=row.querySelectorAll('input'),s=row.querySelector('select');
+ n.value=x.name;v.value=x.actor;
+ s.add(new Option('Choose series',''));shows.forEach(t=>s.add(new Option(t,t)));s.value=x.show;
+ n.oninput=()=>x.name=n.value.trim();v.oninput=()=>x.actor=v.value.trim();s.onchange=()=>x.show=s.value;
+ row.querySelector('button').onclick=()=>{draft.splice(i,1);draw()};$('edit').append(row)
+ });
+ }
+ draw();
+ $('files').onchange=async e=>{
+ $('save').disabled=true;
+ let skipped=0;
+ for(const f of e.target.files){
+ try{
+ if(!['image/png','image/jpeg','image/webp'].includes(f.type))throw Error();
+ const img=await createImageBitmap(f),c=document.createElement('canvas');c.width=c.height=512;
+ const k=512/Math.max(img.width,img.height),w=img.width*k,h=img.height*k;
+ c.getContext('2d').drawImage(img,(512-w)/2,(512-h)/2,w,h);img.close();
+ draft.push({src:c.toDataURL('image/png'),name:f.name.replace(/\.[^.]+$/,'').replaceAll('_',' '),actor:'',show:''});
+ }catch{skipped++}
+ }
+ draw();$('status').textContent=draft.length+' portraits · '+skipped+' skipped';$('save').disabled=false;e.target.value='';
+ };
+ $('save').onclick=()=>{
+ if(draft.some(x=>!norm(x.name))||new Set(draft.map(x=>norm(x.name))).size!==draft.length){$('status').textContent='Give each portrait a unique name.';return}
+ if(!db){$('status').textContent='Browser storage unavailable.';return}
+ const tx=db.transaction('roster','readwrite');tx.objectStore('roster').put(draft,'saved');
+ tx.oncomplete=()=>{library=draft;demo=false;menu()};tx.onabort=()=>$('status').textContent='Save failed. Check available storage.';
+ };
+}
+function start(r){
+ round=r;deck=plan(r,players);score=0;lives=5;chosen=null;locked=false;
+ if(deck.length<goals[r]){menu();$('settings').open=true;return}
+ app.innerHTML='<h2>'+(r+1)+' / 5 · '+(demo&&r===4?'Picture Match':titles[r])+'</h2><div class="line"><button id="back">‹ Rounds</button><b id="score"></b><b id="lives"></b></div><p id="msg" role="status"></p><section id="play"></section>';
+ $('back').onclick=menu;stats();question();
+}
+function stats(){$('score').textContent=score+' / '+goals[round];$('lives').textContent='♥'.repeat(lives)+'♡'.repeat(5-lives)}
+function result(ok,feedback){
+ if(locked)return;
+ if(ok)score++;else lives--;
+ stats();$('msg').textContent=feedback;
+ const done=score===goals[round];
+ if(done||!lives){
+ locked=true;
+ $('play').innerHTML='<h1>'+(done?(round===4?'Final round clear!':'Round clear!'):'Out of lives')+'</h1><button class="hot" id="next">'+(!done?'Retry round':round===4?'Back to rounds':'Next round')+'</button>';
+ $('next').onclick=()=>done&&round===4?menu():start(done?round+1:round);return;
+ }
+ if(ok&&round!==3)question();
+}
+function question(){
+ const play=$('play'),q=deck[score],fusion=round===1;
+ if(round===2||round===3){
+ const voice=round===3,items=voice?shuffle(deck.flat()):q.options;
+ play.innerHTML='<p>'+(voice?'Pair the portraits that share a '+(demo?'sample':'Japanese')+' voice actor.':'Which character belongs to a different series?')+'</p><div class="cards '+(voice?'voices':'')+'" id="cards"></div>';
+ for(const x of items){
+ const b=document.createElement('button');b.innerHTML='<img src="'+x.src+'" alt="">'+esc(x.name);$('cards').append(b);
+ b.onclick=()=>{
+ if(locked)return;
+ if(!voice){b.disabled=true;result(x===q.out,x===q.out?x.name+' is from '+x.show+'.':'Try another portrait.');return}
+ if(!chosen){chosen={x,b};b.className='selected';return}
+ const old=chosen;chosen=null;old.b.className='';
+ if(old.b===b)return;
+ const ok=old.x.actor===x.actor;
+ if(ok){old.b.disabled=b.disabled=true;old.b.className=b.className='matched'}
+ result(ok,ok?'Matched · '+x.actor:'Different actors. Try again.');
+ };
+ }return;
+ }
+ const expected=fusion?q:[q];
+ play.innerHTML='<div id="art"></div><form id="guess"><datalist id="names"></datalist><button class="hot">Guess</button></form>';
+ const form=$('guess');
+ for(const x of [...players].sort((a,b)=>a.name.localeCompare(b.name)))$('names').append(new Option(x.name,x.name));
+ expected.forEach((x,i)=>{
+ const el=document.createElement(fusion?'div':'img');
+ if(fusion){el.style.backgroundImage='url("'+x.src+'")';el.style.backgroundPosition='center '+(i*50)+'%'}
+ else{el.src=x.src;if(round===0)el.style.filter='brightness(0)'}
+ $('art').append(el);
+ const input=document.createElement('input');input.setAttribute('list','names');input.required=true;input.autocomplete='off';input.placeholder=fusion?['Top','Middle','Bottom'][i]:'Character name';form.insertBefore(input,form.lastElementChild);
+ });
+ form.onsubmit=e=>{
+ e.preventDefault();
+ const fields=[...form.querySelectorAll('input')];
+ const ok=fields.every((f,i)=>norm(f.value)===norm(expected[i].name));
+ if(!ok){result(false,'Try again.');return}
+ locked=true;
+ if(!fusion)$('art').firstChild.style.filter='';
+ const names=expected.map(x=>x.name).join(' · ');
+ form.innerHTML='<p>'+esc(names)+'</p><button type="button" class="hot">Continue</button>';
+ form.querySelector('button').onclick=()=>{locked=false;result(true,'Correct!')};
+ };
+}
+(async()=>{
+ const token=sessionStorage.getItem('perplex-mas-admin-token');
+ if(!token)return location.replace('admin.html');
+ const r=await fetch('https://perplex-mas-inventory-api.duckfoolomw.workers.dev/admin/check',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ if(!r.ok||!(await r.json()).authenticated)return location.replace('admin.html');
+ const cast=document.createElement('datalist');cast.id='cast';actors.forEach(x=>cast.append(new Option(x,x)));document.body.append(cast);
+ try{
+ library=await new Promise((resolve,reject)=>{
+ const req=indexedDB.open('perplex-anime',1);
+ req.onupgradeneeded=()=>req.result.createObjectStore('roster');
+ req.onsuccess=()=>{db=req.result;const read=db.transaction('roster').objectStore('roster').get('saved');read.onsuccess=()=>resolve(read.result||[]);read.onerror=reject};req.onerror=reject;
+ });
+ }catch{}
+ demo=!library.length;menu();
+})().catch(()=>app.textContent='Could not verify admin access. Refresh to retry.');
+</script></html>
