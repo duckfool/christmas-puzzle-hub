@@ -1,6 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Anime Gauntlet • Perplex-Mas</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:760px;background:radial-gradient(ellipse at top right,#41233b,transparent 60%),#101323;color:#fff8e6;font:16px system-ui;padding:18px;min-height:100vh}header,.line{display:flex;justify-content:space-between;align-items:center;gap:8px}header,small{font:bold 12px system-ui;color:#ffcb71;letter-spacing:1px}h1{font:italic 900 clamp(32px,9vw,64px)/.94 system-ui;letter-spacing:-2px;text-transform:uppercase;margin:26px 0}em{color:#ff655b}a{color:#ffcb71}button,input,select{font:inherit;padding:12px;border:1px solid #ffffff30;background:#24293f;color:inherit;border-radius:10px;max-width:100%;min-width:0}button{cursor:pointer;font-weight:bold;touch-action:manipulation}button:disabled{opacity:.38;cursor:auto}button:not(:disabled):active{transform:scale(.98)}.hot,.selected{background:#ffca68;color:#171624}button.wide,details{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;background:linear-gradient(110deg,#292e47,#191c31);border-left:4px solid #ff655b}button.wide b{font:italic bold 26px Georgia;color:#ffcb71;margin-right:16px}button.wide span{display:block;font-size:13px;color:#c3c7da;margin-left:43px}p{line-height:1.45;color:#d2d7ee}summary{cursor:pointer;font-weight:bold}select,input{width:100%;margin:4px 0}#art{display:flex;flex-direction:column;width:min(70vw,32vh,280px);margin:14px auto;aspect-ratio:1;overflow:hidden;border-radius:20px;background:radial-gradient(#fff9df,#ffb44f)}#art img{width:100%;height:100%;object-fit:contain}#art div{flex:1;background-size:100% 300%;background-repeat:no-repeat}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.voices{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.cards button{padding:5px;font-size:13px;overflow-wrap:anywhere}.cards img{width:100%;height:min(18vh,150px);object-fit:contain;display:block}.voices img{height:min(9vh,90px)}.voices button{font-size:11px}.matched{border-color:#72efbc;background:#19443f}#msg{color:#ffcc75;min-height:24px;margin:8px 0}#lives{color:#ff817a}#edit{max-height:52vh;overflow:auto}#edit article{display:grid;grid-template-columns:60px 1fr;gap:8px;margin:15px 0}article img{width:60px}article select,article input{font-size:14px;padding:7px}button:focus-visible{outline:3px solid #fff}
+#art.shadow{width:min(92vw,46svh,400px)}#art.shadow img{min-height:0;padding:8px}
 </style>
 <header><a href="admin.html">‹ Admin</a> PERPLEX-MAS / PREVIEW</header>
 <main id="app">Checking access…</main>
@@ -21,9 +22,10 @@ function sample(i,name){
 const samples='Aki Beni Chika Dai Emi Fumi Gin Hana Itsu Jin Kei Luna Mio Nao Orin Piko Rin Sora Tori Umi Yori'.split(' ').map((n,i)=>sample(i,n));
 let library=[],demo=true,db,round,deck,score,lives,chosen,locked,players;
 function group(list,k){const m=new Map();for(const p of list)if(p[k]){if(!m.has(p[k]))m.set(p[k],[]);m.get(p[k]).push(p)}return [...m.values()]}
+const silhouettes=[{"name":"Goku","aliases":["Goku","Son Goku","Kakarot"],"src":"assets/gauntlet/0.webp"},{"name":"Izuku Midoriya","aliases":["Izuku Midoriya","Deku","Izuku","Midoriya","Midoriya Izuku"],"src":"assets/gauntlet/1.png"},{"name":"Nezuko Kamado","aliases":["Nezuko Kamado","Nezuko","Kamado Nezuko"],"src":"assets/gauntlet/2.webp"},{"name":"Eren Yeager","aliases":["Eren Yeager","Eren","Eren Jaeger","Eren Jäger"],"src":"assets/gauntlet/3.png"},{"name":"Kirito","aliases":["Kirito","Kazuto Kirigaya","Kirigaya Kazuto","Kazuto"],"src":"assets/gauntlet/4.png"},{"name":"Erza Scarlet","aliases":["Erza Scarlet","Erza","Erza Scarlett"],"src":"assets/gauntlet/5.webp"},{"name":"Lelouch Lamperouge","aliases":["Lelouch Lamperouge","Lelouch","Lelouch vi Britannia","Zero"],"src":"assets/gauntlet/6.webp"},{"name":"Shoyo Hinata","aliases":["Shoyo Hinata","Shouyou Hinata","Hinata","Shoyo","Shouyou","Hinata Shoyo","Hinata Shouyou"],"src":"assets/gauntlet/7.png"},{"name":"Rintaro Okabe","aliases":["Rintaro Okabe","Okabe","Rintaro","Rintarou Okabe","Okabe Rintaro","Okabe Rintarou","Hououin Kyouma","Hououin Kyoma","Okarin"],"src":"assets/gauntlet/8.png"},{"name":"Gon Freecss","aliases":["Gon Freecss","Gon","Gon Freecs"],"src":"assets/gauntlet/9.webp"}];
 function plan(r,list){
  const a=shuffle(list);
- if(r===0)return a.slice(0,10);
+ if(r===0)return demo?shuffle(silhouettes):a.slice(0,10);
  if(r===1){
  if(a.length<3)return [];
  const sets=[];
@@ -43,7 +45,7 @@ function plan(r,list){
 }
 function menu(){
  players=demo?samples:library;
- app.innerHTML='<h1>Anime <em>Gauntlet</em></h1><div class="line"><button id="sample">Practice</button><button id="real">My artwork ('+library.length+')</button></div><p>'+(demo?'Sample portraits and fictional cast. Open the reference sheet to learn the faces.':'Your artwork · Japanese voice cast')+' Five lives per round.</p><section id="rounds"></section><details><summary>Reference sheet</summary><div class="cards" id="sheet"></div></details><details id="settings"><summary>Manage artwork · 50 series</summary><p>Add PNG, WebP or JPEG portraits. Use transparent backgrounds for shadows and aligned square faces for fusions. Files stay in this browser. Set the series and Japanese actor below each portrait.</p><input type=file multiple accept="image/png,image/jpeg,image/webp" id="files"><p id="status"></p><div id="edit"></div><button id="save" class="hot">Save roster</button></details>';
+ app.innerHTML='<h1>Anime <em>Gauntlet</em></h1><div class="line"><button id="sample">Preview</button><button id="real">My artwork ('+library.length+')</button></div><p>'+(demo?'Round 1 uses your ten uploaded characters. Rounds 2–5 use practice portraits and a fictional cast.':'Your artwork · Japanese voice cast')+' Five lives per round.</p><section id="rounds"></section><details><summary>Reference sheet</summary><div class="cards" id="sheet"></div></details><details id="settings"><summary>Manage artwork · 50 series</summary><p>Add PNG, WebP or JPEG portraits. Use transparent backgrounds for shadows and aligned square faces for fusions. Files stay in this browser. Set the series and Japanese actor below each portrait.</p><input type=file multiple accept="image/png,image/jpeg,image/webp" id="files"><p id="status"></p><div id="edit"></div><button id="save" class="hot">Save roster</button></details>';
  $(demo?'sample':'real').className='selected';
  $('sample').onclick=()=>{demo=true;menu()};$('real').onclick=()=>{demo=false;menu()};
  titles.forEach((name,i)=>{
@@ -131,19 +133,19 @@ function question(){
  }
  const expected=fusion?q:[q];
  play.innerHTML='<div id="art"></div><form id="guess"><datalist id="names"></datalist><button class="hot">Guess</button></form>';
- const form=$('guess');
- for(const x of [...players].sort((a,b)=>a.name.localeCompare(b.name)))$('names').append(new Option(x.name,x.name));
+ const form=$('guess');if(round===0)$('art').className='shadow';
+ for(const x of [...(round===0?deck:players)].sort((a,b)=>a.name.localeCompare(b.name)))$('names').append(new Option(x.name,x.name));
  expected.forEach((x,i)=>{
  const el=document.createElement(fusion?'div':'img');
  if(fusion){el.style.backgroundImage='url("'+x.src+'")';el.style.backgroundPosition='center '+(i*50)+'%'}
- else{el.src=x.src;if(round===0)el.style.filter='brightness(0)'}
+ else{if(round===0)el.style.filter='brightness(0)';el.src=x.src;el.onerror=()=>{$('msg').textContent='Image could not load. Tap the picture to retry.';el.onclick=()=>{el.src=x.src}}}
  $('art').append(el);
  const input=document.createElement('input');input.setAttribute('list','names');input.required=true;input.autocomplete='off';input.placeholder=fusion?['Top','Middle','Bottom'][i]:'Character name';form.insertBefore(input,form.lastElementChild);
  });
  form.onsubmit=e=>{
  e.preventDefault();
  const fields=[...form.querySelectorAll('input')];
- const ok=fields.every((f,i)=>norm(f.value)===norm(expected[i].name));
+ const ok=fields.every((f,i)=>(expected[i].aliases||[expected[i].name]).some(n=>norm(f.value)===norm(n)));
  if(!ok){result(false,'Try again.');return}
  locked=true;
  if(!fusion)$('art').firstChild.style.filter='';
@@ -165,6 +167,6 @@ function question(){
  req.onsuccess=()=>{db=req.result;const read=db.transaction('roster').objectStore('roster').get('saved');read.onsuccess=()=>resolve(read.result||[]);read.onerror=reject};req.onerror=reject;
  });
  }catch{}
- demo=!library.length;menu();
+ demo=true;menu();if(new URLSearchParams(location.search).get("round")==="1")start(0);
 })().catch(()=>app.textContent='Could not verify admin access. Refresh to retry.');
 </script></html>
