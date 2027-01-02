@@ -32,17 +32,29 @@ const catalog=[
   [30,'Ken Ryuguji',35,'Draken','Ken Ryuguuji','Ryuguji Ken'],
   [31,'Shigeo Kageyama',21,'Mob','Shigeo','Kageyama Shigeo'],
   [32,'Klein',8,'Ryotaro Tsuboi','Tsuboi Ryoutarou'],
-  [33,'Seishiro Nagi',27,'Nagi','Seishirou Nagi','Nagi Seishiro'],
+  [34,'Seishiro Nagi',27,'Nagi','Seishirou Nagi','Nagi Seishiro'],
   [35,'Ai Hoshino',49,'Ai','Hoshino Ai'],
   [36,'Karma Akabane',52,'Karma','Akabane Karma'],
   [37,'Iceburg',5,'Iceberg'],
-  [38,'Tenten',2,'Ten Ten']
- ].map(([file,name,series,...aliases])=>({name,show:shows[series-1],actor:'',aliases,src:'assets/gauntlet/'+file+'.webp',...(file===33?{alternate:'assets/gauntlet/34.webp'}:{})}))
+  [38,'Tenten',2,'Ten Ten'],
+  [39,'Bulma',34],
+  [40,'Tetsuya Kuroko',25,'Kuroko','Kuroko Tetsuya'],
+  [41,'Luck Voltia',15,'Luck'],
+  [42,'Usopp',5,'Sogeking'],
+  [43,'Sung Jinwoo',36,'Jinwoo','Sung Jin-Woo','Jinwoo Sung'],
+  [44,'Ban',7],
+  [45,'Sasuke Uchiha',2,'Sasuke','Uchiha Sasuke'],
+  [46,'Nina Einstein',14,'Nina']
+ ].map(([file,name,series,...aliases])=>({name,show:shows[series-1],actor:'',aliases,src:'assets/gauntlet/'+file+(file===46?'.png':'.webp')}))
 ];
 function mergeRoster(saved){
  const entries=Array.isArray(saved)?saved:saved.entries;
  const known=new Set(Array.isArray(saved)?[]:saved.known);
  for(const entry of entries)if(entry.src===catalog[22].src&&entry.name==='IMG_6687')Object.assign(entry,catalog[22]);
+ if(known.has('assets/gauntlet/33.webp'))known.add('assets/gauntlet/34.webp');
+ for(const entry of entries)if(entry.src==='assets/gauntlet/33.webp'){
+  entry.src='assets/gauntlet/34.webp';delete entry.alternate;
+ }
  const names=new Set(entries.map(x=>norm(x.name)));
  return [...entries,...catalog.filter(x=>!known.has(x.src)&&!names.has(norm(x.name)))];
 }
