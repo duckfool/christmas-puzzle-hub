@@ -1,30 +1,46 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anime Fusions • Perplex-Mas</title>
 <style>
-*{box-sizing:border-box}body{background:radial-gradient(ellipse at top,#313257,#111329 72%);min-height:100vh;margin:auto;color:#fff;font:16px system-ui;padding:12px 16px 36px;max-width:550px}header,nav{display:flex;align-items:center;justify-content:space-between}header{font-size:12px;letter-spacing:2px;font-weight:800;color:#88e7d1}a{color:inherit;letter-spacing:0;font-size:15px}h1{font-size:clamp(28px,5vh,44px);letter-spacing:-1.5px;margin:7px 0}em{color:#ffcf76}#hearts{letter-spacing:2px;color:#ff8a9a;font-size:20px}progress{width:100%;accent-color:#82efd0;height:9px}img{display:block;height:clamp(220px,41svh,480px);max-width:100%;margin:10px auto;object-fit:contain;border-radius:15px;cursor:zoom-in}img.big{height:auto;width:100%;cursor:zoom-out}p{font-size:14px;color:#dce0ff;text-align:center;margin:8px 0}label{display:flex;align-items:center;background:#262842;border:1px solid #575b7d;padding:0 12px;border-radius:12px;margin:7px 0}label:focus-within{border-color:#87f4cb}label span{min-width:70px;color:#ffcf76;font-weight:700}input{font:inherit;min-width:0;width:100%;padding:12px 4px;color:white;border:none;outline:none;background:transparent}input::placeholder{color:#adaec8}button{font:bold 17px system-ui;padding:13px;border:none;background:#87f4cb;color:#111329;width:100%;border-radius:12px;cursor:pointer}button:disabled{opacity:.5}#msg{font-weight:700;color:#ffcf76}section{text-align:center;padding-top:15vh}
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top,#313257,#111329 72%);min-height:100vh;margin:auto;color:#fff;font:16px system-ui;padding:12px 16px 36px;max-width:550px}header,nav{display:flex;align-items:center;justify-content:space-between}header{font-size:12px;letter-spacing:2px;font-weight:800;color:#88e7d1}a{color:inherit;letter-spacing:0;font-size:15px}h1{font-size:clamp(28px,5vh,44px);letter-spacing:-1.5px;margin:7px 0}em{color:#ffcf76}label small{font-weight:700;font-size:13px;margin-left:4px}label[data-result="Correct"]{border-color:#87f4cb;color:#87f4cb}label[data-result="Incorrect"]{border-color:#ff9da8;color:#ff9da8}progress{width:100%;accent-color:#82efd0;height:9px}img{display:block;height:clamp(220px,41svh,480px);max-width:100%;margin:10px auto;object-fit:contain;border-radius:15px;cursor:zoom-in}img.big{height:auto;width:100%;cursor:zoom-out}p{font-size:14px;color:#dce0ff;text-align:center;margin:8px 0}label{display:flex;align-items:center;background:#262842;border:1px solid #575b7d;padding:0 12px;border-radius:12px;margin:7px 0}label:focus-within{border-color:#87f4cb}label span{min-width:70px;color:#ffcf76;font-weight:700}input{font:inherit;min-width:0;width:100%;padding:12px 4px;color:white;border:none;outline:none;background:transparent}input::placeholder{color:#adaec8}button{font:bold 17px system-ui;padding:13px;border:none;background:#87f4cb;color:#111329;width:100%;border-radius:12px;cursor:pointer}button:disabled{opacity:.5}#msg{font-weight:700;color:#ffcf76}section{text-align:center;padding-top:15vh}
 </style>
-<header>PERPLEX-MAS <a href="home.html">Home</a></header><nav><h1>Anime <em>Fusions</em></h1><b id="hearts"></b></nav>
+<header>PERPLEX-MAS <a href="home.html">Home</a></header><nav><h1>Anime <em>Fusions</em></h1></nav>
 <main></main><script src="fusion-names.js"></script><script>
-const deck=[["Goku","Gon Freecss","Kirito"],["Senku Ishigami","Shoto Todoroki","Ash Ketchum"],["Shoyo Hinata","Izuku Midoriya","Subaru Natsuki"],["Nezuko Kamado","Rem","Erza Scarlet"],["Black Star","Levi Ackerman","Edward Elric"],["Yuji Itadori","L","David Martinez"],["Chika Fujiwara","Lelouch Lamperouge","Megumin"],["Eren Yeager","Denji","Rintaro Okabe"],["Futaro Uesugi","Aoi Todo","Fat Gum"],["Yuno Grinberryall","Okarun","Goku"],["Senku Ishigami","Okarun","Tetsuya Kuroko"],["Ai Hoshino","Nezuko Kamado","Tenten"],["Goku","Shigeo Kageyama","Ken Ryuguji"],["Karma Akabane","Lelouch Lamperouge","Klein"],["Rem","Ai Hoshino","Nezuko Kamado"]],main=document.querySelector('main'),hearts=document.getElementById('hearts');
-let index=0,lives=5;
+const deck=[["Goku","Gon Freecss","Kirito"],["Senku Ishigami","Shoto Todoroki","Ash Ketchum"],["Shoyo Hinata","Izuku Midoriya","Subaru Natsuki"],["Nezuko Kamado","Rem","Erza Scarlet"],["Black Star","Levi Ackerman","Edward Elric"],["Yuji Itadori","L","David Martinez"],["Chika Fujiwara","Lelouch Lamperouge","Megumin"],["Eren Yeager","Denji","Rintaro Okabe"],["Futaro Uesugi","Aoi Todo","Fat Gum"],["Yuno Grinberryall","Okarun","Goku"],["Senku Ishigami","Okarun","Tetsuya Kuroko"],["Ai Hoshino","Nezuko Kamado","Tenten"],["Goku","Shigeo Kageyama","Ken Ryuguji"],["Karma Akabane","Lelouch Lamperouge","Klein"],["Rem","Ai Hoshino","Nezuko Kamado"]],main=document.querySelector('main');
+let index=0;
 function draw(){
- hearts.textContent='♥'.repeat(lives)+'♡'.repeat(5-lives);
- if(!lives||index===deck.length){
- main.innerHTML='<section><h1>'+(lives?'All 15 solved!':'Out of lives')+'</h1><p>'+index+' of 15 fusions solved</p><button>Play again</button></section>';
- main.querySelector('button').onclick=()=>{index=0;lives=5;draw()};return}
- main.innerHTML='<nav><strong>Fusion '+(index+1)+' of 15</strong><small>One life per wrong guess</small></nav><progress max="15" value="'+index+'"></progress><img alt="Fusion '+(index+1)+'"><p>Use a first name, last name, full name or nickname.</p><form><p role="status" id="msg"></p>'+['Hair','Face','Outfit'].map((label,i)=>'<label><span>'+label+'</span><input required placeholder="Character name" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="'+(i===2?'go':'next')+'"></label>').join('')+'<button disabled>Check answers</button></form>';
+
+ if(index===deck.length){
+ main.innerHTML='<section><h1>All 15 solved!</h1><p>'+index+' of 15 fusions solved</p><button>Play again</button></section>';
+ main.querySelector('button').onclick=()=>{index=0;draw()};return}
+ main.innerHTML='<nav><strong>Fusion '+(index+1)+' of 15</strong></nav><progress max="15" value="'+index+'"></progress><img alt="Fusion '+(index+1)+'"><p>Use a first name, last name, full name or nickname.</p><form><p role="status" id="msg"></p>'+['Hair','Face','Outfit'].map((label,i)=>'<label><span>'+label+'</span><input required placeholder="Character name" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="'+(i===2?'go':'next')+'" aria-describedby="check'+i+'"><small role="status" id="check'+i+'"></small></label>').join('')+'<button disabled>Check answers</button></form>';
  const img=main.querySelector('img'),form=main.querySelector('form'),fields=[...form.querySelectorAll('input')],button=form.querySelector('button'),msg=form.querySelector('p'),url='assets/gauntlet/fusion-'+(index+1)+'.webp';
  img.onload=()=>{button.disabled=false;msg.textContent='';img.onclick=()=>img.classList.toggle('big')};
  img.onerror=()=>{msg.textContent='Tap the image to retry loading.';img.onclick=()=>img.src=url+'?retry='+Date.now()};img.src=url;
- fields.forEach((f,i)=>f.onkeydown=e=>{if(e.key==='Enter'&&i<2){e.preventDefault();fields[i+1].focus()}});
+ function mark(f,value){
+   f.parentElement.dataset.result=value;
+   f.nextElementSibling.textContent=value;
+ }
+ fields.forEach((f,i)=>{
+   f.oninput=()=>{mark(f,'');msg.textContent=''};
+   f.onkeydown=e=>{
+     if(e.key!=='Enter')return;
+     const next=fields.slice(i+1).find(x=>!x.readOnly);
+     if(next){e.preventDefault();next.focus()}
+   };
+ });
  let solved=false;
  form.onsubmit=e=>{
  e.preventDefault();if(button.disabled)return;
  if(solved){index++;draw();window.scrollTo(0,0);return}
- if(fields.some(f=>!/[\p{L}\p{N}]/u.test(f.value))){msg.textContent='Enter all three names.';return}
- if(!fields.every((f,i)=>acceptsFusion(deck[index][i],f.value))){
- lives--;if(!lives){draw();return}
- hearts.textContent='♥'.repeat(lives)+'♡'.repeat(5-lives);msg.textContent='Try again. '+lives+(lives===1?' life':' lives')+' left.';return}
- solved=true;fields.forEach((f,i)=>{f.value=deck[index][i];f.readOnly=true;f.blur()});msg.textContent='Correct!';button.textContent=index===14?'Finish':'Next fusion';
+ fields.forEach((f,i)=>{
+   const ok=acceptsFusion(deck[index][i],f.value);
+   mark(f,ok?'Correct':'Incorrect');
+   f.readOnly=ok;
+   if(ok)f.value=deck[index][i];
+   f.blur();
+ });
+ solved=fields.every(f=>f.readOnly);
+ if(!solved)return;
+ button.textContent=index===14?'Finish':'Next fusion';
  };
 }
 draw();
