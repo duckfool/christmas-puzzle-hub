@@ -6,7 +6,7 @@
 </style>
 <header><a href="admin.html">‹ Admin</a> PERPLEX-MAS / PREVIEW</header>
 <main id="app">Checking access…</main>
-<script>
+<script src="fusion-names.js"></script><script>
 const $=id=>document.getElementById(id),app=$('app');
 const shows="Attack on Titan|Naruto|My Hero Academia|Fairy Tail|One Piece|RWBY|The Seven Deadly Sins|Sword Art Online|Steins;Gate|Hunter × Hunter|Jujutsu Kaisen|Demon Slayer|Haikyu!!|Code Geass|Black Clover|Re:Zero|Hell’s Paradise|Made in Abyss|Chainsaw Man|Fullmetal Alchemist|Mob Psycho 100|Death Note|Soul Eater|Anohana|Kuroko’s Basketball|Cyberpunk: Edgerunners|Blue Lock|KonoSuba|Toradora!|Oreimo|Kaguya-sama: Love Is War|Digimon|Gurren Lagann|Dragon Ball|Tokyo Revengers|Solo Leveling|The Quintessential Quintuplets|Summer Time Rendering|Gachiakuta|My Teen Romantic Comedy SNAFU|Kaiju No. 8|Inuyashiki|Dr. Stone|86: Eighty-Six|Vinland Saga|Mushoku Tensei|Sentenced to Be a Hero|Dan Da Dan|Oshi no Ko|Megalobox|Pokémon|Assassination Classroom".split('|');
 const actors='Yuki Kaji|Hiroshi Kamiya|Yoshitsugu Matsuoka|Mamoru Miyano|Natsuki Hanae|Jun Fukuyama|Saori Hayami|Kenjiro Tsuda|Nobuhiko Okamoto|Kana Hanazawa'.split('|');
@@ -182,7 +182,7 @@ function question(){
  form.onsubmit=e=>{
  e.preventDefault();
  const fields=[...form.querySelectorAll('input')];
- const ok=fields.every((f,i)=>[expected[i].name,...(expected[i].aliases||[])].some(n=>norm(f.value)===norm(n)));
+ const ok=fields.every((f,i)=>fusion?acceptsFusion(expected[i].name,f.value):[expected[i].name,...(expected[i].aliases||[])].some(n=>norm(f.value)===norm(n)));
  if(!ok){result(false,'Try again.');return}
  locked=true;
  if(!fusion)$('art').firstChild.style.filter='';
