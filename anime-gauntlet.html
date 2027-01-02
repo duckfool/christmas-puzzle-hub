@@ -25,16 +25,17 @@ function group(list,k){const m=new Map();for(const p of list)if(p[k]){if(!m.has(
 const silhouettes=[{"name":"Goku","aliases":["Goku","Son Goku","Kakarot"],"src":"assets/gauntlet/0.webp"},{"name":"Izuku Midoriya","aliases":["Izuku Midoriya","Deku","Izuku","Midoriya","Midoriya Izuku"],"src":"assets/gauntlet/1.png"},{"name":"Nezuko Kamado","aliases":["Nezuko Kamado","Nezuko","Kamado Nezuko"],"src":"assets/gauntlet/2.webp"},{"name":"Eren Yeager","aliases":["Eren Yeager","Eren","Eren Jaeger","Eren Jäger"],"src":"assets/gauntlet/3.png?v=2"},{"name":"Kirito","aliases":["Kirito","Kazuto Kirigaya","Kirigaya Kazuto","Kazuto"],"src":"assets/gauntlet/4.png"},{"name":"Erza Scarlet","aliases":["Erza Scarlet","Erza","Erza Scarlett"],"src":"assets/gauntlet/5.webp"},{"name":"Lelouch Lamperouge","aliases":["Lelouch Lamperouge","Lelouch","Lelouch vi Britannia","Zero"],"src":"assets/gauntlet/6.webp"},{"name":"Shoyo Hinata","aliases":["Shoyo Hinata","Shouyou Hinata","Hinata","Shoyo","Shouyou","Hinata Shoyo","Hinata Shouyou"],"src":"assets/gauntlet/7.png"},{"name":"Rintaro Okabe","aliases":["Rintaro Okabe","Okabe","Rintaro","Rintarou Okabe","Okabe Rintaro","Okabe Rintarou","Hououin Kyouma","Hououin Kyoma","Okarin"],"src":"assets/gauntlet/8.png"},{"name":"Gon Freecss","aliases":["Gon Freecss","Gon","Gon Freecs"],"src":"assets/gauntlet/9.webp"}];
 const catalog=[
  ...silhouettes.map((x,i)=>({...x,actor:'',show:shows[[34,3,12,1,8,4,14,13,9,10][i]-1]})),
- ...[["Yuji Itadori",11,"Yuji","Yuuji Itadori","Itadori"],["Levi Ackerman",1,"Levi"],["Denji",19],["Rem",16],["Edward Elric",20,"Edward","Ed"],["Yuno Grinberryall",15,"Yuno"],["L",22,"L Lawliet","Ryuzaki"],["David Martinez",26,"David"],["Chika Fujiwara",31,"Chika","Fujiwara"],["Megumin",28],["Black Star",23,"Black☆Star"],["Ash Ketchum",51,"Ash","Satoshi"],["IMG_6687",0],["Subaru Natsuki",16,"Subaru","Natsuki Subaru"],["Senku Ishigami",43,"Senku","Senkuu"],["Okarun",48,"Ken Takakura","Takakura Ken"],["Aoi Todo",11,"Todo","Toudou","Aoi Toudou"],["Shoto Todoroki",3,"Todoroki","Shoto","Shouto Todoroki"],["Fat Gum",3,"Taishiro Toyomitsu"]].map(([name,id,...aliases],i)=>({name,show:shows[id-1]||'',actor:'',aliases,src:'assets/gauntlet/'+(10+i)+([3,4,11,15].includes(i)?'.png':'.webp')}))
+ ...[["Yuji Itadori",11,"Yuji","Yuuji Itadori","Itadori"],["Levi Ackerman",1,"Levi"],["Denji",19],["Rem",16],["Edward Elric",20,"Edward","Ed"],["Yuno Grinberryall",15,"Yuno"],["L",22,"L Lawliet","Ryuzaki"],["David Martinez",26,"David"],["Chika Fujiwara",31,"Chika","Fujiwara"],["Megumin",28],["Black Star",23,"Black☆Star"],["Ash Ketchum",51,"Ash","Satoshi"],["Futaro Uesugi",37,"Fuutarou Uesugi","Futaro","Uesugi","Fuutaro Uesugi"],["Subaru Natsuki",16,"Subaru","Natsuki Subaru"],["Senku Ishigami",43,"Senku","Senkuu"],["Okarun",48,"Ken Takakura","Takakura Ken"],["Aoi Todo",11,"Todo","Toudou","Aoi Toudou"],["Shoto Todoroki",3,"Todoroki","Shoto","Shouto Todoroki"],["Fat Gum",3,"Taishiro Toyomitsu"]].map(([name,id,...aliases],i)=>({name,show:shows[id-1]||'',actor:'',aliases,src:'assets/gauntlet/'+(10+i)+([3,4,11,15].includes(i)?'.png':'.webp')}))
 ];
 function mergeRoster(saved){
  const entries=Array.isArray(saved)?saved:saved.entries;
  const known=new Set(Array.isArray(saved)?[]:saved.known);
+ for(const entry of entries)if(entry.src===catalog[22].src&&entry.name==='IMG_6687')Object.assign(entry,catalog[22]);
  const names=new Set(entries.map(x=>norm(x.name)));
  return [...entries,...catalog.filter(x=>!known.has(x.src)&&!names.has(norm(x.name)))];
 }
 function plan(r,list){
- const a=shuffle(list.filter(x=>x.name!=="IMG_6687"));
+ const a=shuffle(list);
  if(r===0)return demo?[silhouettes[0],silhouettes.at(-1),...shuffle(silhouettes.slice(1,-1))]:a.slice(0,10);
  if(r===1){
  if(a.length<3)return [];
